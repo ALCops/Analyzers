@@ -211,6 +211,23 @@ public static class EnumProvider
         public static NavCodeAnalysis.BinaryOperationKind BooleanConditionalOr => _booleanConditionalOr.Value;
         public static NavCodeAnalysis.BinaryOperationKind BooleanOr => _booleanOr.Value;
     }
+
+    /// <summary>
+    /// ChangeKind enum values
+    /// </summary>
+    public static class ChangeKind
+    {
+        // default(ChangeKind) is Add, a real change kind, so a member missing from the loaded SDK must not
+        // resolve to it: a ChangeKind == Modify guard would then match every add block. The out-of-range
+        // sentinel matches no real kind and keeps every comparison false.
+        private const NavCodeAnalysis.Symbols.ChangeKind Unresolved = (NavCodeAnalysis.Symbols.ChangeKind)int.MaxValue;
+
+        private static readonly Lazy<NavCodeAnalysis.Symbols.ChangeKind> _modify =
+            new(() => ParseEnum(nameof(NavCodeAnalysis.Symbols.ChangeKind.Modify), Unresolved));
+
+        public static NavCodeAnalysis.Symbols.ChangeKind Modify => _modify.Value;
+    }
+
     /// <summary>
     /// CodeunitSubtypeKind enum values
     /// </summary>
@@ -378,6 +395,8 @@ public static class EnumProvider
     {
         private static readonly Lazy<NavCodeAnalysis.MethodKind> _builtInMethod =
             new(() => ParseEnum<NavCodeAnalysis.MethodKind>(nameof(NavCodeAnalysis.MethodKind.BuiltInMethod)));
+        private static readonly Lazy<NavCodeAnalysis.MethodKind> _declareMethod =
+            new(() => ParseEnum<NavCodeAnalysis.MethodKind>(nameof(NavCodeAnalysis.MethodKind.DeclareMethod)));
         private static readonly Lazy<NavCodeAnalysis.MethodKind> _method =
             new(() => ParseEnum<NavCodeAnalysis.MethodKind>(nameof(NavCodeAnalysis.MethodKind.Method)));
         private static readonly Lazy<NavCodeAnalysis.MethodKind> _trigger =
@@ -387,6 +406,7 @@ public static class EnumProvider
 
 
         public static NavCodeAnalysis.MethodKind BuiltInMethod => _builtInMethod.Value;
+        public static NavCodeAnalysis.MethodKind DeclareMethod => _declareMethod.Value;
         public static NavCodeAnalysis.MethodKind Method => _method.Value;
         public static NavCodeAnalysis.MethodKind Trigger => _trigger.Value;
         public static NavCodeAnalysis.MethodKind Property => _property.Value;
@@ -412,6 +432,8 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.NavTypeKind>(nameof(NavCodeAnalysis.NavTypeKind.Codeunit)));
         private static readonly Lazy<NavCodeAnalysis.NavTypeKind> _controlAddIn =
             new(() => ParseEnum<NavCodeAnalysis.NavTypeKind>(nameof(NavCodeAnalysis.NavTypeKind.ControlAddIn)));
+        private static readonly Lazy<NavCodeAnalysis.NavTypeKind> _currPage =
+            new(() => ParseEnum<NavCodeAnalysis.NavTypeKind>(nameof(NavCodeAnalysis.NavTypeKind.CurrPage)));
         private static readonly Lazy<NavCodeAnalysis.NavTypeKind> _decimal =
             new(() => ParseEnum<NavCodeAnalysis.NavTypeKind>(nameof(NavCodeAnalysis.NavTypeKind.Decimal)));
         private static readonly Lazy<NavCodeAnalysis.NavTypeKind> _dialog =
@@ -497,6 +519,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.NavTypeKind Code => _code.Value;
         public static NavCodeAnalysis.NavTypeKind Codeunit => _codeunit.Value;
         public static NavCodeAnalysis.NavTypeKind ControlAddIn => _controlAddIn.Value;
+        public static NavCodeAnalysis.NavTypeKind CurrPage => _currPage.Value;
         public static NavCodeAnalysis.NavTypeKind Decimal => _decimal.Value;
         public static NavCodeAnalysis.NavTypeKind Dialog => _dialog.Value;
         public static NavCodeAnalysis.NavTypeKind DotNet => _dotNet.Value;
@@ -670,6 +693,14 @@ public static class EnumProvider
         public static readonly Lazy<ImmutableDictionary<string, string>> CanonicalNames =
             CreateEnumDictionary<NavCodeAnalysis.PropertyKind>();
 
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _aboutText =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.AboutText)));
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _aboutTextMl =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.AboutTextML)));
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _aboutTitle =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.AboutTitle)));
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _aboutTitleMl =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.AboutTitleML)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _access =
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.Access)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _accessByPermission =
@@ -722,6 +753,8 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.OptionCaption)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _permissions =
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.Permissions)));
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _runObject =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.RunObject)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _scope =
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.Scope)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _showAs =
@@ -744,9 +777,15 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.TestPermissions)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _toolTip =
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.ToolTip)));
+        private static readonly Lazy<NavCodeAnalysis.PropertyKind> _toolTipMl =
+            new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.ToolTipML)));
         private static readonly Lazy<NavCodeAnalysis.PropertyKind> _useTemporary =
             new(() => ParseEnum<NavCodeAnalysis.PropertyKind>(nameof(NavCodeAnalysis.PropertyKind.UseTemporary)));
 
+        public static NavCodeAnalysis.PropertyKind AboutText => _aboutText.Value;
+        public static NavCodeAnalysis.PropertyKind AboutTextML => _aboutTextMl.Value;
+        public static NavCodeAnalysis.PropertyKind AboutTitle => _aboutTitle.Value;
+        public static NavCodeAnalysis.PropertyKind AboutTitleML => _aboutTitleMl.Value;
         public static NavCodeAnalysis.PropertyKind Access => _access.Value;
         public static NavCodeAnalysis.PropertyKind AccessByPermission => _accessByPermission.Value;
         public static NavCodeAnalysis.PropertyKind Assignable => _assignable.Value;
@@ -773,6 +812,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.PropertyKind ODataKeyFields => _oDataKeyFields.Value;
         public static NavCodeAnalysis.PropertyKind OptionCaption => _optionCaption.Value;
         public static NavCodeAnalysis.PropertyKind Permissions => _permissions.Value;
+        public static NavCodeAnalysis.PropertyKind RunObject => _runObject.Value;
         public static NavCodeAnalysis.PropertyKind Scope => _scope.Value;
         public static NavCodeAnalysis.PropertyKind ShowAs => _showAs.Value;
         public static NavCodeAnalysis.PropertyKind ShowCaption => _showCaption.Value;
@@ -784,6 +824,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.PropertyKind TableRelation => _tableRelation.Value;
         public static NavCodeAnalysis.PropertyKind TestPermissions => _testPermissions.Value;
         public static NavCodeAnalysis.PropertyKind ToolTip => _toolTip.Value;
+        public static NavCodeAnalysis.PropertyKind ToolTipML => _toolTipMl.Value;
         public static NavCodeAnalysis.PropertyKind UseTemporary => _useTemporary.Value;
     }
 
@@ -908,6 +949,8 @@ public static class EnumProvider
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.EnumValue)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _field =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.Field)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _fieldGroup =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.FieldGroup)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _globalVariable =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.GlobalVariable)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _interface =
@@ -936,16 +979,24 @@ public static class EnumProvider
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ProfileExtension)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _query =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.Query)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _queryColumn =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.QueryColumn)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _queryDataItem =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.QueryDataItem)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _queryFilter =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.QueryFilter)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _report =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.Report)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _reportColumn =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ReportColumn)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _reportDataItem =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ReportDataItem)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _reportExtension =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ReportExtension)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _reportLabel =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ReportLabel)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _reportLayout =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.ReportLayout)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _requestPage =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.RequestPage)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _requestPageExtension =
@@ -958,6 +1009,8 @@ public static class EnumProvider
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.TableExtension)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _undefined =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.Undefined)));
+        private static readonly Lazy<NavCodeAnalysis.SymbolKind> _view =
+            new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.View)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _xmlPort =
             new(() => Parse(nameof(NavCodeAnalysis.SymbolKind.XmlPort)));
         private static readonly Lazy<NavCodeAnalysis.SymbolKind> _xmlPortNode =
@@ -980,6 +1033,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.SymbolKind EnumExtension => _enumExtension.Value;
         public static NavCodeAnalysis.SymbolKind EnumValue => _enumValue.Value;
         public static NavCodeAnalysis.SymbolKind Field => _field.Value;
+        public static NavCodeAnalysis.SymbolKind FieldGroup => _fieldGroup.Value;
         public static NavCodeAnalysis.SymbolKind GlobalVariable => _globalVariable.Value;
         public static NavCodeAnalysis.SymbolKind Interface => _interface.Value;
         public static NavCodeAnalysis.SymbolKind LocalVariable => _localVariable.Value;
@@ -994,17 +1048,22 @@ public static class EnumProvider
         public static NavCodeAnalysis.SymbolKind Profile => _profile.Value;
         public static NavCodeAnalysis.SymbolKind ProfileExtension => _profileExtension.Value;
         public static NavCodeAnalysis.SymbolKind Query => _query.Value;
+        public static NavCodeAnalysis.SymbolKind QueryColumn => _queryColumn.Value;
         public static NavCodeAnalysis.SymbolKind QueryDataItem => _queryDataItem.Value;
+        public static NavCodeAnalysis.SymbolKind QueryFilter => _queryFilter.Value;
         public static NavCodeAnalysis.SymbolKind Report => _report.Value;
+        public static NavCodeAnalysis.SymbolKind ReportColumn => _reportColumn.Value;
         public static NavCodeAnalysis.SymbolKind ReportDataItem => _reportDataItem.Value;
         public static NavCodeAnalysis.SymbolKind ReportExtension => _reportExtension.Value;
         public static NavCodeAnalysis.SymbolKind ReportLabel => _reportLabel.Value;
+        public static NavCodeAnalysis.SymbolKind ReportLayout => _reportLayout.Value;
         public static NavCodeAnalysis.SymbolKind RequestPage => _requestPage.Value;
         public static NavCodeAnalysis.SymbolKind RequestPageExtension => _requestPageExtension.Value;
         public static NavCodeAnalysis.SymbolKind ReturnValue => _returnValue.Value;
         public static NavCodeAnalysis.SymbolKind Table => _table.Value;
         public static NavCodeAnalysis.SymbolKind TableExtension => _tableExtension.Value;
         public static NavCodeAnalysis.SymbolKind Undefined => _undefined.Value;
+        public static NavCodeAnalysis.SymbolKind View => _view.Value;
         public static NavCodeAnalysis.SymbolKind XmlPort => _xmlPort.Value;
         public static NavCodeAnalysis.SymbolKind XmlPortNode => _xmlPortNode.Value;
         public static NavCodeAnalysis.SymbolKind AnalysisView => _analysisView.Value;
