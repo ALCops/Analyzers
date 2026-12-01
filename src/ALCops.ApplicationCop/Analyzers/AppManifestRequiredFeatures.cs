@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using ALCops.Common.Settings;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
@@ -20,7 +21,7 @@ public sealed class AppManifestRequiredFeatures : DiagnosticAnalyzer
         if (settings.RequiredFeatures is not { Length: > 0 } requiredFeatures)
             return;
 
-        var manifest = AppManifestRuleHelper.GetManifest(context);
+        var manifest = ManifestHelper.GetManifest(context.Compilation);
         if (manifest is null)
             return;
 

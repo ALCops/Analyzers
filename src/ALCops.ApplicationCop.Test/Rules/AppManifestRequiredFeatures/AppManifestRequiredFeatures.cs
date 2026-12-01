@@ -13,7 +13,7 @@ public class AppManifestRequiredFeatures
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestRequiredFeatures }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("NoImplicitWith"));
+        Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("Required compiler feature 'NoImplicitWith' is not enabled in app.json."));
     }
 
     [Test]
