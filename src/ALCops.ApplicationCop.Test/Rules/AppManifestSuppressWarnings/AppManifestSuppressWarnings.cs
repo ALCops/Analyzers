@@ -5,16 +5,19 @@ public class AppManifestSuppressWarnings
     [Test]
     public async Task ConfiguredWarningSuppressionsAreReportedByPolicy()
     {
+        string appJson = AppManifestRuleTestHelper.CreateManifest(suppressWarnings: ["AL0001", "AL0002"]);
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestSuppressWarnings>(
             DiagnosticIds.AppManifestSuppressWarnings,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestSuppressWarnings), "HasDiagnostic"),
-            AppManifestRuleTestHelper.CreateManifest(suppressWarnings: ["AL0001", "AL0002"]),
+            appJson,
             """{"Manifest":{"DisallowSuppressWarnings":true}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestSuppressWarnings }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("AL0001, AL0002"));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Not.Contain("deprecated"));
+        Assert.That(
+            diagnostics.Single().GetMessage(),
+            Is.EqualTo("app.json suppressWarnings contains AL0001, AL0002, contrary to the configured team policy."));
+        AppManifestRuleTestHelper.AssertReportedOnProperty(diagnostics.Single(), appJson, "suppressWarnings");
     }
 
     [Test]
