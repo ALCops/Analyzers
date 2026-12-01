@@ -19,6 +19,8 @@ Registers a compilation action and reports on `contextSensitiveHelpUrl` in `app.
 | Design category, Info severity, disabled by default | Teams opt into this portfolio convention through their ruleset. |
 | Reuse `NamingPattern` with `AllowPattern` and `DisallowPattern` | Regex supports common URL roots while allowing app-specific paths. |
 | Report a missing URL when enabled even without a pattern | The rule itself is the team's opt-in requirement; an optional URL field otherwise has no default expectation. |
+| Read the manifest through `ManifestHelper.GetManifest` without a `FileNotFoundException` catch | The SDK returns null when no manifest is available, matching AC0037; a host guard belongs in Common's `ManifestHelper`. |
+| Message names the offending value, then the reason (`'<url>' does not match the configured AllowPattern`) | The URL and the reason stay separate, so the message never nests quoted fragments. |
 | No CodeFix | The analyzer does not own the user's `app.json`. |
 
 ## Deliberate non-reports

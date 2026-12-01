@@ -12,7 +12,7 @@ public class AppManifestContextSensitiveHelpUrl
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestContextSensitiveHelpUrl }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("is missing"));
+        Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("app.json contextSensitiveHelpUrl is missing."));
     }
 
     [Test]
@@ -31,14 +31,18 @@ public class AppManifestContextSensitiveHelpUrl
     [Test]
     public async Task DisallowedUrlIsReported()
     {
+        string appJson = AppManifestRuleTestHelper.CreateManifest(contextSensitiveHelpUrl: "https://other.example/help");
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestContextSensitiveHelpUrl>(
             DiagnosticIds.AppManifestContextSensitiveHelpUrl,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestContextSensitiveHelpUrl), "HasDiagnostic"),
-            AppManifestRuleTestHelper.CreateManifest(contextSensitiveHelpUrl: "https://other.example/help"),
+            appJson,
             """{"Manifest":{"ContextSensitiveHelpUrl":{"AllowPattern":"^https://help\\.contoso\\.example/.+$"}}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestContextSensitiveHelpUrl }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("does not match AllowPattern"));
+        Assert.That(
+            diagnostics.Single().GetMessage(),
+            Is.EqualTo("app.json contextSensitiveHelpUrl 'https://other.example/help' does not match the configured AllowPattern."));
+        AppManifestRuleTestHelper.AssertReportedOnProperty(diagnostics.Single(), appJson, "contextSensitiveHelpUrl");
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using ALCops.Common.Settings;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
@@ -16,7 +17,7 @@ public sealed class AppManifestContextSensitiveHelpUrl : DiagnosticAnalyzer
     private static void AnalyzeCompilation(CompilationAnalysisContext context)
     {
         ManifestSettings settings = ALCopsSettingsProvider.GetSettings(context.Compilation, context.CancellationToken).Manifest;
-        var manifest = AppManifestRuleHelper.GetManifest(context);
+        var manifest = ManifestHelper.GetManifest(context.Compilation);
         if (manifest is null)
             return;
 
@@ -25,7 +26,7 @@ public sealed class AppManifestContextSensitiveHelpUrl : DiagnosticAnalyzer
             ? "is missing"
             : AppManifestRuleHelper.HasConfiguredPattern(settings.ContextSensitiveHelpUrl) &&
               AppManifestRuleHelper.ViolatesPattern(value, settings.ContextSensitiveHelpUrl!, out string reason)
-                ? $"value '{value}' {reason}"
+                ? $"'{value}' {reason}"
                 : null;
 
         if (issue is null)
