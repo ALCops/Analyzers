@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using ALCops.Common.Settings;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
@@ -19,7 +20,7 @@ public sealed class AppManifestVersionMajorMatchesApplication : DiagnosticAnalyz
         if (!settings.VersionMajorMatchesApplication)
             return;
 
-        var manifest = AppManifestRuleHelper.GetManifest(context);
+        var manifest = ManifestHelper.GetManifest(context.Compilation);
         if (manifest?.AppVersion is not { } appVersion ||
             manifest.Application is not { } applicationVersion ||
             appVersion.Major == applicationVersion.Major)

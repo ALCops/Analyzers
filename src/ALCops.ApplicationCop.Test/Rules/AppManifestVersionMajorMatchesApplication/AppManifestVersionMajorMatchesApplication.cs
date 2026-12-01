@@ -13,8 +13,7 @@ public class AppManifestVersionMajorMatchesApplication
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestVersionMajorMatchesApplication }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("'26'"));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("'27'"));
+        Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("app.json version major '26' does not match application major '27'."));
     }
 
     [Test]
