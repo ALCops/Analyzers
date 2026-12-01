@@ -7,14 +7,19 @@ public class AppManifestPublisher
     [Test]
     public async Task ConfiguredPatternReportsDifferentPublisher()
     {
+        string appJson = AppManifestRuleTestHelper.CreateManifest(publisher: "Other");
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestPublisher>(
             DiagnosticIds.AppManifestPublisher,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestPublisher), "HasDiagnostic"),
-            AppManifestRuleTestHelper.CreateManifest(publisher: "Other"),
+            appJson,
             """{"Manifest":{"Publisher":{"AllowPattern":"^Contoso Ltd\\.$"}}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestPublisher }));
+        Assert.That(
+            diagnostics.Single().GetMessage(),
+            Is.EqualTo("app.json publisher 'Other' does not match the configured AllowPattern."));
+        AppManifestRuleTestHelper.AssertReportedOnProperty(diagnostics.Single(), appJson, "publisher");
     }
 
     [Test]
@@ -41,7 +46,37 @@ public class AppManifestPublisher
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestPublisher }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("matches DisallowPattern"));
+        Assert.That(
+            diagnostics.Single().GetMessage(),
+            Is.EqualTo("app.json publisher 'Contoso' matches the configured DisallowPattern."));
+    }
+
+    [Test]
+    public async Task BothPatternsReportPublisherThatMatchesAllowButAlsoDisallow()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestPublisher>(
+            DiagnosticIds.AppManifestPublisher,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestPublisher), "HasDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(publisher: "Contoso Test"),
+            """{"Manifest":{"Publisher":{"AllowPattern":"^Contoso","DisallowPattern":"Test$"}}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(
+            diagnostics.Select(diagnostic => diagnostic.GetMessage()),
+            Is.EqualTo(new[] { "app.json publisher 'Contoso Test' matches the configured DisallowPattern." }));
+    }
+
+    [Test]
+    public async Task BothPatternsDoNotReportPublisherThatSatisfiesBoth()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestPublisher>(
+            DiagnosticIds.AppManifestPublisher,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestPublisher), "NoDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(publisher: "Contoso Ltd."),
+            """{"Manifest":{"Publisher":{"AllowPattern":"^Contoso","DisallowPattern":"Test$"}}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(diagnostics, Is.Empty);
     }
 
     [Test]
@@ -67,7 +102,9 @@ public class AppManifestPublisher
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestPublisher }));
-        Assert.That(diagnostics.Single().GetMessage(), Does.Contain("invalid configured regular expression"));
+        Assert.That(
+            diagnostics.Single().GetMessage(),
+            Is.EqualTo("app.json publisher 'Contoso' cannot be checked because the configured AllowPattern is not a valid regular expression."));
     }
 
     [Test]

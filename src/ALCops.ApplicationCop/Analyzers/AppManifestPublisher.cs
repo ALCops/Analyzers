@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using ALCops.Common.Settings;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
@@ -19,13 +20,15 @@ public sealed class AppManifestPublisher : DiagnosticAnalyzer
         if (!AppManifestRuleHelper.HasConfiguredPattern(settings.Publisher))
             return;
 
-        var manifest = AppManifestRuleHelper.GetManifest(context);
-        if (manifest is null || !AppManifestRuleHelper.ViolatesPattern(manifest.AppPublisher ?? string.Empty, settings.Publisher!, out string reason))
+        var manifest = ManifestHelper.GetManifest(context.Compilation);
+        string publisher = manifest?.AppPublisher ?? string.Empty;
+        if (manifest is null || !AppManifestRuleHelper.ViolatesPattern(publisher, settings.Publisher!, out string reason))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.AppManifestPublisher,
             manifest.GetDiagnosticLocation("publisher"),
-            $"'{manifest.AppPublisher}' {reason}"));
+            publisher,
+            reason));
     }
 }

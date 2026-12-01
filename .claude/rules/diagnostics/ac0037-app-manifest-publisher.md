@@ -20,6 +20,8 @@ Registers a compilation action and reports on `publisher` in `app.json`.
 | Reuse `NamingPattern` with `AllowPattern` and `DisallowPattern` | Regex permits both exact values and organization-specific matching without a second pattern model. |
 | No missing-publisher check without a configured pattern | `publisher` is mandatory in `app.json`; absence is already a manifest validity error. |
 | Keep the rule applicable from BC 12.0 | The manifest members used by the rule are available at the supported SDK floor; `ManifestHelper` handles manifest retrieval compatibility. |
+| Call `ManifestHelper.GetManifest` without a local `FileNotFoundException` catch | The SDK helper already returns `null` when there is no file system or `app.json`, as LC0033 relies on. A host that cannot load the reflected assembly would need the guard in `ALCops.Common`'s `ManifestHelper`, so every manifest rule gets it, not in a per-rule wrapper. |
+| Message takes the publisher and the reason as separate arguments | The reason completes the sentence (`app.json publisher '{0}' {1}.`) and names the configured setting, so an invalid or timed-out regex reads as a configuration problem instead of a fault in the publisher. |
 | No CodeFix | The analyzer does not own the user's `app.json`. |
 
 ## Deliberate non-reports
@@ -29,7 +31,7 @@ Registers a compilation action and reports on `publisher` in `app.json`.
 
 ## Known issues
 
-- Invalid or timed-out regex settings are reported through this rule's message because the configured publisher convention could not be evaluated.
+- Invalid or timed-out regex settings are reported through this rule, at the `publisher` property, because the configured publisher convention could not be evaluated; the message names the setting that failed.
 
 ## SDK facts
 
@@ -39,6 +41,7 @@ Registers a compilation action and reports on `publisher` in `app.json`.
 
 - The diagnostic is enabled explicitly in the test compilation because `isEnabledByDefault` is false.
 - Tests provide `app.json` and `alcops.json` through `MemoryFileSystem`.
+- The `HasDiagnostic` and `NoDiagnostic` fixtures are the same empty codeunit: `[|...|]` markers cannot be placed in `app.json`, so tests assert the full message and the reported `publisher` location explicitly.
 
 ## Settings
 

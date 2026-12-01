@@ -10,6 +10,12 @@ namespace ALCops.ApplicationCop.Test;
 
 internal static class AppManifestRuleTestHelper
 {
+    /// <summary>
+    /// Manifest rules report on <c>app.json</c>, where <c>[|...|]</c> markers cannot be placed, so the
+    /// HasDiagnostic and NoDiagnostic fixtures are the same empty codeunit that only gives the compilation
+    /// a syntax tree. The outcome of each test is decided by the generated <c>app.json</c> and
+    /// <c>alcops.json</c>, and the reported location is asserted with <see cref="AssertReportedOnProperty"/>.
+    /// </summary>
     public static string ReadFixture(string ruleName, string fixtureType)
     {
         string root = FindRepositoryRoot();
@@ -96,6 +102,16 @@ internal static class AppManifestRuleTestHelper
             diagnostics.Any(diagnostic => diagnostic.Id == "AD0001"),
             Is.False,
             "The analyzer must not throw during manifest analysis.");
+    }
+
+    public static void AssertReportedOnProperty(Diagnostic diagnostic, string appJson, string propertyName)
+    {
+        var lineSpan = diagnostic.Location.GetLineSpan();
+        Assert.That(Path.GetFileName(lineSpan.Path), Is.EqualTo("app.json"));
+        Assert.That(lineSpan.StartLinePosition.Line, Is.Zero);
+        Assert.That(
+            lineSpan.StartLinePosition.Character,
+            Is.EqualTo(appJson.IndexOf($"\"{propertyName}\"", StringComparison.Ordinal)));
     }
 
     private static string FindRepositoryRoot()
