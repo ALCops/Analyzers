@@ -874,6 +874,64 @@ namespace ALCops.LinterCop.Test
         private static readonly byte[] SettingsWithDaDKAndDeDE = System.Text.Encoding.UTF8.GetBytes(
             """{"LanguagesToTranslate": ["da-DK", "de-DE"]}""");
 
+        // One XLIFF file per target language for the Caption of field MyField on table MyTable. The
+        // trans-unit ID is copied from the Translations/*.g.xlf the AL compiler generates for the
+        // TableFieldCaption fixture (app.json with "features": ["TranslationFile"]). The untranslated
+        // German file keeps the trans-unit without a target, as a translation tool copies it from the
+        // generated file before anyone translates it.
+        private static readonly byte[] TranslatedTableFieldCaptionDaDKXliffContent = System.Text.Encoding.UTF8.GetBytes(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+              <file datatype="xml" source-language="en-US" target-language="da-DK" original="TestApp">
+                <body>
+                  <group id="body">
+                    <trans-unit id="Table 2328808854 - Field 1296262074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+                      <source>My Field</source>
+                      <target>Mit felt</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">Table MyTable - Field MyField - Property Caption</note>
+                    </trans-unit>
+                  </group>
+                </body>
+              </file>
+            </xliff>
+            """);
+
+        private static readonly byte[] TranslatedTableFieldCaptionDeDEXliffContent = System.Text.Encoding.UTF8.GetBytes(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+              <file datatype="xml" source-language="en-US" target-language="de-DE" original="TestApp">
+                <body>
+                  <group id="body">
+                    <trans-unit id="Table 2328808854 - Field 1296262074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+                      <source>My Field</source>
+                      <target>Mein Feld</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">Table MyTable - Field MyField - Property Caption</note>
+                    </trans-unit>
+                  </group>
+                </body>
+              </file>
+            </xliff>
+            """);
+
+        private static readonly byte[] UntranslatedTableFieldCaptionDeDEXliffContent = System.Text.Encoding.UTF8.GetBytes(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+              <file datatype="xml" source-language="en-US" target-language="de-DE" original="TestApp">
+                <body>
+                  <group id="body">
+                    <trans-unit id="Table 2328808854 - Field 1296262074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+                      <source>My Field</source>
+                      <note from="Xliff Generator" annotates="general" priority="3">Table MyTable - Field MyField - Property Caption</note>
+                    </trans-unit>
+                  </group>
+                </body>
+              </file>
+            </xliff>
+            """);
+
         [SetUp]
         public void Setup()
         {
@@ -944,6 +1002,30 @@ namespace ALCops.LinterCop.Test
                 { "alcops.json", settingsContent }
             };
             var fileSystem = new MemoryFileSystem(files);
+
+            return RoslynFixtureFactory.Create<Analyzers.TranslatableTextShouldBeTranslated>(
+                new AnalyzerTestFixtureConfig
+                {
+                    FileSystem = fileSystem
+                });
+        }
+
+        private static Dictionary<string, byte[]> CreateDaDKAndDeDEFiles(byte[] daDKXliffContent, byte[] deDEXliffContent, byte[]? settingsContent = null)
+        {
+            var files = new Dictionary<string, byte[]>
+            {
+                { "Translations/TestApp.da-DK.xlf", daDKXliffContent },
+                { "Translations/TestApp.de-DE.xlf", deDEXliffContent }
+            };
+            if (settingsContent is not null)
+                files.Add("alcops.json", settingsContent);
+
+            return files;
+        }
+
+        private static AnalyzerTestFixture CreateFixtureWithDaDKAndDeDEXliff(byte[] daDKXliffContent, byte[] deDEXliffContent, byte[]? settingsContent = null)
+        {
+            var fileSystem = new MemoryFileSystem(CreateDaDKAndDeDEFiles(daDKXliffContent, deDEXliffContent, settingsContent));
 
             return RoslynFixtureFactory.Create<Analyzers.TranslatableTextShouldBeTranslated>(
                 new AnalyzerTestFixtureConfig
@@ -1745,6 +1827,93 @@ namespace ALCops.LinterCop.Test
 
             var fixture = CreateFixtureWithXliffAndSettings(SettingsWithDaDKAndDeDE);
             fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.TranslatableTextShouldBeTranslated);
+        }
+
+        [Test]
+        [TestCase("TableFieldCaption")]
+        public async Task HasDiagnosticMissingInOneLanguage(string testCase)
+        {
+            RequireMinimumVersion("16.0",
+                "LC0091 requires net8.0 SDK APIs (ExtensionObjectFoldingUtilities, GetLabelTextConstLanguageSymbolId)");
+
+            var code = await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = CreateFixtureWithDaDKAndDeDEXliff(
+                TranslatedTableFieldCaptionDaDKXliffContent, UntranslatedTableFieldCaptionDeDEXliffContent);
+            fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.TranslatableTextShouldBeTranslated);
+        }
+
+        // The XLIFF files are indexed per language, so a text translated in one file and not in another
+        // yields one diagnostic whose message names only the language that still lacks the translation.
+        [Test]
+        [TestCase("TableFieldCaption")]
+        public async Task HasDiagnosticMessageListsOnlyMissingLanguage(string testCase)
+        {
+            RequireMinimumVersion("16.0",
+                "LC0091 requires net8.0 SDK APIs (ExtensionObjectFoldingUtilities, GetLabelTextConstLanguageSymbolId)");
+
+            var markup = new CodeMarkup(await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false));
+
+            var compilation = Compilation.Create(
+                nameof(HasDiagnosticMessageListsOnlyMissingLanguage),
+                syntaxTrees: new[] { SyntaxTree.ParseObjectText(markup.Code) },
+                fileSystem: new MemoryFileSystem(CreateDaDKAndDeDEFiles(
+                    TranslatedTableFieldCaptionDaDKXliffContent, UntranslatedTableFieldCaptionDeDEXliffContent)));
+            var compilationWithAnalyzers = new CompilationWithAnalyzers(
+                compilation,
+                ImmutableArray.Create<DiagnosticAnalyzer>(new Analyzers.TranslatableTextShouldBeTranslated()),
+                options: null!,
+                cancellationToken: CancellationToken.None);
+
+            var diagnostics = (await compilationWithAnalyzers.GetAnalyzerDiagnosticsAsync().ConfigureAwait(false))
+                .Where(diagnostic => diagnostic.Id == DiagnosticIds.TranslatableTextShouldBeTranslated)
+                .ToArray();
+
+            Assert.That(diagnostics, Has.Length.EqualTo(markup.AllLocators.Count));
+            foreach (var locator in markup.AllLocators)
+            {
+                var diagnostic = diagnostics.Single(diagnostic => locator.Match(diagnostic.Location));
+                Assert.That(diagnostic.GetMessage(), Does.Contain("de-DE"));
+                Assert.That(diagnostic.GetMessage(), Does.Not.Contain("da-DK"));
+            }
+        }
+
+        [Test]
+        [TestCase("TranslatedTableFieldCaption")]
+        public async Task NoDiagnosticTranslatedInAllLanguages(string testCase)
+        {
+            RequireMinimumVersion("16.0",
+                "LC0091 requires net8.0 SDK APIs (ExtensionObjectFoldingUtilities, GetLabelTextConstLanguageSymbolId)");
+
+            var code = await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = CreateFixtureWithDaDKAndDeDEXliff(
+                TranslatedTableFieldCaptionDaDKXliffContent, TranslatedTableFieldCaptionDeDEXliffContent);
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.TranslatableTextShouldBeTranslated);
+        }
+
+        // With LanguagesToTranslate set, an XLIFF file for a language outside the list is not read, so
+        // the untranslated German file does not count against a text the Danish file translates.
+        [Test]
+        [TestCase("TranslatedTableFieldCaption")]
+        public async Task NoDiagnosticLanguageOutsideLanguagesToTranslate(string testCase)
+        {
+            RequireMinimumVersion("16.0",
+                "LC0091 requires net8.0 SDK APIs (ExtensionObjectFoldingUtilities, GetLabelTextConstLanguageSymbolId)");
+
+            var code = await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = CreateFixtureWithDaDKAndDeDEXliff(
+                TranslatedTableFieldCaptionDaDKXliffContent, UntranslatedTableFieldCaptionDeDEXliffContent, SettingsWithDaDK);
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.TranslatableTextShouldBeTranslated);
         }
 
         [Test]
