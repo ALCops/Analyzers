@@ -298,12 +298,12 @@ namespace ALCops.LinterCop.Test
             """);
 
         // Trans-units for the properties of field groups, page views, report columns, dataitems and
-        // layouts, query columns and filters, xmlport table elements, and a table field OptionCaption,
-        // copied from the Translations/*.g.xlf the AL compiler generates for the matching fixtures (app.json
-        // with "features": ["TranslationFile"]). A nested member hashes under its object only ("Report
-        // MyReport - ReportColumn MyColumn", no dataitem segment), and a view, dataitem, column or layout a
-        // same-module extension adds folds into the target's ID while the generator note keeps the
-        // extension's own name.
+        // layouts, query columns and filters, xmlport table elements, a table field OptionCaption and the
+        // Caption of a field a table extension adds, copied from the Translations/*.g.xlf the AL compiler
+        // generates for the matching fixtures (app.json with "features": ["TranslationFile"]). A nested
+        // member hashes under its object only ("Report MyReport - ReportColumn MyColumn", no dataitem
+        // segment), and a field, view, dataitem, column or layout a same-module extension adds folds into
+        // the target's ID while the generator note keeps the extension's own name.
         private static readonly byte[] TranslatedChildSymbolPropertiesXliffContent = System.Text.Encoding.UTF8.GetBytes(
             """
             <?xml version="1.0" encoding="utf-8"?>
@@ -315,6 +315,11 @@ namespace ALCops.LinterCop.Test
                       <source>First,Second</source>
                       <target>DA First,Second</target>
                       <note from="Xliff Generator" annotates="general" priority="3">Table MyTable - Field MyOption - Property OptionCaption</note>
+                    </trans-unit>
+                    <trans-unit id="Table 2328808854 - Field 448001738 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 2328808854">
+                      <source>My Added Field</source>
+                      <target>DA My Added Field</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">TableExtension MyTableExt - Field MyAddedField - Property Caption</note>
                     </trans-unit>
                     <trans-unit id="Table 2328808854 - FieldGroup 2253035989 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
                       <source>My Drop Down</source>
@@ -1224,6 +1229,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("TableExtensionModifyFieldCaption")]
         [TestCase("TableExtensionModifyFieldOptionCaption")]
         [TestCase("TableExtensionModifyFieldToolTip")]
+        [TestCase("TableExtensionAddedFieldCaption")]
         [TestCase("PageExtensionAddAndModifyViewCaption")]
         [TestCase("TableExtensionModifyFieldCaptionInObsoleteRemovedTable")]
         [TestCase("TableExtensionModifyObsoletePendingFieldCaption")]
@@ -1378,6 +1384,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("LockedTableExtensionModifyFieldCaption")]
         [TestCase("LockedTableExtensionModifyFieldOptionCaption")]
         [TestCase("LockedTableExtensionModifyFieldToolTip")]
+        [TestCase("LockedTableExtensionAddedFieldCaption")]
         [TestCase("PageAnalysisViewLockedCaption")]
         [TestCase("ObsoleteRemovedTableCaption")]
         [TestCase("ObsoleteRemovedTableFieldCaption")]
@@ -1546,6 +1553,7 @@ namespace ALCops.LinterCop.Test
         [Test]
         [TestCase("TranslatedTableFieldOptionCaption")]
         [TestCase("TranslatedTableFieldGroupCaption")]
+        [TestCase("TranslatedTableExtensionAddedFieldCaption")]
         [TestCase("TranslatedPageViewCaption")]
         [TestCase("TranslatedPageExtensionViewCaption")]
         [TestCase("TranslatedReportColumnCaption")]
@@ -1659,6 +1667,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("PageViewModifyFieldAboutTitle")]
         [TestCase("PageExtensionViewModifyFieldAboutTitle")]
         [TestCase("TableExtensionModifyFieldCaption")]
+        [TestCase("TableExtensionAddedFieldCaption")]
         [TestCase("ReportExtensionModifyRequestPageFieldCaption")]
         [TestCase("PageExtensionObjectPromotedActionCategories")]
         [TestCase("PageCustomizationObjectPromotedActionCategories")]
