@@ -1877,8 +1877,7 @@ namespace ALCops.LinterCop.Test
             foreach (var locator in markup.AllLocators)
             {
                 var diagnostic = diagnostics.Single(diagnostic => locator.Match(diagnostic.Location));
-                Assert.That(diagnostic.GetMessage(), Does.Contain("de-DE"));
-                Assert.That(diagnostic.GetMessage(), Does.Not.Contain("da-DK"));
+                Assert.That(diagnostic.GetMessage(), Does.EndWith("language(s): de-DE"));
             }
         }
 
