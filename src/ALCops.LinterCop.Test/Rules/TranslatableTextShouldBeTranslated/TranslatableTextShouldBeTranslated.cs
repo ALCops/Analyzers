@@ -183,7 +183,8 @@ namespace ALCops.LinterCop.Test
         // from the Translations/*.g.xlf the AL compiler generates for the matching fixtures (app.json with
         // "features": ["TranslationFile"]). A control or action a page extension adds in the same module
         // as its target folds into the target's ID ("Page MyPage - Control MyExtField"), while the
-        // generator note keeps the extension's own name.
+        // generator note keeps the extension's own name. Controls two extensions of one page add fold
+        // into the same page ID.
         private static readonly byte[] TranslatedControlAndActionPropertiesXliffContent = System.Text.Encoding.UTF8.GetBytes(
             """
             <?xml version="1.0" encoding="utf-8"?>
@@ -230,6 +231,16 @@ namespace ALCops.LinterCop.Test
                       <source>About my extension field</source>
                       <target>DA About my extension field</target>
                       <note from="Xliff Generator" annotates="general" priority="3">PageExtension MyPageExt - Control MyExtField - Property AboutTitle</note>
+                    </trans-unit>
+                    <trans-unit id="Page 2931038265 - Control 2176680647 - Property 1064389655" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2931038265">
+                      <source>About my first extension field</source>
+                      <target>DA About my first extension field</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">PageExtension MyFirstPageExt - Control MyFirstExtField - Property AboutTitle</note>
+                    </trans-unit>
+                    <trans-unit id="Page 2931038265 - Control 1858274825 - Property 1064389655" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2931038265">
+                      <source>About my second extension field</source>
+                      <target>DA About my second extension field</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">PageExtension MySecondPageExt - Control MySecondExtField - Property AboutTitle</note>
                     </trans-unit>
                     <trans-unit id="Page 2931038265 - Control 1296262074 - Property 247559172" size-unit="char" translate="yes" xml:space="preserve">
                       <source>My field explains itself.</source>
@@ -303,7 +314,8 @@ namespace ALCops.LinterCop.Test
         // generates for the matching fixtures (app.json with "features": ["TranslationFile"]). A nested
         // member hashes under its object only ("Report MyReport - ReportColumn MyColumn", no dataitem
         // segment), and a field, view, dataitem, column or layout a same-module extension adds folds into
-        // the target's ID while the generator note keeps the extension's own name.
+        // the target's ID while the generator note keeps the extension's own name; fields two extensions of
+        // one table add fold into the same table ID.
         private static readonly byte[] TranslatedChildSymbolPropertiesXliffContent = System.Text.Encoding.UTF8.GetBytes(
             """
             <?xml version="1.0" encoding="utf-8"?>
@@ -320,6 +332,16 @@ namespace ALCops.LinterCop.Test
                       <source>My Added Field</source>
                       <target>DA My Added Field</target>
                       <note from="Xliff Generator" annotates="general" priority="3">TableExtension MyTableExt - Field MyAddedField - Property Caption</note>
+                    </trans-unit>
+                    <trans-unit id="Table 2328808854 - Field 30354136 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 2328808854">
+                      <source>My First Added Field</source>
+                      <target>DA My First Added Field</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">TableExtension MyFirstTableExt - Field MyFirstAddedField - Property Caption</note>
+                    </trans-unit>
+                    <trans-unit id="Table 2328808854 - Field 4047529818 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 2328808854">
+                      <source>My Second Added Field</source>
+                      <target>DA My Second Added Field</target>
+                      <note from="Xliff Generator" annotates="general" priority="3">TableExtension MySecondTableExt - Field MySecondAddedField - Property Caption</note>
                     </trans-unit>
                     <trans-unit id="Table 2328808854 - FieldGroup 2253035989 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
                       <source>My Drop Down</source>
@@ -1312,6 +1334,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("TableExtensionModifyFieldOptionCaption")]
         [TestCase("TableExtensionModifyFieldToolTip")]
         [TestCase("TableExtensionAddedFieldCaption")]
+        [TestCase("TwoTableExtensionsAddedFieldCaption")]
+        [TestCase("TwoPageExtensionsControlAboutTitle")]
         [TestCase("PageExtensionAddAndModifyViewCaption")]
         [TestCase("TableExtensionModifyFieldCaptionInObsoleteRemovedTable")]
         [TestCase("TableExtensionModifyObsoletePendingFieldCaption")]
@@ -1467,6 +1491,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("LockedTableExtensionModifyFieldOptionCaption")]
         [TestCase("LockedTableExtensionModifyFieldToolTip")]
         [TestCase("LockedTableExtensionAddedFieldCaption")]
+        [TestCase("LockedTwoTableExtensionsAddedFieldCaption")]
+        [TestCase("LockedTwoPageExtensionsControlAboutTitle")]
         [TestCase("PageAnalysisViewLockedCaption")]
         [TestCase("ObsoleteRemovedTableCaption")]
         [TestCase("ObsoleteRemovedTableFieldCaption")]
@@ -1616,6 +1642,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("TranslatedPageFileUploadActionAboutTitle")]
         [TestCase("TranslatedPageFileUploadActionAboutText")]
         [TestCase("TranslatedPageExtensionControlAboutTitle")]
+        [TestCase("TranslatedTwoPageExtensionsControlAboutTitle")]
         [TestCase("TranslatedPageExtensionActionAboutText")]
         [TestCase("TranslatedRequestPageControlAboutTitle")]
         [TestCase("TranslatedRequestPageActionAboutText")]
@@ -1636,6 +1663,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("TranslatedTableFieldOptionCaption")]
         [TestCase("TranslatedTableFieldGroupCaption")]
         [TestCase("TranslatedTableExtensionAddedFieldCaption")]
+        [TestCase("TranslatedTwoTableExtensionsAddedFieldCaption")]
         [TestCase("TranslatedPageViewCaption")]
         [TestCase("TranslatedPageExtensionViewCaption")]
         [TestCase("TranslatedReportColumnCaption")]
@@ -1750,6 +1778,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("PageExtensionViewModifyFieldAboutTitle")]
         [TestCase("TableExtensionModifyFieldCaption")]
         [TestCase("TableExtensionAddedFieldCaption")]
+        [TestCase("TwoTableExtensionsAddedFieldCaption")]
+        [TestCase("TwoPageExtensionsControlAboutTitle")]
         [TestCase("ReportExtensionModifyRequestPageFieldCaption")]
         [TestCase("PageExtensionObjectPromotedActionCategories")]
         [TestCase("PageCustomizationObjectPromotedActionCategories")]
