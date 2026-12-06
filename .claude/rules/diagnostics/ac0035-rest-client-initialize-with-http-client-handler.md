@@ -26,7 +26,7 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 | Roots discovered on symbols (`LocalVariables`, `GetMembers()`), with a body-text pre-filter only for globals | A declaration can spell the type `Codeunit 2350`, so text cannot find roots; a reference to a global always spells its name, so skipping bodies that do not contain it is sound and saves binding. |
 | One symbol action per object instead of a code-block action | A global's initialization and use live in different bodies; a per-object callback analyzes and reports in one place (`sdk-analysis-scope.md`) and binds only objects that declare a root. |
 | `DescendKinds` and the member descent are copied from `RequiredInterfaceImplementation` instead of shared through Common | Two call sites do not yet justify a Common helper; extracting one is a follow-up that touches both analyzers. |
-| Warning, enabled by default, `Category.Design`, no settings, no CodeFix, no version gate | Same impact class as AC0033; the right handler codeunit cannot be generated; every SDK member used exists at ns2.0 / AL 12.0 (nav-sdk-docs `reference/`). |
+| Warning, enabled by default, `Category.Design`, no settings, no CodeFix, no version gate | Same impact class as AC0033; the right handler codeunit cannot be generated; every SDK member used exists at ns2.0 / AL 12.0 (`../nav-sdk-source` at the 12.0 tag). |
 
 ## Deliberate non-reports
 
@@ -46,8 +46,8 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 
 - `RestClient.Initialize;` without parentheses in statement position binds to an `IInvocationExpression` whose `Syntax` is the `MemberAccessExpressionSyntax` (verified with the `LocalInitializeWithoutParentheses` fixture, net10.0 SDK).
 - `ISymbol.GetLocation()` on a local or global variable is the name identifier, not the whole declaration (verified by dumping fixture diagnostics).
-- `IArgument.Parameter` is null when no parameter could be matched (docs: nav-sdk-docs `docs/40-operations/invocation-and-arguments.md`); arguments bound to an interface parameter are wrapped in `IConversionExpression`, so values are compared after `UnwrapConversions()`.
-- The SDK has no `SymbolEqualityComparer`; `ISymbol.Equals` is the only equality contract (docs: nav-sdk-docs `docs/20-symbols/symbol-hierarchy.md`).
+- `IArgument.Parameter` is null when no parameter could be matched; arguments bound to an interface parameter are wrapped in `IConversionExpression`, so values are compared after `UnwrapConversions()`.
+- The SDK has no `SymbolEqualityComparer`; `ISymbol.Equals` is the only equality contract.
 
 ## Test notes
 

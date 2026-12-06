@@ -32,7 +32,7 @@ Knowledge you need loads automatically when you open files under `Analyzers/` an
 
 ## Steps
 
-1. **Study the SDK first (mandatory).** Start with `/nav-sdk-docs:sdk-lookup` for every syntax kind, operation kind, symbol member and registration you plan to use; read the docs page it names (registrations and passes: `docs/50-diagnostics/`, operations: `docs/40-operations/`, symbols: `docs/20-symbols/`) and open `../nav-sdk-source` only for what the docs do not cover. Record the four availability cells of every member that is not `yes` at `ns2.0 12.0` (→ version gate or `#if NETSTANDARD2_1` stub) and feed them into the gate above. Find an existing analyzer with the same registration shape and reuse its pattern and `ALCops.Common` helpers.
+1. **Study the SDK first (mandatory).** Read `../nav-sdk-source` for every syntax kind, operation kind, symbol member and registration you plan to use (Microsoft's `Rule0xxx` cops show the callback shapes). Check each member at the 12.0 tag, record the ones missing there (→ version gate or `#if NETSTANDARD2_1` stub) and feed them into the gate above. Find an existing analyzer with the same registration shape and reuse its pattern and `ALCops.Common` helpers.
 2. **Wire the diagnostic.** `DiagnosticIds.cs` field → `ALCops.{Cop}Analyzers.resx` (`{RuleName}Title`, `{RuleName}MessageFormat`, `{RuleName}Description`) → `DiagnosticDescriptors.cs` entry with help URI `https://alcops.dev/docs/analyzers/{copslug}/{id}/`. If configurable: `ALCopsSettings.cs` + `alcops.schema.json` together (`.claude/rules/settings-schema.md`). Code shapes: `references/wiring.md`.
 3. **Write the analyzer** in `src/ALCops.{Cop}/Analyzers/{RuleName}.cs`: `[DiagnosticAnalyzer]`, `sealed`, extends plain `DiagnosticAnalyzer`, narrowest `Register*Action`, no state carried across callbacks, `IsObsolete()` check first, `GetSymbolSafe()` in operation callbacks, report at the most specific location. Templates per registration shape: `references/analyzer-template.md`.
 4. **Write tests** in `src/ALCops.{Cop}.Test/Rules/{RuleName}/`: class from `references/test-class-template.md`; `.al` fixtures in `HasDiagnostic/` and `NoDiagnostic/` with `[|...|]` markers in both; one fixture per confirmed design decision, including the deliberate non-reports.
@@ -47,7 +47,7 @@ Knowledge you need loads automatically when you open files under `Analyzers/` an
 | Mistake | Fix |
 |---|---|
 | Inventing severity / enabled-by-default / category because the issue did not say | Stop at the gate and ask; these are never derivable. |
-| Deciding the version gate from memory or from the latest SDK source | Quote the `reference/` availability cells via `/nav-sdk-docs:sdk-lookup`; only the tables know what 12.0 has. |
+| Deciding the version gate from memory or from the latest SDK source | Read the member at the 12.0 tag of `../nav-sdk-source`; only that tag shows what 12.0 has. |
 | `MessageFormat` placeholder count ≠ arguments passed to `Diagnostic.Create` (#415) | Count `{n}` in the resx and match the `messageArgs`; add a fixture whose message is asserted. |
 | Stray characters in resx text, e.g. an unbalanced backtick (#397) | Proofread the three resx entries; they render verbatim in the editor. |
 | Deriving from `ALCopsDiagnosticAnalyzer` / `{Cop}Analyzer` | Extend plain `DiagnosticAnalyzer` (`analyzer-exception-harness.md`). |
