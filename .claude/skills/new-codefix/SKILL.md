@@ -22,7 +22,7 @@ Work out the fix, then **stop and confirm before editing any file**:
 | Does the fix need analyzer data via `Diagnostic.Properties` (`CodeFixProperties`)? | If yes, the analyzer and its tests change in the same PR. |
 | Does the cop already reference `…CodeAnalysis.Workspaces.dll` and `System.Composition.AttributedModel.dll`? | `DocumentationCop` and `TestAutomationCop` currently have no `CodeFixes/`; adding one means adding these references to the `.csproj`. |
 | Which directives can occur inside the span the fix rewrites, removes or moves (`#region`, active `#if`, inactive `#if` = disabled text, `#pragma`), and what happens to each? | Preserve or bail out, never delete; name the fixtures that prove it. See `codefix-development.md` (Compiler directives and disabled text) and `testing.md` (Directive fixtures). |
-| Which nav-sdk-docs pages back the fix shape? | `/nav-sdk-docs:sdk-lookup` on the `SyntaxEditor`, `CodeAction` or `FixAllProvider` member you intend to use; the `docs/60-code-fixes/` pages name the pitfalls (`FindNode` ties, trivia, `BatchFixer` merge semantics). |
+| Which SDK members back the fix shape? | Read the `SyntaxEditor`, `CodeAction` or `FixAllProvider` member you intend to use in `../nav-sdk-source`; `codefix-development.md` names the pitfalls (`FindNode` ties, trivia, `BatchFixer` merge semantics). |
 
 ## Steps
 
