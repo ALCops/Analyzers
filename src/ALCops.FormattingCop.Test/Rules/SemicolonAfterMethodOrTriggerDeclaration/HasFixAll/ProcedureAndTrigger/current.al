@@ -1,11 +1,12 @@
 codeunit 50100 MyCodeunit
 {
-    trigger OnRun()[|;|]
+    trigger OnRun() [|;|]
     begin
         MyProcedure();
     end;
 
-    local procedure MyProcedure()[|;|]
+    local procedure MyProcedure()
+    [|;|]
     begin
     end;
 }

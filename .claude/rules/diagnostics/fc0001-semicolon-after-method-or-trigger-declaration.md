@@ -24,5 +24,5 @@ Registers `RegisterSyntaxNodeAction` on method and trigger declarations; main ty
 | Decision | Rationale |
 |---|---|
 | Validate that the span matches the semicolon of a declaration with a body | The same token kind also occurs at the end of bodies, in parameter lists, and on bodyless declarations; those semicolons are not targets. |
-| Edit the token span rather than rewriting the declaration | Editing only the semicolon preserves comments, whitespace, directives, and inactive branches without reattaching trivia. Replace it with a space only if removal would join words, such as the return type and `begin` in `Integer;begin`. |
-| Use `WellKnownFixAllProviders.BatchFixer` | Each diagnostic edits a distinct one-character span, so the batch merge does not need to coordinate rewrites of a shared declaration or list. |
+| Keep the text edit on the semicolon's line | Trimming adjacent whitespace (or deleting the whole line when it contains only the semicolon) avoids trailing spaces and blank lines without rewriting comments, directives, or inactive branches. Keep a separator if the edit would join words, as in `Integer;begin`. |
+| Use `WellKnownFixAllProviders.BatchFixer` | Each diagnostic makes an independent text edit without rewriting a shared declaration or list. |

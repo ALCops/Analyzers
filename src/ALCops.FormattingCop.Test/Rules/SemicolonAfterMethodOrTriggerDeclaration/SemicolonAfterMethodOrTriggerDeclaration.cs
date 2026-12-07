@@ -73,8 +73,12 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("ProcedureWithComment")]
+        [TestCase("SpaceBeforeSemicolon")]
+        [TestCase("SemicolonOnOwnLine")]
+        [TestCase("ProcedureWithVarSection")]
         [TestCase("TriggerInRegion")]
         [TestCase("CompactProcedureWithReturnType")]
+        [TestCase("CompactProcedureWithQuotedReturnType")]
         [TestCase("ActiveIf")]
         [TestCase("InactiveIf")]
         [TestCase("Pragma")]

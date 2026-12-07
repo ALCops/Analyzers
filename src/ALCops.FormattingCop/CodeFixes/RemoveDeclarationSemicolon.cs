@@ -62,11 +62,28 @@ public sealed class RemoveDeclarationSemicolonCodeFix : CodeFixProvider
     {
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
 
-        // Keep all trivia by editing only the token span. In compact code, the semicolon may be the only separator.
-        var needsSpace = span.Start > 0 && span.End < text.Length &&
-            SyntaxFacts.IsIdentifierPartCharacter(text[span.Start - 1]) &&
-            SyntaxFacts.IsIdentifierStartCharacter(text[span.End]);
+        var line = text.Lines.GetLineFromPosition(span.Start);
+        var lineEnd = line.End;
+        var start = span.Start;
+        var end = span.End;
+        while (start > line.Start && SyntaxFacts.IsWhitespace(text[start - 1]))
+            start--;
+        while (end < lineEnd && SyntaxFacts.IsWhitespace(text[end]))
+            end++;
 
-        return document.WithText(text.WithChanges(new TextChange(span, needsSpace ? " " : string.Empty)));
+        if (start == line.Start && end == lineEnd)
+            return document.WithText(text.WithChanges(new TextChange(line.SpanIncludingLineBreak, string.Empty)));
+
+        // Keep indentation and whitespace before following code or comments.
+        if (start == line.Start)
+            start = span.Start;
+        if (end < lineEnd)
+            end = span.End;
+
+        var needsSpace = start > line.Start && end < lineEnd &&
+            SyntaxFacts.IsIdentifierPartCharacter(text[start - 1]) &&
+            SyntaxFacts.IsIdentifierStartCharacter(text[end]);
+
+        return document.WithText(text.WithChanges(new TextChange(TextSpan.FromBounds(start, end), needsSpace ? " " : string.Empty)));
     }
 }
