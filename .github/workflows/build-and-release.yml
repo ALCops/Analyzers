@@ -101,7 +101,7 @@ jobs:
       - name: GitVersion - Setup
         uses: gittools/actions/gitversion/setup@v5.0.0
         with:
-          versionSpec: "6.3.x"
+          versionSpec: "7.0.x"
 
       - name: GitVersion - Determine
         id: gitversion

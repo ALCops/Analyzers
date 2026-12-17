@@ -26,19 +26,24 @@ GitVersion with `GitHubFlow/v1` workflow auto-computes versions based on tags, b
 
 ### Configuration (`GitVersion.yml`)
 
+The workflow runs GitVersion 7.0.x through `gittools/actions` v5, which accepts only `>=7.0.0 <7.1.0`; the `versionSpec` and the action major move together. GitVersion 7 reads the nested layout: `workflow` stays at the root, branch and calculation settings go under `calculation`, formatting settings under `output`. Flat GitVersion 6 keys are rejected.
+
 ```yaml
 workflow: GitHubFlow/v1
-branches:
-  main:
-    label: alpha
-    increment: Minor
-    tracks-release-branches: true
-  release:
-    mode: ManualDeployment
-    label: beta
-    prevent-increment:
-      when-current-commit-tagged: true
+
+calculation:
+  branches:
+    main:
+      label: alpha
+      increment: Minor
+      tracks-release-branches: true
+    release:
+      prevent-increment:
+        when-current-commit-tagged: true
+output: {}
 ```
+
+The release branch's `mode: ManualDeployment` and `label: beta` come from the `GitHubFlow/v1` preset; `dotnet-gitversion --show-config` prints the effective values.
 
 ### How versions are computed
 
