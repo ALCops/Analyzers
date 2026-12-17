@@ -1,10 +1,12 @@
 workflow: GitHubFlow/v1
 
-branches:
-  main:
-    label: alpha
-    increment: Minor
-    tracks-release-branches: true
-  release:
-    prevent-increment:
-      when-current-commit-tagged: true # Use tag value when tagged on release branch
+calculation:
+  branches:
+    main:
+      label: alpha
+      increment: Minor
+      tracks-release-branches: true
+    release:
+      prevent-increment:
+        when-current-commit-tagged: true # Use tag value when tagged on release branch
+output: {}
