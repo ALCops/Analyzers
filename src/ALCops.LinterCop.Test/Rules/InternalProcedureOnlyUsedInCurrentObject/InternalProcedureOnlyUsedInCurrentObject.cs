@@ -40,6 +40,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("UsedInBoth")]
         [TestCase("UsedInOtherObjectOnly")]
         [TestCase("UsedInOtherObjectOnlyPropertySyntax")]
+        [TestCase("UsedInOtherObjectOnlyQuotedObjectName")]
         public async Task NoDiagnostic(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
