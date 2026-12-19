@@ -25,6 +25,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("OnlyUsedInCurrentObjectPropertySyntax")]
         [TestCase("OnlyUsedInCurrentObjectSelfVariable")]
         [TestCase("OnlyUsedInCurrentObjectTrigger")]
+        [TestCase("QuotedObjectName")]
         public async Task HasDiagnostic(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
@@ -39,6 +40,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("UsedInBoth")]
         [TestCase("UsedInOtherObjectOnly")]
         [TestCase("UsedInOtherObjectOnlyPropertySyntax")]
+        [TestCase("UsedInOtherObjectOnlyQuotedObjectName")]
         public async Task NoDiagnostic(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
