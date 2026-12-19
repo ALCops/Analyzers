@@ -82,6 +82,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("PropertySyntaxSetterBare")]
         [TestCase("PropertySyntaxSetterThis")]
         [TestCase("PublicInPublicObject")]
+        [TestCase("QuotedProcedureName")]
         [TestCase("TestAttribute")]
         public async Task NoDiagnostic(string testCase)
         {
