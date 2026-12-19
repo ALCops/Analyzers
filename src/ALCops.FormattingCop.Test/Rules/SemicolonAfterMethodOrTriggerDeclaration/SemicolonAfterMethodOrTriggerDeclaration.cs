@@ -1,3 +1,5 @@
+using ALCops.FormattingCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.FormattingCop.Test
@@ -7,6 +9,7 @@ namespace ALCops.FormattingCop.Test
         private const string DefaultInterfaceMethodGateReason =
             "Default interface method bodies need runtime 18.0; the harness compiles at the SDK's current release.";
 
+        private static readonly Analyzers.SemicolonAfterMethodOrTriggerDeclaration _analyzer = new();
         private AnalyzerTestFixture _fixture;
         private string _testCasePath;
 
@@ -66,6 +69,67 @@ namespace ALCops.FormattingCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.SemicolonAfterMethodOrTriggerDeclaration);
+        }
+
+        [Test]
+        [TestCase("ProcedureWithComment")]
+        [TestCase("SpaceBeforeSemicolon")]
+        [TestCase("SemicolonOnOwnLine")]
+        [TestCase("ProcedureWithVarSection")]
+        [TestCase("TriggerInRegion")]
+        [TestCase("CompactProcedureWithReturnType")]
+        [TestCase("CompactProcedureWithQuotedReturnType")]
+        [TestCase("ActiveIf")]
+        [TestCase("InactiveIf")]
+        [TestCase("Pragma")]
+        [TestCase("InterfaceDefaultBody")]
+        public async Task HasFix(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(["InterfaceDefaultBody"], testCase, "18.0", DefaultInterfaceMethodGateReason);
+
+            var (currentCode, expectedCode) = await ReadFixFixture(nameof(HasFix), testCase).ConfigureAwait(false);
+
+            CreateCodeFixFixture().TestCodeFix(
+                currentCode, expectedCode, DiagnosticDescriptors.SemicolonAfterMethodOrTriggerDeclaration);
+        }
+
+        [Test]
+        [TestCase("ProcedureAndTrigger")]
+        public async Task HasFixAll(string testCase)
+        {
+            var (currentCode, expectedCode) = await ReadFixFixture(nameof(HasFixAll), testCase).ConfigureAwait(false);
+
+            CreateCodeFixFixture().TestFixAll(
+                currentCode, expectedCode, DiagnosticIds.SemicolonAfterMethodOrTriggerDeclaration,
+                equivalenceKey: nameof(RemoveDeclarationSemicolonCodeFix));
+        }
+
+        [Test]
+        [TestCase("AcrossDocuments")]
+        public async Task HasFixAllInProject(string testCase)
+        {
+            var (currentCode, expectedCode) = await ReadFixFixture(nameof(HasFixAll), testCase).ConfigureAwait(false);
+
+            CreateCodeFixFixture().TestFixAll(
+                currentCode, expectedCode, DiagnosticIds.SemicolonAfterMethodOrTriggerDeclaration,
+                equivalenceKey: nameof(RemoveDeclarationSemicolonCodeFix), scope: FixAllScope.Project);
+        }
+
+        private static CodeFixTestFixture CreateCodeFixFixture() =>
+            RoslynFixtureFactory.Create<RemoveDeclarationSemicolonCodeFix>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+        private async Task<(string CurrentCode, string ExpectedCode)> ReadFixFixture(string folder, string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, folder, testCase, "current.al"))
+                .ConfigureAwait(false);
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, folder, testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            return (currentCode, expectedCode);
         }
     }
 }
