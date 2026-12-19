@@ -100,6 +100,12 @@ namespace ALCops.LinterCop.Test
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
+            SkipTestIfVersionIsTooLow(
+                ["QuotedProcedureName", "QuotedProcedureNameSelfCall"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
