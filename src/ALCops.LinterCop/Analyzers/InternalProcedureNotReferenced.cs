@@ -143,14 +143,17 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     {
                         return;
                     }
-                    if (methodSymbols.ContainsValue(identifierNameSyntax.Identifier.ValueText.ToLowerInvariant()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
+                    // ValueText keeps the quotes of a quoted identifier ("My Procedure") while ISymbol.Name does not,
+                    // so the name pre-filter unquotes before it compares with the collected symbol names.
+                    if (methodSymbols.ContainsValue(identifierNameSyntax.Identifier.ValueText.UnquoteIdentifier().ToLowerInvariant()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
                     {
                         if (methodSymbol is not null)
                         {
                             if (methodSymbol.IsInternal)
                             {
                                 var objectSyntax = syntaxNode.GetContainingApplicationObjectSyntax();
-                                var objectSyntaxName = objectSyntax.Name.Identifier.ValueText?.ToLowerInvariant();
+                                // Same reason as the pre-filter: a quoted object name ("My Codeunit") keeps its quotes in ValueText.
+                                var objectSyntaxName = objectSyntax.Name.Identifier.ValueText?.UnquoteIdentifier().ToLowerInvariant();
 
                                 var methodObjectSymbol = methodSymbol.GetContainingApplicationObjectTypeSymbol();
                                 var methodObjectSymbolName = methodObjectSymbol?.Name.ToLowerInvariant();
