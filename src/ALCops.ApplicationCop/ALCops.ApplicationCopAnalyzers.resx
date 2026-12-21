@@ -495,6 +495,15 @@
   <data name="AppManifestPublisherDescription" xml:space="preserve">
     <value>Enable this rule and configure Manifest.Publisher to require a consistent publisher value across apps. Exact values can be expressed with an anchored regular expression.</value>
   </data>
+  <data name="AppManifestContextSensitiveHelpUrlTitle" xml:space="preserve">
+    <value>Configure the app.json context-sensitive help URL</value>
+  </data>
+  <data name="AppManifestContextSensitiveHelpUrlMessageFormat" xml:space="preserve">
+    <value>app.json contextSensitiveHelpUrl {0}.</value>
+  </data>
+  <data name="AppManifestContextSensitiveHelpUrlDescription" xml:space="preserve">
+    <value>Enable this rule to require a contextSensitiveHelpUrl or configure Manifest.ContextSensitiveHelpUrl with an AllowPattern and/or DisallowPattern. Regex patterns support shared URL conventions while allowing app-specific paths.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
