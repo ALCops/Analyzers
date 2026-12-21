@@ -495,6 +495,15 @@
   <data name="AppManifestPublisherDescription" xml:space="preserve">
     <value>Enable this rule and configure Manifest.Publisher to require a consistent publisher value across apps. Exact values can be expressed with an anchored regular expression.</value>
   </data>
+  <data name="AppManifestVersionMajorMatchesApplicationTitle" xml:space="preserve">
+    <value>Match the app.json version major to the application major</value>
+  </data>
+  <data name="AppManifestVersionMajorMatchesApplicationMessageFormat" xml:space="preserve">
+    <value>app.json version major '{0}' does not match application major '{1}'.</value>
+  </data>
+  <data name="AppManifestVersionMajorMatchesApplicationDescription" xml:space="preserve">
+    <value>Enable this rule and set Manifest.VersionMajorMatchesApplication to true when an app's major version must track the application version it targets.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
