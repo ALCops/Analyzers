@@ -495,6 +495,15 @@
   <data name="AppManifestPublisherDescription" xml:space="preserve">
     <value>Enable this rule and configure Manifest.Publisher to require a consistent publisher value across apps. Exact values can be expressed with an anchored regular expression.</value>
   </data>
+  <data name="AppManifestSuppressWarningsTitle" xml:space="preserve">
+    <value>Do not suppress warnings through app.json</value>
+  </data>
+  <data name="AppManifestSuppressWarningsMessageFormat" xml:space="preserve">
+    <value>app.json suppressWarnings contains {0}, contrary to the configured team policy.</value>
+  </data>
+  <data name="AppManifestSuppressWarningsDescription" xml:space="preserve">
+    <value>Enable this rule and set Manifest.DisallowSuppressWarnings to true when the team manages warning severity through rulesets. This is a team policy check and does not claim that suppressWarnings is deprecated.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
