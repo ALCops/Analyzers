@@ -321,6 +321,44 @@ public static class EnumProvider
         public static NavCodeAnalysis.Feature IdentifiersInEventSubscribers => _identifiersInEventSubscribers.Value;
     }
 
+    public static class CompilerFeatures
+    {
+        private static readonly Lazy<ImmutableDictionary<string, NavCodeAnalysis.CompilerFeatures>> _manifestFeatures =
+            new(CreateManifestFeatures, LazyThreadSafetyMode.PublicationOnly);
+
+        private static readonly ImmutableDictionary<string, string> _manifestToCompilerNames =
+            ImmutableDictionary.CreateRange(StringComparer.Ordinal, new[]
+            {
+                new KeyValuePair<string, string>("TranslationFile", "GenerateXliffTranslationFile"),
+                new KeyValuePair<string, string>("GenerateCaptions", "GenerateTranslationCaptionRelated"),
+                new KeyValuePair<string, string>("Personalization", "GeneratePersonalization"),
+                new KeyValuePair<string, string>("Configuration", "GenerateConfiguration"),
+                new KeyValuePair<string, string>("AllTranslationItems", "GenerateTranslationForEverything")
+            });
+
+        public static bool TryGetValue(string manifestFeatureName, out NavCodeAnalysis.CompilerFeatures value) =>
+            _manifestFeatures.Value.TryGetValue(manifestFeatureName, out value);
+
+        private static ImmutableDictionary<string, NavCodeAnalysis.CompilerFeatures> CreateManifestFeatures()
+        {
+            var builder = ImmutableDictionary.CreateBuilder<string, NavCodeAnalysis.CompilerFeatures>(StringComparer.Ordinal);
+
+            foreach (string compilerFeatureName in Enum.GetNames(typeof(NavCodeAnalysis.CompilerFeatures)))
+            {
+                if (Enum.TryParse(compilerFeatureName, out NavCodeAnalysis.CompilerFeatures feature))
+                    builder[compilerFeatureName] = feature;
+            }
+
+            foreach (KeyValuePair<string, string> alias in _manifestToCompilerNames)
+            {
+                if (builder.TryGetValue(alias.Value, out NavCodeAnalysis.CompilerFeatures feature))
+                    builder[alias.Key] = feature;
+            }
+
+            return builder.ToImmutable();
+        }
+    }
+
     /// <summary>
     /// FieldClassKind enum values
     /// </summary>

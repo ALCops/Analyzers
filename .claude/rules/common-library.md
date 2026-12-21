@@ -36,6 +36,8 @@ The `Microsoft.Dynamics.Nav.CodeAnalysis` SDK treats many types, properties, and
 
 **Key rule**: All `Lazy<T>` instances use `LazyThreadSafetyMode.PublicationOnly` for thread safety without locking overhead. Follow this pattern for any new reflection code.
 
+`EnumProvider.CompilerFeatures` resolves manifest feature names against the loaded SDK and maps the manifest aliases `TranslationFile`, `GenerateCaptions`, `Personalization`, `Configuration`, and `AllTranslationItems`; unknown names remain unknown rather than being mistaken for a disabled feature.
+
 ## Settings System
 
 Analyzers pass the compilation captured from `CompilationStart` and the current callback's cancellation token. Compilation actions can use their own `context.Compilation`. Do not substitute `SemanticModel.Compilation`: the SDK can supply a different object there, splitting the configuration snapshot across callbacks.

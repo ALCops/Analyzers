@@ -495,6 +495,15 @@
   <data name="AppManifestPublisherDescription" xml:space="preserve">
     <value>Enable this rule and configure Manifest.Publisher to require a consistent publisher value across apps. Exact values can be expressed with an anchored regular expression.</value>
   </data>
+  <data name="AppManifestRequiredFeaturesTitle" xml:space="preserve">
+    <value>Enable the required app.json compiler features</value>
+  </data>
+  <data name="AppManifestRequiredFeaturesMessageFormat" xml:space="preserve">
+    <value>Required compiler feature '{0}' is not enabled in app.json.</value>
+  </data>
+  <data name="AppManifestRequiredFeaturesDescription" xml:space="preserve">
+    <value>Configure Manifest.RequiredFeatures with feature names that every app must enable. Feature names not known to the compiler version being used are ignored.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
