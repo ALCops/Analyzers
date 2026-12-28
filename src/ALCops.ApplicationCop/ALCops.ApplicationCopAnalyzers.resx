@@ -502,7 +502,7 @@
     <value>app.json version major '{0}' does not match application major '{1}'.</value>
   </data>
   <data name="AppManifestVersionMajorMatchesApplicationDescription" xml:space="preserve">
-    <value>Enable this rule and set Manifest.VersionMajorMatchesApplication to true when an app's major version must track the application version it targets.</value>
+    <value>Ensure that an app's major version tracks the application version it targets.</value>
   </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>

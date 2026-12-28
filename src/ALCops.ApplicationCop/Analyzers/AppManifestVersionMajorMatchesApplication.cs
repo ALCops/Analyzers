@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using ALCops.Common.Extensions;
-using ALCops.Common.Settings;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.ApplicationCop.Analyzers;
@@ -16,10 +15,6 @@ public sealed class AppManifestVersionMajorMatchesApplication : DiagnosticAnalyz
 
     private static void AnalyzeCompilation(CompilationAnalysisContext context)
     {
-        ManifestSettings settings = ALCopsSettingsProvider.GetSettings(context.Compilation, context.CancellationToken).Manifest;
-        if (!settings.VersionMajorMatchesApplication)
-            return;
-
         var manifest = ManifestHelper.GetManifest(context.Compilation);
         if (manifest?.AppVersion is not { } appVersion ||
             manifest.Application is not { } applicationVersion ||

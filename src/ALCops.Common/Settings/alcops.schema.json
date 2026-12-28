@@ -160,11 +160,6 @@
           "type": "boolean",
           "default": false,
           "description": "Whether app.json suppressWarnings entries are prohibited by team policy. This is not a claim that suppressWarnings is deprecated. Used by AC0041. Default: false"
-        },
-        "VersionMajorMatchesApplication": {
-          "type": "boolean",
-          "default": false,
-          "description": "Whether app.json version major must match application major. Used by AC0042. Default: false"
         }
       }
     },

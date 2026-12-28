@@ -7,7 +7,6 @@ public sealed class ManifestSettings
     public ManifestResourceExposurePolicySettings? ResourceExposurePolicy { get; set; }
     public string[]? RequiredFeatures { get; set; }
     public bool DisallowSuppressWarnings { get; set; }
-    public bool VersionMajorMatchesApplication { get; set; }
 }
 
 public sealed class ManifestResourceExposurePolicySettings
