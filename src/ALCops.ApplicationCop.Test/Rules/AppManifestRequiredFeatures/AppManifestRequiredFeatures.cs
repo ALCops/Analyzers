@@ -25,7 +25,7 @@ public class AppManifestRequiredFeatures
             DiagnosticIds.AppManifestRequiredFeatures,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "HasDiagnostic"),
             AppManifestRuleTestHelper.CreateManifest(),
-            """{"Manifest":{"RequiredFeatures":["NoImplicitWith","EmitAsyncCode"]}}""");
+            """{"Manifest":{"RequiredFeatures":["NoImplicitWith","TranslationFile"]}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[]
