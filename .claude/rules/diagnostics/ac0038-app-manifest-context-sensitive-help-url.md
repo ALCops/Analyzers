@@ -34,7 +34,9 @@ Registers a compilation action and reports on `contextSensitiveHelpUrl` in `app.
 
 ## SDK facts
 
-- `NavAppManifest.ContextSensitiveHelpUrl` and `GetDiagnosticLocation(string)` are available at the SDK floor (nav-sdk-docs reference tables for `NavAppManifest`).
+- `NavAppManifest.ContextSensitiveHelpUrl` (string, null when absent) and
+  `GetDiagnosticLocation(string)` are available at the 12.0 SDK floor
+  (`Microsoft.Dynamics.Nav.CodeAnalysis.Packaging.NavAppManifest`).
 
 ## Test notes
 
