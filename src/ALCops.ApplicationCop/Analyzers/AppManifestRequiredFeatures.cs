@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using ALCops.Common.Extensions;
-using ALCops.Common.Reflection;
 using ALCops.Common.Settings;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.ApplicationCop.Analyzers;
@@ -25,10 +25,14 @@ public sealed class AppManifestRequiredFeatures : DiagnosticAnalyzer
         if (manifest is null)
             return;
 
-        foreach (string requiredFeatureName in requiredFeatures.Distinct(StringComparer.Ordinal))
+        foreach (string requiredFeatureName in requiredFeatures.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            if (!EnumProvider.CompilerFeatures.TryGetValue(requiredFeatureName, out var feature))
+            if (string.IsNullOrWhiteSpace(requiredFeatureName))
+                continue;
+
+            var feature = CompilerFeaturesExtensions.GetCompilerFeature(requiredFeatureName);
+            if (feature == default)
                 continue;
 
             if ((manifest.CompilerFeatures & feature) == feature)

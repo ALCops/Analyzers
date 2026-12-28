@@ -17,7 +17,7 @@ Registers a compilation action and reports on the `features` property.
 | Decision | Rationale |
 |---|---|
 | Design category, Info severity, disabled by default | Teams opt into organization-specific compiler settings through their ruleset and shared `alcops.json`. |
-| Configure app.json feature names, not SDK enum member names | The manifest vocabulary differs for names such as `TranslationFile` and `GenerateCaptions`; the analyzer maps these to loaded compiler features. |
+| Configure app.json feature names, not SDK enum member names | `CompilerFeaturesExtensions.GetCompilerFeature` applies the compiler's own manifest vocabulary and case-insensitive name mapping. |
 | Ignore features unknown to the loaded SDK | A newer feature name must not cause a false missing-feature diagnostic when analyzing with an older compiler. |
 | No CodeFix | The analyzer does not own the user's `app.json`. |
 
@@ -29,11 +29,12 @@ Registers a compilation action and reports on the `features` property.
 
 ## Known issues
 
+- Runtime-gated features can require a newer app runtime than the app currently targets. For example, `FullNamespaceScope` is available from runtime 17.1 and `TranslationsWithNamespaces` from runtime 18.0. A shared `Extends` base may cause AC0040 on an older-runtime app; enabling the feature can then trigger the compiler's manifest compatibility check.
 - The settings schema's allowed feature names reflect the documented manifest vocabulary and must be updated when Microsoft adds a new feature.
 
 ## SDK facts
 
-- `NavAppManifest.CompilerFeatures` is available at the SDK floor. The field is a flag value; individual names are resolved against the loaded SDK rather than hard-coded enum ordinals (nav-sdk-docs reference tables for `NavAppManifest` and `CompilerFeatures`).
+- `NavAppManifest.CompilerFeatures` is available at the SDK floor. `CompilerFeaturesExtensions.GetCompilerFeature` is public at the 12.0 floor and is the parser the compiler uses for `app.json` `features`; it upper-cases names and returns `CompilerFeatures.None` for names unknown to the loaded compiler.
 
 ## Test notes
 

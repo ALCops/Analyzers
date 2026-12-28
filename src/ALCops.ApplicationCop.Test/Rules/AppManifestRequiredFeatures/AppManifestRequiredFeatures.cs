@@ -5,15 +5,34 @@ public class AppManifestRequiredFeatures
     [Test]
     public async Task MissingRequiredFeatureIsReported()
     {
+        string appJson = AppManifestRuleTestHelper.CreateManifest(features: []);
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
             DiagnosticIds.AppManifestRequiredFeatures,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "HasDiagnostic"),
-            AppManifestRuleTestHelper.CreateManifest(),
+            appJson,
             """{"Manifest":{"RequiredFeatures":["NoImplicitWith"]}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestRequiredFeatures }));
-        Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("Required compiler feature 'NoImplicitWith' is not enabled in app.json."));
+        Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("app.json features does not enable the required compiler feature 'NoImplicitWith'."));
+        AppManifestRuleTestHelper.AssertReportedOnProperty(diagnostics.Single(), appJson, "features");
+    }
+
+    [Test]
+    public async Task TwoMissingRequiredFeaturesAreReported()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
+            DiagnosticIds.AppManifestRequiredFeatures,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "HasDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(),
+            """{"Manifest":{"RequiredFeatures":["NoImplicitWith","EmitAsyncCode"]}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[]
+        {
+            DiagnosticIds.AppManifestRequiredFeatures,
+            DiagnosticIds.AppManifestRequiredFeatures
+        }));
     }
 
     [Test]
@@ -43,6 +62,32 @@ public class AppManifestRequiredFeatures
     }
 
     [Test]
+    public async Task AppJsonFeatureNamesAreCaseInsensitive()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
+            DiagnosticIds.AppManifestRequiredFeatures,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "NoDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(features: ["NoImplicitWith"]),
+            """{"Manifest":{"RequiredFeatures":["noimplicitwith"]}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task LcgTranslationFileAliasMapsToCompilerFlag()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
+            DiagnosticIds.AppManifestRequiredFeatures,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "NoDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(features: ["LcgTranslationFile"]),
+            """{"Manifest":{"RequiredFeatures":["LcgTranslationFile"]}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(diagnostics, Is.Empty);
+    }
+
+    [Test]
     public async Task FeatureUnknownToLoadedCompilerIsIgnored()
     {
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
@@ -50,6 +95,19 @@ public class AppManifestRequiredFeatures
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "NoDiagnostic"),
             AppManifestRuleTestHelper.CreateManifest(),
             """{"Manifest":{"RequiredFeatures":["FutureCompilerFeature"]}}""");
+
+        AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
+        Assert.That(diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task NullRequiredFeatureIsIgnored()
+    {
+        var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestRequiredFeatures>(
+            DiagnosticIds.AppManifestRequiredFeatures,
+            AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestRequiredFeatures), "NoDiagnostic"),
+            AppManifestRuleTestHelper.CreateManifest(),
+            """{"Manifest":{"RequiredFeatures":[null]}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics, Is.Empty);

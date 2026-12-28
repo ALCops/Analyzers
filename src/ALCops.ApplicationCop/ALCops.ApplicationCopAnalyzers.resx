@@ -499,7 +499,7 @@
     <value>Enable the required app.json compiler features</value>
   </data>
   <data name="AppManifestRequiredFeaturesMessageFormat" xml:space="preserve">
-    <value>Required compiler feature '{0}' is not enabled in app.json.</value>
+    <value>app.json features does not enable the required compiler feature '{0}'.</value>
   </data>
   <data name="AppManifestRequiredFeaturesDescription" xml:space="preserve">
     <value>Configure Manifest.RequiredFeatures with feature names that every app must enable. Feature names not known to the compiler version being used are ignored.</value>
