@@ -37,7 +37,7 @@ public sealed class AppManifestResourceExposurePolicy : DiagnosticAnalyzer
             AddDifference(expected.ApplyToDevExtension, actual.ApplyToDevExtension, "applyToDevExtension", differingFlags);
 
             if (differingFlags.Count > 0)
-                issue = $"has values that differ for: {string.Join(", ", differingFlags)}";
+                issue = $"differs from the configured values for: {string.Join(", ", differingFlags)}";
         }
 
         if (issue is null)

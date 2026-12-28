@@ -28,7 +28,7 @@ Registers a compilation action and reports on `resourceExposurePolicy` in `app.j
 
 ## SDK facts
 
-- The four policy booleans and `NavAppManifest.ResourceExposurePolicy` are available at the SDK floor (nav-sdk-docs reference tables for `ResourceExposurePolicy` and `NavAppManifest`).
+- The four policy booleans and `NavAppManifest.ResourceExposurePolicy` are available at the SDK floor in `Microsoft.Dynamics.Nav.CodeAnalysis.Packaging.NavAppManifest.ResourceExposurePolicy` in the BC Development Tools.
 - When `resourceExposurePolicy` is absent, the manifest parser returns `null`; the documented defaults for all four flags are false.
 
 ## Test notes

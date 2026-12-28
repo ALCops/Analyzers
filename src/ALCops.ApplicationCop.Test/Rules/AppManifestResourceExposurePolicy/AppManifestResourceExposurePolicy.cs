@@ -5,14 +5,19 @@ public class AppManifestResourceExposurePolicy
     [Test]
     public async Task MissingPolicyIsReportedEvenThoughDefaultsAreRestrictive()
     {
+        string appJson = AppManifestRuleTestHelper.CreateManifest();
         var diagnostics = await AppManifestRuleTestHelper.AnalyzeAsync<Analyzers.AppManifestResourceExposurePolicy>(
             DiagnosticIds.AppManifestResourceExposurePolicy,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestResourceExposurePolicy), "HasDiagnostic"),
-            AppManifestRuleTestHelper.CreateManifest());
+            appJson);
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestResourceExposurePolicy }));
         Assert.That(diagnostics.Single().GetMessage(), Is.EqualTo("app.json resourceExposurePolicy is missing."));
+        var lineSpan = diagnostics.Single().Location.GetLineSpan();
+        Assert.That(Path.GetFileName(lineSpan.Path), Is.EqualTo("app.json"));
+        Assert.That(lineSpan.StartLinePosition.Line, Is.Zero);
+        Assert.That(lineSpan.StartLinePosition.Character, Is.Zero);
     }
 
     [Test]
@@ -29,13 +34,13 @@ public class AppManifestResourceExposurePolicy
             DiagnosticIds.AppManifestResourceExposurePolicy,
             AppManifestRuleTestHelper.ReadFixture(nameof(AppManifestResourceExposurePolicy), "HasDiagnostic"),
             appJson,
-            """{"Manifest":{"ResourceExposurePolicy":{"AllowDebugging":true,"AllowDownloadingSource":false}}}""");
+            """{"Manifest":{"ResourceExposurePolicy":{"AllowDebugging":true,"AllowDownloadingSource":true,"IncludeSourceInSymbolFile":true,"ApplyToDevExtension":true}}}""");
 
         AppManifestRuleTestHelper.AssertNoAnalyzerException(diagnostics);
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(new[] { DiagnosticIds.AppManifestResourceExposurePolicy }));
         Assert.That(
             diagnostics.Single().GetMessage(),
-            Is.EqualTo("app.json resourceExposurePolicy has values that differ for: allowDebugging."));
+            Is.EqualTo("app.json resourceExposurePolicy differs from the configured values for: allowDebugging, allowDownloadingSource, includeSourceInSymbolFile, applyToDevExtension."));
         AppManifestRuleTestHelper.AssertReportedOnProperty(diagnostics.Single(), appJson, "resourceExposurePolicy");
     }
 
