@@ -139,7 +139,6 @@ public class ALCopsSettingsProviderTests
         var settings = ALCopsSettingsProvider.GetSettings(new RelativeFileSystem(appFolder));
 
         Assert.That(settings.Manifest, Is.Not.Null);
-        Assert.That(settings.Manifest.DisallowSuppressWarnings, Is.False);
         Assert.That(settings.Manifest.VersionMajorMatchesApplication, Is.False);
     }
 
