@@ -101,7 +101,7 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
             switch (actionSymbol.ActionKind)
             {
                 case var _ when actionSymbol.ActionKind == EnumProvider.ActionKind.Action:
-                    if (CaptionIsMissing(context.Symbol, context))
+                    if (CaptionIsMissing(context.Symbol, context) && !InheritsCaptionFromRunObject(actionSymbol, context))
                         RaiseDiagnostic(context);
                     break;
 
@@ -194,6 +194,24 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
         }
 
         return false;
+    }
+
+    // From runtime 15.0 the client shows the Caption of the page or report RunObject target for an action
+    // without its own. The target's obsolete state does not change that.
+    private static bool InheritsCaptionFromRunObject(IActionSymbol action, SymbolAnalysisContext context)
+    {
+        if (!VersionChecker.IsSupported(action, VersionProvider.VersionCompatibility.Spring2025OrGreater))
+            return false;
+
+        // With the GenerateCaptions or AllTranslationItems feature the compiler also emits a Caption generated
+        // from the action's name, so the inherited caption is not certain to be the one shown.
+        var compilerFeatures = context.Compilation.Options.CompilerFeatures;
+        if (compilerFeatures.ShouldGenerateCaption() || compilerFeatures.ShouldGenerateAllTranslationItems())
+            return false;
+
+        var target = action.GetProperty(EnumProvider.PropertyKind.RunObject)?.Value as IApplicationObjectTypeSymbol;
+        return target is (IPageTypeSymbol or IReportTypeSymbol) &&
+            (target.GetProperty(EnumProvider.PropertyKind.Caption) is not null || target.GetProperty(EnumProvider.PropertyKind.CaptionML) is not null);
     }
 
     private static bool IsInApiPage(SymbolAnalysisContext context)

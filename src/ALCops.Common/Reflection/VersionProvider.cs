@@ -13,9 +13,9 @@ namespace ALCops.Common.Reflection;
 /// - Using reflection maintains backward compatibility across dependency versions
 /// - The SDK can support a runtime version before it ships the matching *OrGreater field: early builds of
 ///   SDK 13.0, 14.0 and 16.0 lack Spring2024OrGreater, Fall2024OrGreater and Fall2025OrGreater, and SDK 18.0
-///   has RuntimeVersion.Fall2026 but no Fall2026OrGreater. A missing field therefore resolves to
-///   VersionCompatibility.Parse of its runtime version, so a rule is never disabled on an SDK that supports
-///   its runtime version.
+///   has RuntimeVersion.Fall2026 but no Fall2026OrGreater. No SDK ships Spring2025OrGreater.
+///   A missing field therefore resolves to VersionCompatibility.Parse of its runtime version, so a rule is
+///   never disabled on an SDK that supports its runtime version.
 /// 
 /// USAGE:
 /// Use VersionProvider.VersionCompatibility.* instead of Microsoft.Dynamics.Nav.CodeAnalysis.VersionCompatibility.*
@@ -69,6 +69,8 @@ public static class VersionProvider
             new(() => GetVersionCompatibility("Spring2024OrGreater", "13.0"));
         private static readonly Lazy<NavCodeAnalysis.VersionCompatibility> _fall2024OrGreater =
             new(() => GetVersionCompatibility("Fall2024OrGreater", "14.0"));
+        private static readonly Lazy<NavCodeAnalysis.VersionCompatibility> _spring2025OrGreater =
+            new(() => GetVersionCompatibility("Spring2025OrGreater", "15.0"));
         private static readonly Lazy<NavCodeAnalysis.VersionCompatibility> _fall2025OrGreater =
             new(() => GetVersionCompatibility("Fall2025OrGreater", "16.0"));
         private static readonly Lazy<NavCodeAnalysis.VersionCompatibility> _fall2026OrGreater =
@@ -81,6 +83,7 @@ public static class VersionProvider
         public static NavCodeAnalysis.VersionCompatibility Fall2023OrGreater => _fall2023OrGreater.Value;
         public static NavCodeAnalysis.VersionCompatibility Spring2024OrGreater => _spring2024OrGreater.Value;
         public static NavCodeAnalysis.VersionCompatibility Fall2024OrGreater => _fall2024OrGreater.Value;
+        public static NavCodeAnalysis.VersionCompatibility Spring2025OrGreater => _spring2025OrGreater.Value;
         public static NavCodeAnalysis.VersionCompatibility Fall2025OrGreater => _fall2025OrGreater.Value;
         public static NavCodeAnalysis.VersionCompatibility Fall2026OrGreater => _fall2026OrGreater.Value;
     }
