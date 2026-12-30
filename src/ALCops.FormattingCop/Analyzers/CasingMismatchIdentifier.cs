@@ -583,11 +583,21 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // Only a reference whose position decides what it names gets a role: a property value, an object reference
     // (page part, table element) and an attribute argument. All other identifiers share the empty role, so
     // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
-    private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope) =>
-        identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
-        || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
-            ? GetReferenceRole(identifier)
-            : string.Empty;
+    // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
+    // (`where(Code = field(Code))`), can name the field of another table. Such a name rarely repeats in a filter.
+    private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope)
+    {
+        if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent))
+            return $"filter {identifier.Position}";
+
+        return identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
+            || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
+                ? GetReferenceRole(identifier)
+                : string.Empty;
+    }
+
+    private static bool IsFilterOrLink(SyntaxNode? node) =>
+        node is PropertyExpressionSyntax or QueryDataItemLinkExpressionSyntax;
 
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
     // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a

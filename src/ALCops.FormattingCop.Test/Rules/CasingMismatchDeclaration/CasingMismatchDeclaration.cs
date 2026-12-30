@@ -94,6 +94,9 @@ namespace ALCops.FormattingCop.Test
         [TestCase("EventSubscriberElementNamedAfterVariable")]
         [TestCase("PermissionNamedAfterOtherObjectKind")]
         [TestCase("TableRelationFilterFieldNamedAfterTable")]
+        [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
+        [TestCase("SubPageLinkFieldsOfDifferentTables")]
+        [TestCase("QueryLinkFieldsOfDifferentTables")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -230,6 +233,10 @@ namespace ALCops.FormattingCop.Test
         [TestCase("PageNamedAfterFieldExpression")]
         [TestCase("TableRelationFilterFieldNamedAfterTable")]
         [TestCase("CalcFormulaFilterNamedAfterTable")]
+        [TestCase("TableRelationFilterFieldsOfDifferentTables")]
+        [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
+        [TestCase("SubPageLinkFieldsOfDifferentTables")]
+        [TestCase("QueryLinkFieldsOfDifferentTables")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
