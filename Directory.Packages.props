@@ -22,7 +22,12 @@
         <PackageVersion Include="System.Collections.Immutable" Version="5.0.0" />
     </ItemGroup>
 
-    <!-- Test projects -->
+    <!--
+        Test projects.
+        Microsoft.CodeAnalysis.Common/CSharp must match the Roslyn assemblies shipped in the BC DevTools net10.0 folder
+        (the NAV SDK references them and the tests load them side by side). Bump them only together with the lowest
+        supported net10.0 SDK; .github/dependabot.yml ignores them for that reason.
+    -->
     <ItemGroup>
         <PackageVersion Include="ALCops.RoslynTestKit" Version="1.7.2" />
         <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" />
