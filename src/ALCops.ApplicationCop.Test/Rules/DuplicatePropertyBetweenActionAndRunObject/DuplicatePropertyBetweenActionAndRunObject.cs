@@ -59,6 +59,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ObsoleteAction")]
         [TestCase("ObsoletePage")]
         [TestCase("ObsoleteBaseAction")]
+        [TestCase("ObsoleteBasePage")]
         [TestCase("ActionCaptionML")]
         [TestCase("TargetCaptionML")]
         [TestCase("ActionGroup")]
