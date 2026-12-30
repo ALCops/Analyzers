@@ -93,7 +93,7 @@ dotnet_diagnostic.CA2263.severity = none   # Enum.GetNames<T>/GetValues<T>, Meth
 # (version-tolerant reflection against the NAV SDK) carry a #pragma with that reason.
 dotnet_diagnostic.RCS1123.severity = suggestion  # add parentheses when necessary — opinionated
 dotnet_diagnostic.RCS1163.severity = suggestion  # unused parameter — analyzer callbacks often have fixed signatures
-# RCS1001 (braces when the statement spans multiple lines) ships at info. A multi-line condition or embedded
+# RCS1001 (braces when the condition or the embedded statement spans multiple lines) ships at info. A multi-line condition or embedded
 # statement without braces is easy to misread. Set to error, not warning: CodeAnalysisTreatWarningsAsErrors only
 # promotes CA rules, so an RCS warning would not fail the build.
 # IDE0011 (csharp_prefer_braces) stays when_multiline:silent so an if/loop site is reported once and
