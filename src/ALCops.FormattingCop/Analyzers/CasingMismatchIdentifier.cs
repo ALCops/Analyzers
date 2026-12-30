@@ -54,7 +54,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var identifiers = new List<(IdentifierNameSyntax Node, SyntaxNode? Scope)>();
         var qualifiedNames = new List<(QualifiedNameSyntax Node, SyntaxNode? Scope)>();
         var triggers = new List<TriggerDeclarationSyntax>();
-        var objectReferences = new List<(string? TypeName, IdentifierNameSyntax Node)>();
+        var objectReferences = new List<(string? Kind, IdentifierNameSyntax Node)>();
         var qualifiedObjectReferences = new List<(string? TypeName, QualifiedNameSyntax Node)>();
 
         WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences,
@@ -80,7 +80,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<(IdentifierNameSyntax Node, SyntaxNode? Scope)> identifiers,
         List<(QualifiedNameSyntax Node, SyntaxNode? Scope)> qualifiedNames,
         List<TriggerDeclarationSyntax> triggers,
-        List<(string? TypeName, IdentifierNameSyntax Node)> objectReferences,
+        List<(string? Kind, IdentifierNameSyntax Node)> objectReferences,
         List<(string? TypeName, QualifiedNameSyntax Node)> qualifiedObjectReferences,
         bool skipChildIdentifiers)
     {
@@ -622,10 +622,10 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     private static void ResolveObjectReferences(
         SymbolAnalysisContext ctx,
         SemanticModel semanticModel,
-        List<(string? TypeName, IdentifierNameSyntax Node)> objectReferences)
+        List<(string? Kind, IdentifierNameSyntax Node)> objectReferences)
     {
         var groups = objectReferences
-            .ToLookup(item => (item.TypeName, item.Node.Identifier.ValueText));
+            .ToLookup(item => (item.Kind, item.Node.Identifier.ValueText));
 
         foreach (var group in groups)
         {

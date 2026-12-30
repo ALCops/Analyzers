@@ -82,6 +82,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("PageFieldNamedAfterEnum")]
         [TestCase("ImplementsNamedAfterInterface")]
         [TestCase("ExtendsNamedAfterTable")]
+        [TestCase("IncludedPermissionSets")]
+        [TestCase("EnumExtensionTarget")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -121,7 +123,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
