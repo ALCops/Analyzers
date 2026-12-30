@@ -49,6 +49,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("GenericDataType")]
         [TestCase("SubtypedObjectReference")]
         [TestCase("NamespacedObjectReference")]
+        [TestCase("QualifiedNameAfterNamespacedEnumReference")]
+        [TestCase("QualifiedNameToTableExtensionField")]
         [TestCase("SetterCallPropertySyntax")]
         [TestCase("SetterCallPropertySyntaxNamedReceiver")]
         [TestCase("SetterCallPropertySyntaxThis")]
@@ -101,6 +103,12 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
+                ["QualifiedNameToTableExtensionField"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
                 ["ContinueStatement", "ContinueVariableAndStatementInDifferentScopes"],
                 testCase,
                 "15.0",
@@ -131,6 +139,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionDataType")]
         [TestCase("PageCustomization")]
         [TestCase("Property")]
+        [TestCase("QualifiedNameToTableExtensionField")]
         [TestCase("QualifiedEnumReferenceNamedAfterControlAddIn")]
         [TestCase("TextConstDataType")]
         [TestCase("TestType")]
@@ -191,6 +200,12 @@ namespace ALCops.FormattingCop.Test
                 testCase,
                 "13.0",
                 "No support for pagecustomizations when target itself is already declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                ["QualifiedNameToTableExtensionField"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             SkipTestIfVersionIsTooLow(
                 ["ContinueStatement", "ContinueVariableAndStatementInDifferentScopes"],
