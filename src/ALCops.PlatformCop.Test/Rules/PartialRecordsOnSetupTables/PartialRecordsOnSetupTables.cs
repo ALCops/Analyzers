@@ -1,0 +1,249 @@
+using System.Collections.Immutable;
+using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
+using RoslynTestKit;
+
+namespace ALCops.PlatformCop.Test
+{
+    public class PartialRecordsOnSetupTables : NavCodeAnalysisBase
+    {
+        private const string MessageTail =
+            " The server data cache serves the record to every caller after one full read; a partial read saves nothing and adds a SQL read per distinct field list, or on every repetition when the read is not a primary key lookup.";
+
+        private AnalyzerTestFixture _fixture;
+        private static readonly Analyzers.PartialRecordsOnSetupTables _analyzer = new();
+        private string _testCasePath;
+
+        [SetUp]
+        public void Setup()
+        {
+            _fixture = RoslynFixtureFactory.Create<Analyzers.PartialRecordsOnSetupTables>();
+
+            _testCasePath = Path.Combine(
+                Directory.GetParent(
+                    Environment.CurrentDirectory)!.Parent!.Parent!.FullName,
+                    "Rules", nameof(PartialRecordsOnSetupTables));
+        }
+
+        [Test]
+        [TestCase("ReferenceCodeGet")]
+        [TestCase("ReferenceFindFirstWithoutFilter")]
+        [TestCase("ReferenceNameGet")]
+        [TestCase("ReferenceOtherVariableLoopedAndPassed")]
+        [TestCase("ReferenceSetupNamespaceFindSet")]
+        [TestCase("ReferenceThisGlobalLoopedBesideLocal")]
+        [TestCase("SingletonAddLoadFields")]
+        [TestCase("SingletonBareSelf")]
+        [TestCase("SingletonBareSelfInTableExtension")]
+        [TestCase("SingletonCallInBranchReadAfterwards")]
+        [TestCase("SingletonCallInCaseLine")]
+        [TestCase("SingletonErrorInOtherBranch")]
+        [TestCase("SingletonFind")]
+        [TestCase("SingletonFindFirst")]
+        [TestCase("SingletonFindLast")]
+        [TestCase("SingletonFindSet")]
+        [TestCase("SingletonGet")]
+        [TestCase("SingletonGetBySystemId")]
+        [TestCase("SingletonGetRecordOnceMethod")]
+        [TestCase("SingletonGlobalVariable")]
+        [TestCase("SingletonImplicitPrimaryKey")]
+        [TestCase("SingletonMixedSelfForms")]
+        [TestCase("SingletonNextLoop")]
+        [TestCase("SingletonOnRunRec")]
+        [TestCase("SingletonPageRec")]
+        [TestCase("SingletonPassedAsArgument")]
+        [TestCase("SingletonRecSelf")]
+        [TestCase("SingletonRecSelfInTableExtension")]
+        [TestCase("SingletonSetBaseLoadFields")]
+        [TestCase("SingletonSeveralReadsAfterOneCall")]
+        [TestCase("SingletonThisQualifiedGlobal")]
+        [TestCase("SingletonThisSelf")]
+        [TestCase("SingletonThisSelfInTableExtension")]
+        [TestCase("SingletonTwoCallsBeforeOneRead")]
+        [TestCase("SingletonWithoutParentheses")]
+        public async Task HasDiagnostic(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(
+                ["SingletonThisSelf", "SingletonThisSelfInTableExtension", "SingletonThisQualifiedGlobal", "ReferenceThisGlobalLoopedBesideLocal"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                ["SingletonBareSelfInTableExtension", "SingletonRecSelfInTableExtension"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsOnSetupTables);
+        }
+
+        [Test]
+        [TestCase("AutoIncrementInSetupNamespace")]
+        [TestCase("CallAndReadInExclusiveBranches")]
+        [TestCase("CallAndReadInExclusiveCaseLines")]
+        [TestCase("ClearAllBeforeRead")]
+        [TestCase("ClearBeforeRead")]
+        [TestCase("ClearRecSelfBeforeRead")]
+        [TestCase("CountAndIsEmptyAfterCall")]
+        [TestCase("ExitBetweenCallAndRead")]
+        [TestCase("LoadFieldsThenErrorInBranch")]
+        [TestCase("MasterDataTable")]
+        [TestCase("NoReadAfterCall")]
+        [TestCase("ObsoleteProcedure")]
+        [TestCase("ParameterVariable")]
+        [TestCase("ParameterlessSetLoadFields")]
+        [TestCase("ParameterlessSetLoadFieldsBeforeRead")]
+        [TestCase("ReadBeforeCall")]
+        [TestCase("ReadInOtherProcedure")]
+        [TestCase("ReadOnOtherVariable")]
+        [TestCase("RecordRef")]
+        [TestCase("ReferenceBareSelf")]
+        [TestCase("ReferenceGlobalVariable")]
+        [TestCase("ReferenceNextLoop")]
+        [TestCase("ReferenceNextLoopBeforeCall")]
+        [TestCase("ReferenceOnRunRec")]
+        [TestCase("ReferencePassedByValue")]
+        [TestCase("ReferencePassedByVar")]
+        [TestCase("ReferencePassedInConditionalExpression")]
+        [TestCase("ReferencePassedToCopy")]
+        [TestCase("ReferencePassedToEvent")]
+        [TestCase("ReferencePassedToPageRun")]
+        [TestCase("ReferenceRecSelf")]
+        [TestCase("ReferenceSetupNamespaceNextLoop")]
+        [TestCase("ReferenceThisQualifiedGlobal")]
+        [TestCase("ResetBeforeRead")]
+        [TestCase("TemporaryRecord")]
+        [TestCase("TemporaryTableType")]
+        [TestCase("XRecReadAfterRecCall")]
+        public async Task NoDiagnostic(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(
+                ["ReferenceThisQualifiedGlobal", "ReferencePassedInConditionalExpression"],
+                testCase,
+                "14.0",
+                "The 'this' keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsOnSetupTables);
+        }
+
+        [Test]
+        [TestCase("Singleton", "Remove 'SetLoadFields' on 'MySetup': the table has a single record.")]
+        [TestCase("Reference", "Remove 'AddLoadFields' on 'MyReference': the table is a reference table read one record at a time.")]
+        public async Task Message(string testCase, string expectedStart)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(Message), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            // Also proves that several reads after one call give a single diagnostic.
+            Assert.That(
+                new MessageFixture().GetMessages(code),
+                Is.EqualTo(new[] { expectedStart + MessageTail }));
+        }
+
+        [Test]
+        [TestCase("AddLoadFields", "AddLoadFields")]
+        [TestCase("SetBaseLoadFields", "SetBaseLoadFields")]
+        [TestCase("CallBetweenStatements", "SetLoadFields")]
+        [TestCase("CallInBlockOfIfStatement", "SetLoadFields")]
+        [TestCase("CallInRepeatBody", "SetLoadFields")]
+        [TestCase("DirectivesOnNextStatement", "SetLoadFields")]
+        [TestCase("ReferenceGet", "SetLoadFields")]
+        [TestCase("SingletonGet", "SetLoadFields")]
+        public async Task HasFix(string testCase, string removedMethod)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            // The id string overload is used only to select the action by title; no descriptor overload does that.
+            fixture.TestCodeFix(currentCode, expectedCode, DiagnosticIds.PartialRecordsOnSetupTables, $"ALCops: Remove {removedMethod}");
+        }
+
+        [Test]
+        [TestCase("ThreeCallsInOneDocument")]
+        public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
+
+        [Test]
+        [TestCase("TwoDocuments")]
+        public Task HasFixAllInProject(string testCase) => TestFixAllAsync(testCase, FixAllScope.Project);
+
+        [Test]
+        [TestCase("AfterInactiveConditionalDirective")]
+        [TestCase("CallUsedAsCondition")]
+        [TestCase("EmbeddedInCaseLine")]
+        [TestCase("EmbeddedInElse")]
+        [TestCase("EmbeddedInIf")]
+        [TestCase("EmbeddedInWhile")]
+        [TestCase("InConditionalDirective")]
+        [TestCase("InPragma")]
+        [TestCase("InRegion")]
+        public async Task NoFix(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.NoCodeFix(code, DiagnosticDescriptors.PartialRecordsOnSetupTables);
+        }
+
+        private async Task TestFixAllAsync(string testCase, FixAllScope scope)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.PartialRecordsOnSetupTables,
+                equivalenceKey: nameof(PartialRecordsOnSetupTablesCodeFixProvider),
+                scope: scope);
+        }
+
+        private sealed class MessageFixture : AnalyzerTestFixture
+        {
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override DiagnosticAnalyzer CreateAnalyzer() =>
+                new Analyzers.PartialRecordsOnSetupTables();
+
+            public string[] GetMessages(string code) =>
+                CreateDocumentFromCode(code).Project
+                    .GetCompilationAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult()!
+                    .WithAnalyzers(ImmutableArray.Create(CreateAnalyzer()), cancellationToken: CancellationToken.None)
+                    .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult()
+                    .Select(diagnostic => diagnostic.GetMessage())
+                    .ToArray();
+        }
+    }
+}
