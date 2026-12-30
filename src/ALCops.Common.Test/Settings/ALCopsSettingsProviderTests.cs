@@ -139,7 +139,6 @@ public class ALCopsSettingsProviderTests
         var settings = ALCopsSettingsProvider.GetSettings(new RelativeFileSystem(appFolder));
 
         Assert.That(settings.Manifest, Is.Not.Null);
-        Assert.That(settings.Manifest.DisallowSuppressWarnings, Is.False);
     }
 
     [Test]
@@ -219,7 +218,7 @@ public class ALCopsSettingsProviderTests
             $$"""
             {
               "Extends": { "Source": {{serializedSource}} },
-              "Manifest": { "DisallowSuppressWarnings": true }
+              "Manifest": { "ContextSensitiveHelpUrl": { "AllowPattern": "^https://help" } }
             }
             """);
 
@@ -229,7 +228,7 @@ public class ALCopsSettingsProviderTests
         {
             Assert.That(settings.Manifest.Publisher?.AllowPattern, Is.EqualTo("^Contoso"));
             Assert.That(settings.Manifest.RequiredFeatures, Is.EqualTo(new[] { "NoImplicitWith" }));
-            Assert.That(settings.Manifest.DisallowSuppressWarnings, Is.True);
+            Assert.That(settings.Manifest.ContextSensitiveHelpUrl?.AllowPattern, Is.EqualTo("^https://help"));
         });
     }
 

@@ -135,15 +135,17 @@
           "items": {
             "type": "string",
             "enum": [
-              "AllowExtensionAndTargetInSameModule",
               "AllTranslationItems",
+              "ByteCode",
               "Configuration",
               "EmitAsyncCode",
+              "EmitInlineScope",
+              "EnableInClientDesignerPreview",
               "ExcludeGeneratedTranslations",
               "FullNamespaceScope",
               "GenerateCaptions",
-              "GenerateLcgTranslationFile",
               "GenerateLockedTranslations",
+              "LcgTranslationFile",
               "NoImplicitWith",
               "NoPromotedActionProperties",
               "Personalization",
@@ -155,11 +157,6 @@
           },
           "uniqueItems": true,
           "description": "Compiler feature names that must be enabled in app.json. Names unknown to the compiler version being used are ignored. Used by AC0040."
-        },
-        "DisallowSuppressWarnings": {
-          "type": "boolean",
-          "default": false,
-          "description": "Whether app.json suppressWarnings entries are prohibited by team policy. This is not a claim that suppressWarnings is deprecated. Used by AC0041. Default: false"
         }
       }
     },

@@ -40,5 +40,9 @@ public static class DiagnosticIds
     public static readonly string RestClientInitializeWithHttpClientHandler = "AC0035";
     public static readonly string DuplicatePropertyBetweenActionAndRunObject = "AC0036";
     public static readonly string AppManifestPublisher = "AC0037";
+    public static readonly string AppManifestContextSensitiveHelpUrl = "AC0038";
+    public static readonly string AppManifestResourceExposurePolicy = "AC0039";
+    public static readonly string AppManifestRequiredFeatures = "AC0040";
+    public static readonly string AppManifestSuppressWarnings = "AC0041";
     public static readonly string AppManifestVersionMajorMatchesApplication = "AC0042";
 }

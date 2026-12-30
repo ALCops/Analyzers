@@ -365,6 +365,46 @@ public static class DiagnosticDescriptors
         description: ApplicationCopAnalyzers.AppManifestPublisherDescription,
         helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestPublisher));
 
+    public static readonly DiagnosticDescriptor AppManifestContextSensitiveHelpUrl = new(
+        id: DiagnosticIds.AppManifestContextSensitiveHelpUrl,
+        title: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestContextSensitiveHelpUrl));
+
+    public static readonly DiagnosticDescriptor AppManifestResourceExposurePolicy = new(
+        id: DiagnosticIds.AppManifestResourceExposurePolicy,
+        title: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestResourceExposurePolicy));
+
+    public static readonly DiagnosticDescriptor AppManifestRequiredFeatures = new(
+        id: DiagnosticIds.AppManifestRequiredFeatures,
+        title: ApplicationCopAnalyzers.AppManifestRequiredFeaturesTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestRequiredFeaturesMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestRequiredFeaturesDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestRequiredFeatures));
+
+    public static readonly DiagnosticDescriptor AppManifestSuppressWarnings = new(
+        id: DiagnosticIds.AppManifestSuppressWarnings,
+        title: ApplicationCopAnalyzers.AppManifestSuppressWarningsTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestSuppressWarningsMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestSuppressWarningsDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestSuppressWarnings));
+
     public static readonly DiagnosticDescriptor AppManifestVersionMajorMatchesApplication = new(
         id: DiagnosticIds.AppManifestVersionMajorMatchesApplication,
         title: ApplicationCopAnalyzers.AppManifestVersionMajorMatchesApplicationTitle,
