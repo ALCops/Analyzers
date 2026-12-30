@@ -62,7 +62,8 @@ public sealed class DuplicatePropertyBetweenActionAndRunObject : DiagnosticAnaly
                 continue;
 
             var target = GetRunObjectTarget(baseAction);
-            if (target is not null && !baseAction.IsObsolete())
+            // An obsolete base page makes its actions obsolete too, as ctx.IsObsolete() does for a containing object.
+            if (target is not null && !baseAction.IsObsolete() && !basePage.IsObsolete())
                 CompareProperties(ctx, change, target, baseAction);
 
             return;
