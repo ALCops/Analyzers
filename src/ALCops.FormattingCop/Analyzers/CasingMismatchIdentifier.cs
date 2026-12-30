@@ -21,6 +21,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         context.RegisterSymbolAction(
             AnalyzeDeclarations,
                 EnumProvider.SymbolKind.Codeunit,
+                EnumProvider.SymbolKind.ControlAddIn,
                 EnumProvider.SymbolKind.Entitlement,
                 EnumProvider.SymbolKind.Enum,
                 EnumProvider.SymbolKind.EnumExtension,
@@ -56,7 +57,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var objectReferences = new List<(string? TypeName, IdentifierNameSyntax Node)>();
         var qualifiedObjectReferences = new List<(string? TypeName, QualifiedNameSyntax Node)>();
 
-        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences);
+        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences,
+            skipChildIdentifiers: _skipIdentifierParentKinds.Contains(root.Kind));
 
         ResolveIdentifiers(ctx, semanticModel, identifiers);
         ResolveQualifiedNames(ctx, semanticModel, qualifiedNames);
@@ -80,7 +82,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<TriggerDeclarationSyntax> triggers,
         List<(string? TypeName, IdentifierNameSyntax Node)> objectReferences,
         List<(string? TypeName, QualifiedNameSyntax Node)> qualifiedObjectReferences,
-        bool skipChildIdentifiers = false)
+        bool skipChildIdentifiers)
     {
         var stack = new Stack<(SyntaxNode node, bool skipIds, SyntaxNode? scope)>();
         stack.Push((root, skipChildIdentifiers, null));
@@ -486,10 +488,20 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             foreach (var item in groupNode)
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
+
+                if (IsMisresolvedToControlAddIn(symbol, item.Node))
+                    continue;
+
                 CompareIdentifier(ctx, item.Node.Identifier, canonical);
             }
         }
     }
+
+    // GetSymbolInfo looks up a control add-in by name before the enum or interface that an
+    // ObjectNameReference refers to. Only the target of a usercontrol can really be a control add-in.
+    private static bool IsMisresolvedToControlAddIn(ISymbol? symbol, NameSyntax reference) =>
+        symbol?.Kind == EnumProvider.SymbolKind.ControlAddIn
+        && reference.Parent?.Parent is not PageUserControlSyntax;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
     // text is the ContinueKeyword text. EnumProvider resolves the kind to None on SDKs without it and
@@ -556,7 +568,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
                     break;
                 }
-                else
+                else if (!IsMisresolvedToControlAddIn(symbol, item.Node))
                 {
                     CompareIdentifier(ctx, item.Node.Right.Identifier, symbol.Name);
                 }
@@ -881,6 +893,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         EnumProvider.SyntaxKind.EnumValue,
         EnumProvider.SyntaxKind.EnumExtensionType,
         EnumProvider.SyntaxKind.Entitlement,
+        EnumProvider.SyntaxKind.EventDeclaration,
         EnumProvider.SyntaxKind.Field,
         EnumProvider.SyntaxKind.Interface,
         EnumProvider.SyntaxKind.MethodDeclaration,
