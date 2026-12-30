@@ -30,7 +30,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Report on the load-fields call, once per call however many reads follow; two calls before one read give two diagnostics | The call is what the developer removes |
 | One ID with two reasons in placeholder `{2}` | Same advice and same fix; only the reason differs per group |
 | `SetBaseLoadFields()` counts although it never takes an argument; `SetLoadFields()` and `AddLoadFields()` without arguments do not | `SetBaseLoadFields` always selects a subset (the base table fields). `SetLoadFields()` returns to loading every field |
-| `Reset()`, `Clear(var)` or `SetLoadFields()` between the call and the read cancels the pending call; a `var` argument or a table procedure in between does not | The first three restore full loading. A callee might, but the singleton group has no hand-off guard by design |
+| `Reset()`, `Clear(var)`, `ClearAll()` or `SetLoadFields()` between the call and the read cancels the pending call; a `var` argument or a table procedure in between does not | Those four start the variable over (`ClearAll` is treated so without a measurement, as the quiet choice). A callee might, but the singleton group has no hand-off guard by design |
 | `if` and `case` branches are walked from the same state and merged with a union; `exit` drops the pending calls | A call in one branch must not pair with a read in the exclusive one, while a call in one branch does reach a read after the join. Loops are a single pass without a fixed point |
 | Receivers are matched by symbol. Inside a table or tableextension the bare form, `Rec` and `this` are normalized to the table symbol | The three forms bind to different symbols for one instance, so symbol equality alone would not pair `Rec.SetLoadFields(...)` with `Get()`. They are object-scope, so they count as globals: singleton only |
 | Names inside expressions the SDK walker skips (`is`, `as`, conditional) count as a hand-off | The walker never sees a `Next` or an argument in there; on a reference table that would be a false positive |
@@ -43,7 +43,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 
 - `RecordRef`: the table is not known statically.
 - Cross-method flows: the call in one procedure and the read in another.
-- Parameters: the caller may own the loop or the field selection.
+- Parameters and named return values: the caller may own the loop or the field selection.
 - Reference tables on global variables, `Rec`, `this` and bare self, and in loops.
 - Temporary records and tables whose `TableType` is not `Normal`: no SQL and no data cache.
 - Master data (key named `No.`) and every other table outside the two groups.
@@ -54,6 +54,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 - A partner table with a single Code key named `Primary Key` that holds many rows is treated as a singleton and reported in loops as well. Accepted: the name is the convention for one-row tables.
 - Setup tables outside both recognizers stay quiet, for example a posting setup outside a `.Setup` namespace. Accepted: missed advice only.
 - "The setup table has large fields" is not a false positive: Blob and Media content is never loaded with the record, with or without `SetLoadFields`.
+- `exit(V)` and `Other := V` are not hand-offs on a reference table, unlike in PC0030: only a `Next` or an argument silences the rule, so a record returned to a caller that iterates it is still reported.
 - A reference record that loops over itself inside one of its own table procedures (`V.FindSet(); V.ProcessAll();`) is not recognized as iterated.
 - A page extension on a page with `SourceTableTemporary` sees `Rec` as a regular record, because the SDK drops the temporary flag there (`PageExtensionBaseObjectMembers`).
 

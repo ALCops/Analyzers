@@ -60,12 +60,13 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SingletonSeveralReadsAfterOneCall")]
         [TestCase("SingletonThisQualifiedGlobal")]
         [TestCase("SingletonThisSelf")]
+        [TestCase("SingletonThisSelfInTableExtension")]
         [TestCase("SingletonTwoCallsBeforeOneRead")]
         [TestCase("SingletonWithoutParentheses")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["SingletonThisSelf", "SingletonThisQualifiedGlobal", "ReferenceThisGlobalLoopedBesideLocal"],
+                ["SingletonThisSelf", "SingletonThisSelfInTableExtension", "SingletonThisQualifiedGlobal", "ReferenceThisGlobalLoopedBesideLocal"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -86,7 +87,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("AutoIncrementInSetupNamespace")]
         [TestCase("CallAndReadInExclusiveBranches")]
         [TestCase("CallAndReadInExclusiveCaseLines")]
+        [TestCase("ClearAllBeforeRead")]
         [TestCase("ClearBeforeRead")]
+        [TestCase("ClearRecSelfBeforeRead")]
         [TestCase("CountAndIsEmptyAfterCall")]
         [TestCase("ExitBetweenCallAndRead")]
         [TestCase("MasterDataTable")]

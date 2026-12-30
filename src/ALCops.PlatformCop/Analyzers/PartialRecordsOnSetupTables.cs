@@ -118,6 +118,9 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
                 return;
             }
 
+            if (isBuiltIn && SemanticFacts.IsSameName(methodName, "ClearAll"))
+                _pending = ImmutableHashSet<LoadFieldsCall>.Empty;
+
             foreach (var argument in operation.Arguments)
             {
                 if (GetVariable(argument.Value) is { } passed)
@@ -182,38 +185,37 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
         private void CancelPending(ISymbol receiver) =>
             _pending = _pending.Except(_pending.Where(call => call.Receiver.Equals(receiver)));
 
-        /// <summary>
-        /// The local or global variable the method is called on. <c>Rec</c>, <c>this</c> and the bare form
-        /// inside a table bind to different symbols for one instance, so all three yield the table symbol.
-        /// </summary>
         private ISymbol? GetReceiver(IInvocationExpression operation, out ITableTypeSymbol? table)
         {
             table = operation.GetReceiverTableType(owner, out var recordType);
             if (table is null || recordType?.Temporary == true)
                 return null;
 
-            if (operation.Instance is null)
-                return table;
-
-            var thisKind = EnumProvider.OperationKind.ThisReference;
-            if (thisKind != default && operation.Instance.Kind == thisKind)
-                return table;
-
-            var variable = GetVariable(operation.Instance);
-            return variable is { IsSynthesized: true } &&
-                variable.Kind == EnumProvider.SymbolKind.GlobalVariable &&
-                SemanticFacts.IsSameName(variable.Name, "Rec")
-                    ? table
-                    : variable;
+            return operation.Instance is null ? table : GetVariable(operation.Instance);
         }
 
+        /// <summary>
+        /// The local or global variable an expression names. <c>Rec</c>, <c>this</c> and the bare form
+        /// inside a table bind to different symbols for one instance, so all three yield the table symbol.
+        /// </summary>
         private static ISymbol? GetVariable(IOperation operation)
         {
-            var symbol = operation.UnwrapConversions().GetSymbolSafe();
-            return symbol is not null &&
-                (symbol.Kind == EnumProvider.SymbolKind.LocalVariable || symbol.Kind == EnumProvider.SymbolKind.GlobalVariable)
-                    ? symbol
-                    : null;
+            operation = operation.UnwrapConversions();
+
+            var thisKind = EnumProvider.OperationKind.ThisReference;
+            if (thisKind != default && operation.Kind == thisKind)
+                return (operation.Type as IRecordTypeSymbol)?.OriginalDefinition;
+
+            var symbol = operation.GetSymbolSafe();
+            if (symbol?.Kind == EnumProvider.SymbolKind.LocalVariable)
+                return symbol;
+
+            if (symbol?.Kind != EnumProvider.SymbolKind.GlobalVariable)
+                return null;
+
+            return symbol.IsSynthesized && SemanticFacts.IsSameName(symbol.Name, "Rec")
+                ? (operation.Type as IRecordTypeSymbol)?.OriginalDefinition
+                : symbol;
         }
 
         #region Control flow
