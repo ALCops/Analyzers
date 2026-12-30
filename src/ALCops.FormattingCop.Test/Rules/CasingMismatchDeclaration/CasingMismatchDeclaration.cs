@@ -23,6 +23,7 @@ namespace ALCops.FormattingCop.Test
         [Test]
         [TestCase("CodeunitNamedAfterEnum")]
         [TestCase("ControlAddIn")]
+        [TestCase("ControlAddInDataType")]
         [TestCase("ControlAddInEventNamedAfterEnum")]
         [TestCase("DataType")]
         [TestCase("EnumDataType")]
@@ -73,6 +74,14 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RecInTableTrigger")]
         [TestCase("RecInTableNoCodeunit")]
         [TestCase("RecParameter")]
+        [TestCase("GlobalVariableNamedAfterEnum")]
+        [TestCase("LocalVariableNamedAfterEnum")]
+        [TestCase("ParameterNamedAfterEnum")]
+        [TestCase("UsedLocalVariableNamedAfterEnum")]
+        [TestCase("UsedParameterNamedAfterEnum")]
+        [TestCase("PageFieldNamedAfterEnum")]
+        [TestCase("ImplementsNamedAfterInterface")]
+        [TestCase("ExtendsNamedAfterTable")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -112,7 +121,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["QualifiedNameToTableExtensionField"],
+                ["ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -183,6 +192,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RecInTableTrigger")]
         [TestCase("RecInTableNoCodeunit")]
         [TestCase("RecParameter")]
+        [TestCase("GlobalVariableNamedAfterEnum")]
+        [TestCase("LocalVariableNamedAfterEnum")]
+        [TestCase("ParameterNamedAfterEnum")]
+        [TestCase("UsedLocalVariableNamedAfterEnum")]
+        [TestCase("UsedParameterNamedAfterEnum")]
+        [TestCase("PageFieldNamedAfterEnum")]
+        [TestCase("ImplementsNamedAfterInterface")]
+        [TestCase("ExtendsNamedAfterTable")]
+        [TestCase("EventSubscriberSameEventNameDifferentCasing")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -216,7 +234,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["QualifiedNameToTableExtensionField"],
+                ["ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -249,6 +267,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RecOnPage")]
         [TestCase("ContinueStatement")]
         [TestCase("BuiltInClassReceiver")]
+        [TestCase("UsedLocalVariableNamedAfterEnum")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(

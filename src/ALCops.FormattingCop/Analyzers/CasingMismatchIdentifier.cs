@@ -225,10 +225,11 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
                     continue;
                 }
 
-                if (kind == EnumProvider.SyntaxKind.ObjectNameReference)
+                // --- Object names in enum data types, implements, usercontrol, extends and permission set lists ---
+
+                if (GetReferencedObjectName(child) is IdentifierNameSyntax objectName)
                 {
-                    if (child.Parent?.Kind != EnumProvider.SyntaxKind.Interface)
-                        stack.Push((child, false, currentScope));
+                    objectReferences.Add((child.Parent.Kind.ToString(), objectName));
                     continue;
                 }
 
@@ -279,6 +280,16 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             stack.Push((node, false, currentScope));
         }
     }
+
+    // An attribute argument (the event name of an EventSubscriber) is not an object: its meaning depends on
+    // the attribute it is in, so it stays with the scoped identifiers.
+    private static CodeExpressionSyntax? GetReferencedObjectName(SyntaxNode node) =>
+        node switch
+        {
+            ObjectNameReferenceSyntax { Parent: not IdentifierAttributeArgumentSyntax } reference => reference.Identifier,
+            ObjectNameOrIdSyntax { Parent: ApplicationObjectExtensionSyntax } target => target.Identifier,
+            _ => null
+        };
 
     private static bool ShouldCollectIdentifier(IdentifierNameSyntax idName)
     {
@@ -489,10 +500,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (IsMisresolvedToControlAddIn(symbol, item.Node) || IsMisresolvedToInterface(symbol, item.Node))
-                    continue;
-
-                CompareIdentifier(ctx, item.Node.Identifier, canonical);
+                if (!IsMisresolvedToInterface(symbol, item.Node))
+                    CompareIdentifier(ctx, item.Node.Identifier, canonical);
             }
         }
     }
@@ -501,7 +510,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // ObjectNameReference refers to. Only the target of a usercontrol can really be a control add-in.
     private static bool IsMisresolvedToControlAddIn(ISymbol? symbol, NameSyntax reference) =>
         symbol?.Kind == EnumProvider.SymbolKind.ControlAddIn
-        && reference.Parent?.Parent is not PageUserControlSyntax;
+        && reference.Parent is ObjectNameReferenceSyntax { Parent: not PageUserControlSyntax };
 
     // In `Implementation = IFoo = MyCodeunit` GetSymbolInfo looks both sides up as an interface before a codeunit.
     // Only the left side can really be an interface.
@@ -632,8 +641,11 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (representative is null)
                 continue;
 
-            if (semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol is not ISymbol symbol)
+            if (semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol is not ISymbol symbol
+                || IsMisresolvedToControlAddIn(symbol, representative))
+            {
                 continue;
+            }
 
             foreach (var item in group)
                 CompareIdentifier(ctx, item.Node.Identifier, symbol.Name);
