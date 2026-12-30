@@ -513,6 +513,15 @@
   <data name="AppManifestResourceExposurePolicyDescription" xml:space="preserve">
     <value>Enable this rule to require an explicit resourceExposurePolicy or configure expected flag values. When the property is absent all four flags default to false, the most restrictive state; this rule checks stated team intent rather than reporting an exposure.</value>
   </data>
+  <data name="AppManifestRequiredFeaturesTitle" xml:space="preserve">
+    <value>Enable the required app.json compiler features</value>
+  </data>
+  <data name="AppManifestRequiredFeaturesMessageFormat" xml:space="preserve">
+    <value>app.json features does not enable the required compiler feature '{0}'.</value>
+  </data>
+  <data name="AppManifestRequiredFeaturesDescription" xml:space="preserve">
+    <value>Configure Manifest.RequiredFeatures with feature names that every app must enable. Feature names not known to the compiler version being used are ignored.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
