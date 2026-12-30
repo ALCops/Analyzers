@@ -24,6 +24,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `Record
 ## Deliberate non-reports
 
 - BigInteger to an Integer key: accepted here, reported by PC0022.
+- A BigInteger constant outside the Integer range (`MyTable.Get(3000000000L)`): a PC0022 Warning like the non-constant case, not a PC0013 Error, although it never fits. PC0013 compares declared types and does not evaluate values; one constant special case would split that contract.
 - Decimal to Integer and Duration to Integer: accepted, because those source types have no entry in `ImplicitConversions` and a type without an entry is compatible with every key type. PC0022 does not report them either.
 - A single `RecordId` argument, and `Get()` or `Get('')` on a singleton (setup) table.
 
