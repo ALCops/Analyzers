@@ -31,7 +31,6 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ReferenceCodeGet")]
         [TestCase("ReferenceFindFirstWithoutFilter")]
         [TestCase("ReferenceNameGet")]
-        [TestCase("ReferenceOnRunRec")]
         [TestCase("ReferenceOtherVariableLoopedAndPassed")]
         [TestCase("ReferenceSetupNamespaceFindSet")]
         [TestCase("ReferenceThisGlobalLoopedBesideLocal")]
@@ -106,6 +105,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ReferenceGlobalVariable")]
         [TestCase("ReferenceNextLoop")]
         [TestCase("ReferenceNextLoopBeforeCall")]
+        [TestCase("ReferenceOnRunRec")]
         [TestCase("ReferencePassedByValue")]
         [TestCase("ReferencePassedByVar")]
         [TestCase("ReferencePassedInConditionalExpression")]
@@ -148,13 +148,15 @@ namespace ALCops.PlatformCop.Test
         }
 
         [Test]
-        [TestCase("CallBetweenStatements")]
-        [TestCase("CallInBlockOfIfStatement")]
-        [TestCase("CallInRepeatBody")]
-        [TestCase("DirectivesOnNextStatement")]
-        [TestCase("ReferenceGet")]
-        [TestCase("SingletonGet")]
-        public async Task HasFix(string testCase)
+        [TestCase("AddLoadFields", "AddLoadFields")]
+        [TestCase("SetBaseLoadFields", "SetBaseLoadFields")]
+        [TestCase("CallBetweenStatements", "SetLoadFields")]
+        [TestCase("CallInBlockOfIfStatement", "SetLoadFields")]
+        [TestCase("CallInRepeatBody", "SetLoadFields")]
+        [TestCase("DirectivesOnNextStatement", "SetLoadFields")]
+        [TestCase("ReferenceGet", "SetLoadFields")]
+        [TestCase("SingletonGet", "SetLoadFields")]
+        public async Task HasFix(string testCase, string removedMethod)
         {
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
@@ -168,7 +170,8 @@ namespace ALCops.PlatformCop.Test
                     AdditionalAnalyzers = [_analyzer]
                 });
 
-            fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.PartialRecordsOnSetupTables);
+            // Selecting the action by title also asserts that it names the removed method.
+            fixture.TestCodeFix(currentCode, expectedCode, DiagnosticIds.PartialRecordsOnSetupTables, $"ALCops: Remove {removedMethod}");
         }
 
         [Test]

@@ -171,9 +171,11 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
             if (table.TableType != EnumProvider.TableTypeKind.Normal)
                 return;
 
+            // The synthesized local is the Rec of a TableNo codeunit's OnRun: the caller's own record,
+            // which the caller may iterate.
             var isSingleton = TableHelper.IsSingletonSetupTable(table);
             if (isSingleton ||
-                (receiver.Kind == EnumProvider.SymbolKind.LocalVariable && TableHelper.IsReferenceTable(table)))
+                (receiver.Kind == EnumProvider.SymbolKind.LocalVariable && !receiver.IsSynthesized && TableHelper.IsReferenceTable(table)))
             {
                 _pending = _pending.Add(new LoadFieldsCall(operation, receiver, table, isSingleton));
             }

@@ -1,10 +1,13 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using ALCops.Common;
 using ALCops.Common.Extensions;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
 namespace ALCops.PlatformCop.CodeFixes;
@@ -56,11 +59,27 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
 
         context.RegisterCodeFix(
             new PartialRecordsOnSetupTablesCodeAction(
-                PlatformCopAnalyzers.PartialRecordsOnSetupTablesCodeAction,
+                string.Format(CultureInfo.InvariantCulture, PlatformCopAnalyzers.PartialRecordsOnSetupTablesCodeAction,
+                    GetMethodName(statement)),
                 ct => RemoveStatement(document, statement, ct),
                 nameof(PartialRecordsOnSetupTablesCodeFixProvider),
                 generateFixAll: true),
             context.Diagnostics[0]);
+    }
+
+    /// <summary>Canonical name of the load-fields method, whatever the receiver form or source casing.</summary>
+    private static string GetMethodName(ExpressionStatementSyntax statement)
+    {
+        foreach (var identifier in statement.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+        {
+            if (identifier.Identifier.ValueText is { } name &&
+                RecordMethodClassification.LoadFieldsMethods.TryGetValue(name.UnquoteIdentifier(), out var methodName))
+            {
+                return methodName;
+            }
+        }
+
+        return "SetLoadFields";
     }
 
     private static async Task<Document> RemoveStatement(
