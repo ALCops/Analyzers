@@ -184,14 +184,6 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
                     continue;
                 }
 
-                // --- Option access: SymbolKind dictionary (e.g., ObjectType::Table) ---
-
-                if (child is OptionAccessExpressionSyntax optAccess)
-                {
-                    AnalyzeOptionAccess(ctx, optAccess);
-                    continue;
-                }
-
                 // --- Nodes collected for batched semantic resolution ---
 
                 if (child is TriggerDeclarationSyntax trigger)
@@ -422,46 +414,6 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         }
     }
 
-    private static void AnalyzeOptionAccess(SymbolAnalysisContext ctx, OptionAccessExpressionSyntax node)
-    {
-        var symbolKindDict = _symbolKindDictionary.Value;
-
-        var exprNode = node.Expression;
-        if (exprNode is OptionAccessExpressionSyntax innerOption &&
-            innerOption.Expression is IdentifierNameSyntax innerIdName)
-        {
-            CompareAgainstDictionary(ctx, innerIdName.Identifier, _symbolKindDictionary);
-            exprNode = innerOption.Name;
-        }
-
-        if (exprNode is not IdentifierNameSyntax expression)
-            return;
-
-        string? expressionText = expression.Identifier.ValueText;
-        if (string.IsNullOrEmpty(expressionText))
-            return;
-
-        if (node.Name is not IdentifierNameSyntax name)
-            return;
-
-        string? nameText = name.Identifier.ValueText;
-        if (string.IsNullOrEmpty(nameText))
-            return;
-
-        if (symbolKindDict.ContainsKey(expressionText))
-        {
-            CompareAgainstDictionary(ctx, expression.Identifier, _symbolKindDictionary);
-
-            if (symbolKindDict.ContainsKey(nameText))
-            {
-                var memberDict = SemanticFacts.IsSameName(expressionText, "ObjectType")
-                    ? _objectTypeMemberDictionary
-                    : _symbolKindDictionary;
-                CompareAgainstDictionary(ctx, name.Identifier, memberDict);
-            }
-        }
-    }
-
     #endregion
 
     #region Batched Semantic Resolution
@@ -493,7 +445,9 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             // `continue` is lexed as an identifier, never as a keyword. A bare `continue;` that binds to no
             // symbol is the loop statement (Binder.MatchesAmbiguousKeyword); its canonical text is the keyword's.
             // A variable named Continue in scope wins, as in the compiler.
-            var canonical = symbol?.Name ?? GetContinueStatementText(representative);
+            var canonical = symbol?.Name
+                ?? GetContinueStatementText(representative)
+                ?? GetOptionAccessText(semanticModel, representative, ctx.CancellationToken);
             if (canonical is null)
                 continue;
 
@@ -521,9 +475,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         && implementation.RightIdentifier == reference;
 
     // On older SDKs GetSymbolInfo looks up every name in a TableRelation or CalcFormula as a namespace or table
-    // before it consults the bound filter. The names in a filter are fields and values, never objects.
+    // before it consults the bound filter. The names in a filter are fields and values, never objects, apart from
+    // the object after `::` and the enum before it. An enum is never the result of that lookup.
     private static bool IsMisresolvedFilter(ISymbol? symbol, IdentifierNameSyntax reference) =>
         symbol is IObjectTypeSymbol or INamespaceSymbol
+        && symbol.Kind != EnumProvider.SymbolKind.Enum
+        && GetOptionAccessOfName(reference) is null
         && reference.FirstAncestorOrSelf<TableFilterExpressionSyntax>() is not null;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
@@ -541,6 +498,38 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var text = SyntaxFacts.GetText(continueKeyword);
         return !string.IsNullOrEmpty(text) && identifier.Identifier.ValueText.IsSameName(text) ? text : null;
     }
+
+    // In a filter, GetSymbolInfo has no symbol for the keyword before `::` (`const(Database::Customer)`). In the
+    // attribute of a variable it has none for either side, only one for the whole argument, named after the value.
+    private static string? GetOptionAccessText(
+        SemanticModel semanticModel, IdentifierNameSyntax identifier, CancellationToken cancellationToken)
+    {
+        var text = identifier.Identifier.ValueText?.UnquoteIdentifier();
+        if (string.IsNullOrEmpty(text) || identifier.Parent is not OptionAccessExpressionSyntax optionAccess)
+            return null;
+
+        var isAttributeArgument = optionAccess.Parent is OptionAccessAttributeArgumentSyntax;
+
+        if (optionAccess.Expression == identifier)
+        {
+            return _symbolKindDictionary.Value.TryGetValue(text, out var keyword)
+                || (isAttributeArgument && _navTypeKindDictionary.Value.TryGetValue(text, out keyword))
+                    ? keyword
+                    : null;
+        }
+
+        var value = isAttributeArgument
+            ? semanticModel.GetSymbolInfo(optionAccess, cancellationToken).Symbol?.Name
+            : null;
+
+        return value.IsSameName(text) ? value : null;
+    }
+
+    // The option access in which the reference is the name after `::`.
+    private static OptionAccessExpressionSyntax? GetOptionAccessOfName(NameSyntax reference) =>
+        reference.Parent is OptionAccessExpressionSyntax optionAccess && optionAccess.Name == reference
+            ? optionAccess
+            : null;
 
     private static void ResolveQualifiedNames(
         SymbolAnalysisContext ctx,
@@ -563,12 +552,24 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (representative is null)
                 continue;
 
-            var symbol = semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol;
+            // For a qualified name after `::`, only its last part has the symbol of the object.
+            var isOptionAccessName = GetOptionAccessOfName(representative) is not null;
+            var symbol = semanticModel.GetSymbolInfo(
+                isOptionAccessName ? representative.Right : representative, ctx.CancellationToken).Symbol;
 
             if (symbol is null)
                 continue;
 
             var nameParts = GetQualifiedNameParts(symbol);
+
+            // `Enum::MyEnum.Names` without parentheses is parsed as a qualified name that ends in a method.
+            if (nameParts is null
+                && isOptionAccessName
+                && semanticModel.GetSymbolInfo(representative.Left, ctx.CancellationToken).Symbol is IObjectTypeSymbol receiver)
+            {
+                nameParts = [.. GetNamespaceParts(receiver), receiver.Name, symbol.Name];
+            }
+
             if (nameParts is null)
                 continue;
 
@@ -585,10 +586,21 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
     // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
     // (`where(Code = field(Code))`), can name the field of another table. Such a name rarely repeats in a filter.
+    // Either side of `::` is keyed by its position outside a method, where equal text can have several meanings
+    // (`Status::Open` in the columns of two data items). In a method, the name after `::` depends on the left side,
+    // and the left side is kept apart from equally spelled members (`Database::Item` and `Rec.database`).
     private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope)
     {
-        if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent))
-            return $"filter {identifier.Position}";
+        var optionAccess = identifier.Parent as OptionAccessExpressionSyntax;
+
+        if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent)
+            || (scope is null && optionAccess is not null))
+        {
+            return $"position {identifier.Position}";
+        }
+
+        if (optionAccess is not null)
+            return optionAccess.Name == identifier ? $"{optionAccess.Expression}::" : "::";
 
         return identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
             || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
@@ -602,9 +614,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
     // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
     // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
-    // form, and part of the name or a fixed keyword otherwise.
+    // form, and part of the name or a fixed keyword otherwise. After `::` the left side decides (`Page::Ns.Item`).
     private static string GetReferenceRole(NameSyntax reference)
     {
+        if (GetOptionAccessOfName(reference) is OptionAccessExpressionSyntax optionAccess)
+            return $"{optionAccess.Expression}::";
+
         var owner = reference.Parent?.Parent;
         return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {reference.FirstAncestorOrSelf<PropertySyntax>()?.Name}";
     }
@@ -828,11 +843,6 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         builder["ObjectType"] = "ObjectType";
         return builder.ToImmutable();
     });
-
-    // ObjectType option members use SymbolKind enum names directly (e.g., XmlPort, not Xmlport).
-    private static readonly Lazy<ImmutableDictionary<string, string>> _objectTypeMemberDictionary = new(() =>
-        Enum.GetNames(typeof(SymbolKind))
-            .ToImmutableDictionary(s => s, s => s, StringComparer.OrdinalIgnoreCase));
 
     // Dynamically discovers canonical enum property values from the SDK's PropertyInfoLookup.
     // Iterates all SymbolKind × PropertyKind combinations and merges options per PropertyKind.

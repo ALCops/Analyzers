@@ -97,6 +97,18 @@ namespace ALCops.FormattingCop.Test
         [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
         [TestCase("SubPageLinkFieldsOfDifferentTables")]
         [TestCase("QueryLinkFieldsOfDifferentTables")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
+        [TestCase("OptionAccessFieldValue")]
+        [TestCase("OptionAccessAttributeArgument")]
+        [TestCase("OptionAccessProperty")]
+        [TestCase("OptionAccessSystemOption")]
+        [TestCase("OptionAccessSameTextDifferentMeaning")]
+        [TestCase("OptionAccessVariableAttribute")]
+        [TestCase("OptionAccessVariableNamedAfterKeyword")]
+        [TestCase("OptionAccessEnumMethodWithoutParentheses")]
+        [TestCase("OptionAccessEnumExtensionValue")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -142,7 +154,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -237,6 +249,19 @@ namespace ALCops.FormattingCop.Test
         [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
         [TestCase("SubPageLinkFieldsOfDifferentTables")]
         [TestCase("QueryLinkFieldsOfDifferentTables")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessLeftSideNamedAfterField")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
+        [TestCase("OptionAccessFieldValue")]
+        [TestCase("OptionAccessAttributeArgument")]
+        [TestCase("OptionAccessProperty")]
+        [TestCase("OptionAccessSystemOption")]
+        [TestCase("OptionAccessSameTextDifferentMeaning")]
+        [TestCase("OptionAccessVariableAttribute")]
+        [TestCase("OptionAccessVariableNamedAfterKeyword")]
+        [TestCase("OptionAccessEnumMethodWithoutParentheses")]
+        [TestCase("OptionAccessEnumExtensionValue")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -270,7 +295,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
+                ["ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -305,6 +330,9 @@ namespace ALCops.FormattingCop.Test
         [TestCase("BuiltInClassReceiver")]
         [TestCase("UsedLocalVariableNamedAfterEnum")]
         [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
