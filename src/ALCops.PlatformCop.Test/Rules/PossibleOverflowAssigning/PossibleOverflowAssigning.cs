@@ -34,10 +34,13 @@ namespace ALCops.PlatformCop.Test
         [TestCase("GetMethodRecSelf")]
         [TestCase("GetMethodBareSelf")]
         [TestCase("GetMethodThisSelf")]
+        [TestCase("GetMethodBigIntegerRecSelf")]
+        [TestCase("GetMethodBigIntegerBareSelf")]
+        [TestCase("GetMethodBigIntegerThisSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["GetMethodThisSelf"],
+                ["GetMethodThisSelf", "GetMethodBigIntegerThisSelf"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
