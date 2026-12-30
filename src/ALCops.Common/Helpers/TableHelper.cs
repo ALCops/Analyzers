@@ -21,16 +21,28 @@ public static class TableHelper
         => HasSingleCodePrimaryKeyNamed(table, "Primary Key", "PrimaryKey") || HasGetRecordOnceMethod(table);
 
     /// <summary>
-    /// Matches setup singletons and small reference/lookup tables. Signals (cheapest first):
-    /// a single Code-type PK field named <c>Primary Key</c>, <c>PrimaryKey</c>, <c>Code</c>
-    /// or <c>Name</c>; a namespace ending in <c>.Setup</c>; a parameterless <c>GetRecordOnce</c>
-    /// method. Any <c>AutoIncrement</c> field in the primary key vetoes the match.
+    /// Matches tables that hold a single record: <see cref="IsSetupTable"/>, vetoed by an
+    /// <c>AutoIncrement</c> field in the primary key.
+    /// </summary>
+    public static bool IsSingletonSetupTable(ITableTypeSymbol table)
+        => IsSetupTable(table) && !HasAutoIncrementPrimaryKey(table);
+
+    /// <summary>
+    /// Matches small lookup tables with several records, read one at a time: a single Code-type PK field
+    /// named <c>Code</c> or <c>Name</c>, or a namespace ending in <c>.Setup</c>. Excludes singletons;
+    /// an <c>AutoIncrement</c> field in the primary key vetoes the match.
+    /// </summary>
+    public static bool IsReferenceTable(ITableTypeSymbol table)
+        => (HasSingleCodePrimaryKeyNamed(table, "Code", "Name") || IsInSetupNamespace(table))
+           && !IsSetupTable(table)
+           && !HasAutoIncrementPrimaryKey(table);
+
+    /// <summary>
+    /// Union of <see cref="IsSingletonSetupTable"/> and <see cref="IsReferenceTable"/>: tables that stay
+    /// resident in the server data cache.
     /// </summary>
     public static bool IsSetupOrReferenceTable(ITableTypeSymbol table)
-        => (HasSingleCodePrimaryKeyNamed(table, "Primary Key", "PrimaryKey", "Code", "Name")
-            || IsInSetupNamespace(table)
-            || HasGetRecordOnceMethod(table))
-           && !HasAutoIncrementPrimaryKey(table);
+        => IsSingletonSetupTable(table) || IsReferenceTable(table);
 
     private static bool IsInSetupNamespace(ITableTypeSymbol table)
     {

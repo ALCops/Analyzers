@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using ALCops.PlatformCop.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
@@ -11,6 +13,7 @@ namespace ALCops.PlatformCop.Test
             " The server data cache serves the record to every caller after one full read; partial records only add a SQL read per distinct field list.";
 
         private AnalyzerTestFixture _fixture;
+        private static readonly Analyzers.PartialRecordsOnSetupTables _analyzer = new();
         private string _testCasePath;
 
         [SetUp]
@@ -139,6 +142,84 @@ namespace ALCops.PlatformCop.Test
             Assert.That(
                 new MessageFixture().GetMessages(code),
                 Is.EqualTo(new[] { expectedStart + MessageTail }));
+        }
+
+        [Test]
+        [TestCase("CallBetweenStatements")]
+        [TestCase("CallInBlockOfIfStatement")]
+        [TestCase("CallInRepeatBody")]
+        [TestCase("DirectivesOnNextStatement")]
+        [TestCase("ReferenceGet")]
+        [TestCase("SingletonGet")]
+        public async Task HasFix(string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.PartialRecordsOnSetupTables);
+        }
+
+        [Test]
+        [TestCase("ThreeCallsInOneDocument")]
+        public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
+
+        [Test]
+        [TestCase("TwoDocuments")]
+        public Task HasFixAllInProject(string testCase) => TestFixAllAsync(testCase, FixAllScope.Project);
+
+        [Test]
+        [TestCase("AfterInactiveConditionalDirective")]
+        [TestCase("CallUsedAsCondition")]
+        [TestCase("EmbeddedInCaseLine")]
+        [TestCase("EmbeddedInElse")]
+        [TestCase("EmbeddedInIf")]
+        [TestCase("EmbeddedInWhile")]
+        [TestCase("InConditionalDirective")]
+        [TestCase("InPragma")]
+        [TestCase("InRegion")]
+        public async Task NoFix(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.NoCodeFix(code, DiagnosticDescriptors.PartialRecordsOnSetupTables);
+        }
+
+        private async Task TestFixAllAsync(string testCase, FixAllScope scope)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsOnSetupTablesCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.PartialRecordsOnSetupTables,
+                equivalenceKey: nameof(PartialRecordsOnSetupTablesCodeFixProvider),
+                scope: scope);
         }
 
         private sealed class MessageFixture : AnalyzerTestFixture
