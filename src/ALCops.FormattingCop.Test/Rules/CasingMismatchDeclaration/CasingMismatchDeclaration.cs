@@ -222,6 +222,12 @@ namespace ALCops.FormattingCop.Test
                 "No support for extensions when the target itself is declared in the same module");
 
             SkipTestIfVersionIsTooLow(
+                ["QualifiedNameRoleCollisionCalcFormula"],
+                testCase,
+                "15.0",
+                "On versions 13.0 to 14.x, GetSymbolInfo resolves a CalcFormula field reference to a table of the same qualified name");
+
+            SkipTestIfVersionIsTooLow(
                 ["ContinueStatement", "ContinueVariableAndStatementInDifferentScopes"],
                 testCase,
                 "15.0",

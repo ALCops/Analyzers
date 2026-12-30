@@ -47,6 +47,7 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 
 ## Known issues
 
+- On SDK 13.0 to 14.x, `lookup(Item.type)` is reported against a table `Type` in a namespace `Item`, although it refers to the field `type` of table `Item`. For `CalcFormula`, `PropertySemanticModel` on those versions looks the name up as a table before it consults the bound field access; from 15.0 the bound node comes first.
 - Option members of platform table fields (e.g. `"Object Type"::XMLport`) resolve via the semantic model to the platform's own casing, whatever it is.
 
 ## SDK facts
@@ -66,6 +67,7 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 
 ## Test notes
 
+- `QualifiedNameRoleCollisionCalcFormula` is gated at 15.0 because of the `CalcFormula` lookup order on SDK 13.0 to 14.x (see Known issues).
 - The `PageCustomization` fixtures (keyword and identifier suites) declare the customized page in the same file, which the compiler only accepts from 13.0; both suites skip them below that version.
 - The `ControlAddIn` fixtures carry no script properties: the harness file system has no root directory, so `Scripts` crashes the binder (AL0999), `StartupScript` with a relative path fails with AL0327, and with a URL with AL0465.
 - The `ContinueStatement` and `ContinueVariableAndStatementInDifferentScopes` cases are gated at 15.0 because a bare `continue;` only compiles from runtime Spring2025.
