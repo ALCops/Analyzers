@@ -10,7 +10,7 @@ namespace ALCops.PlatformCop.Test
     public class PartialRecordsOnSetupTables : NavCodeAnalysisBase
     {
         private const string MessageTail =
-            " The server data cache serves the record to every caller after one full read; partial records only add a SQL read per distinct field list.";
+            " The server data cache serves the record to every caller after one full read; a partial read saves nothing and adds a SQL read per distinct field list, or on every repetition when the read is not a primary key lookup.";
 
         private AnalyzerTestFixture _fixture;
         private static readonly Analyzers.PartialRecordsOnSetupTables _analyzer = new();

@@ -535,7 +535,7 @@
     <value>Partial records on setup and reference tables</value>
   </data>
   <data name="PartialRecordsOnSetupTablesMessageFormat" xml:space="preserve">
-    <value>Remove '{0}' on '{1}': {2}. The server data cache serves the record to every caller after one full read; partial records only add a SQL read per distinct field list.</value>
+    <value>Remove '{0}' on '{1}': {2}. The server data cache serves the record to every caller after one full read; a partial read saves nothing and adds a SQL read per distinct field list, or on every repetition when the read is not a primary key lookup.</value>
   </data>
   <data name="PartialRecordsOnSetupTablesSingletonReason" xml:space="preserve">
     <value>the table has a single record</value>
@@ -544,7 +544,7 @@
     <value>the table is a reference table read one record at a time</value>
   </data>
   <data name="PartialRecordsOnSetupTablesDescription" xml:space="preserve">
-    <value>Setup and reference tables have one or a few rows and are read from everywhere, so the server data cache serves them to every caller after one full read. A partial read of such a table saves nothing, because the row is already in memory, and it costs: every distinct field list goes to SQL once more, again after every cache eviction, and a later full read of a partially cached record goes to SQL once more too. On a singleton setup table the load-fields call is reported when a read follows it, on local and global variables. On a reference table only local variables are reported, and not when the variable is iterated with Next or handed to another procedure, because a loop over many rows is where partial records can pay off.</value>
+    <value>Setup and reference tables have one row, or a small number of rows, and are read from everywhere, so the server data cache serves them to every caller after one full read. A partial read of such a table saves nothing, because the row is already in memory, and it costs: every distinct field list goes to SQL once more, again after every cache eviction, and a later full read of a partially cached record goes to SQL once more too. A partial read that is not a primary key lookup, such as an unfiltered FindFirst, is not served from the cache at all and goes to SQL on every repetition. On a singleton setup table the load-fields call is reported when a read follows it, on local and global variables. On a reference table only local variables are reported, and not when the variable is iterated with Next or handed to another procedure, because a loop over many rows is where partial records can pay off.</value>
   </data>
   <data name="PartialRecordsOnSetupTablesCodeAction" xml:space="preserve">
     <value>ALCops: Remove {0}</value>
