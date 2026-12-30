@@ -26,6 +26,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, `ExitStatement` an
 
 - BigInteger to Integer in assignments, `exit`, `SetRange`, `SetFilter` and `Validate`.
 - Decimal to Integer, everywhere including `Get`.
+- Duration to Integer, and every other numeric narrowing besides BigInteger to Integer, in `Get`. PC0013 does not report them either. Only the BigInteger widening is a documented Microsoft migration path that Base App code relies on.
 - BigInteger to an Option or Enum key in `Get`.
 - A constant BigInteger argument within the Integer range (`10000L`): the value is known to fit. A constant outside the range is reported.
 - Integer to a BigInteger key: widening always fits.
