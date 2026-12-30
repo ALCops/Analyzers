@@ -43,4 +43,5 @@ public static class DiagnosticIds
     public static readonly string TranslationFilesMustBeWellFormed = "PC0039";
     public static readonly string TryFunctionDatabaseWrite = "PC0040";
     public static readonly string TryFunctionPotentialDatabaseWrite = "PC0041";
+    public static readonly string PartialRecordsOnSetupTables = "PC0042";
 }

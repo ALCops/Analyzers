@@ -405,6 +405,16 @@ public static class DiagnosticDescriptors
         description: PlatformCopAnalyzers.TryFunctionPotentialDatabaseWriteDescription,
         helpLinkUri: GetHelpUri(DiagnosticIds.TryFunctionPotentialDatabaseWrite));
 
+    public static readonly DiagnosticDescriptor PartialRecordsOnSetupTables = new(
+        id: DiagnosticIds.PartialRecordsOnSetupTables,
+        title: PlatformCopAnalyzers.PartialRecordsOnSetupTablesTitle,
+        messageFormat: PlatformCopAnalyzers.PartialRecordsOnSetupTablesMessageFormat,
+        category: Category.Performance,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: PlatformCopAnalyzers.PartialRecordsOnSetupTablesDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.PartialRecordsOnSetupTables));
+
     public static readonly DiagnosticDescriptor AnalyzerException = new(
         id: DiagnosticIds.AnalyzerException,
         title: PlatformCopAnalyzers.AnalyzerExceptionTitle,
