@@ -21,6 +21,7 @@ Registers `RegisterSymbolAction` on `Page`, `Query`, `Table`, `Field`, `Action`,
 | An action accepts a `Caption` or `CaptionML` on its page or report `RunObject` target | The action inherits the target's caption at runtime, so asking for a copy on the action would contradict AC0036. Only the presence of the property is checked, as on the action itself. Codeunit, query and xmlport targets give the action no caption, so those actions stay reported, as does an action whose target cannot be resolved. |
 | The inherited caption is accepted from runtime 15.0 only (`Spring2025OrGreater`), tested per symbol | The emitter writes the target's caption key from SDK 15.0 on; below that the action's metadata carries no reference to the target's caption. The gate covers this one exception, not the rule, so it is a `VersionChecker` call instead of a `SupportedVersions` override. |
 | The obsolete state of the `RunObject` target is ignored | The emitter writes the key whatever the target's state, so the client still shows the caption. Only an obsolete action is skipped. |
+| Apps with the `GenerateCaptions` feature are still reported | `PageBaseMetadataEmitter.WriteAction` then emits both the `RunObject` caption key and a `Caption` that `ObjectMetadataEmitter.EnsurePresenceOfAllLabelProperties` synthesizes from the action's name. The compiler does not tell which of the two the client shows, so the rule does not assume the inherited one. The test reads `CompilationOptions.CompilerFeatures`, the same source the emitter uses, not the manifest. |
 | Promoted `SplitButton` groups are checked only when they contain repeater-scoped actionrefs | That is the only case in which the runtime displays the group caption. |
 
 ## Deliberate non-reports
@@ -39,10 +40,13 @@ Registers `RegisterSymbolAction` on `Page`, `Query`, `Table`, `Field`, `Action`,
 
 - `PageBaseMetadataEmitter.WriteRunObjectTranslationKey` writes `RunObjectCaptionTranslationKey` for an `ActionKind.Action` with a page or report `RunObject`, without looking at the target's obsolete state. The key first appears in SDK 15.0 (present at 15.0.21, absent at 14.3.20).
 - For a source action, `GetProperty(RunObject).Value` is the bound object symbol; for an action from a referenced app it is not guaranteed to be one, so the cast must stay null-safe.
+- A target that declares only `CaptionML` still has a `Caption` translation entry for that key to point to: `ObjectMetadataEmitter.WriteSecondLevelTranslationKey` builds the key from the target symbol and `PropertyKind.Caption`, not from a declared property, and the XLIFF writers (`TextDataVisitor`, `LabelWriterVisitor`) map `CaptionML` to `Caption` through `PropertyKindExtensions.MLToLabelPropertyKind`.
+- A page read from a symbol package (`ReferencePageTypeSymbol`) answers `GetProperty(Caption)` with a `ReferencePropertySymbol` built from the package's symbol reference, so the presence test works on it unchanged.
 - No SDK version ships a `VersionCompatibility.Spring2025OrGreater` field; `VersionProvider` resolves it by parsing `15.0`.
 
 ## Test notes
 
 - The fixtures that accept a `RunObject` caption are skipped below SDK 15.0: the harness compiles at the SDK's current release, so an older SDK sits below the gate and reports the action.
 - `HasDiagnosticBelowRuntimeGate` sets `ParseOptions` to runtime 14.0 to prove the gate on newer SDKs; it needs an SDK that knows runtime 14.0.
+- A target from a symbol package was verified once against the Base Application 29.1 package (page `Customer List`: not reported); it is not part of the suite because the harness has no packages in CI.
 - Analysis-view fixtures are gated on 18.0.36 (`PageAnalysisView` requires the net10.0 SDK); the same-module page-extension fixtures are gated on 13.0.

@@ -131,6 +131,26 @@ namespace ALCops.ApplicationCop.Test
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);
         }
 
+        // The GenerateCaptions feature of app.json: the compiler then also generates a Caption from the
+        // action's name, so the action does not simply show the caption of its RunObject target.
+        [Test]
+        [TestCase("GenerateCaptions")]
+        public async Task HasDiagnosticWithGenerateCaptions(string testCase)
+        {
+            RequireMinimumVersion("15.0", RunObjectRuntimeGateReason);
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CaptionRequired>(
+                new AnalyzerTestFixtureConfig
+                {
+                    CompilationOptions = new CompilationOptions().WithCompilerFeatures(CompilerFeatures.GenerateTranslationCaptionRelated)
+                });
+
+            fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);
+        }
+
         // An explicit runtime below the gate: the SDK's VersionChecker then reads the runtime from the
         // parse options instead of falling back to its current release.
         [Test]
