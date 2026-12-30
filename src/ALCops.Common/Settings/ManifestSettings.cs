@@ -6,7 +6,6 @@ public sealed class ManifestSettings
     public NamingPattern? ContextSensitiveHelpUrl { get; set; }
     public ManifestResourceExposurePolicySettings? ResourceExposurePolicy { get; set; }
     public string[]? RequiredFeatures { get; set; }
-    public bool DisallowSuppressWarnings { get; set; }
     public bool VersionMajorMatchesApplication { get; set; }
 }
 

@@ -43,4 +43,5 @@ public static class DiagnosticIds
     public static readonly string AppManifestContextSensitiveHelpUrl = "AC0038";
     public static readonly string AppManifestResourceExposurePolicy = "AC0039";
     public static readonly string AppManifestRequiredFeatures = "AC0040";
+    public static readonly string AppManifestSuppressWarnings = "AC0041";
 }
