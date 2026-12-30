@@ -55,6 +55,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("NamespacedUserControl")]
         [TestCase("NamespacedPropertyObjectReference")]
         [TestCase("NamespacedTableRelationField")]
+        [TestCase("NamespacedCalcFormulaReference")]
         [TestCase("RepeatedQualifiedName")]
         [TestCase("QualifiedNameRoleCollision")]
         [TestCase("QualifiedNameAfterNamespacedEnumReference")]
