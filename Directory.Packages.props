@@ -5,10 +5,10 @@
         <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
     </PropertyGroup>
 
-    <!-- Analyzers (build-time only) -->
+    <!-- Analyzers (build-time only). Microsoft.CodeAnalysis.Analyzers is bumped by hand; .github/dependabot.yml says why. -->
     <ItemGroup>
-        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
-        <PackageVersion Include="Roslynator.Analyzers" Version="5.0.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
+        <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
     </ItemGroup>
 
     <!--

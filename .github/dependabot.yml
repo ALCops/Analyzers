@@ -29,7 +29,6 @@ updates:
       build-analyzers:
         patterns:
           - "Roslynator.Analyzers"
-          - "Microsoft.CodeAnalysis.Analyzers"
       test-infrastructure:
         patterns:
           - "NUnit*"
@@ -39,9 +38,11 @@ updates:
           - "patch"
     ignore:
       # Must match the Roslyn assemblies shipped in the BC DevTools net10.0 folder; bumped manually with the SDK floor.
-      # Listed by exact name: a Microsoft.CodeAnalysis.* wildcard would also block Microsoft.CodeAnalysis.Analyzers.
       - dependency-name: "Microsoft.CodeAnalysis.Common"
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      # Bumped manually as well: the test projects reference it next to Microsoft.CodeAnalysis.Common/.CSharp, which
+      # depend on it, and Dependabot's NuGet conflict solver then bumps those two along with it, ignore list or not.
+      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
       # Deliberately pinned low for the oldest supported AL compiler (see Directory.Packages.props).
       - dependency-name: "System.Collections.Immutable"
       # Test-framework majors need a manual compatibility check against ALCops.RoslynTestKit.
