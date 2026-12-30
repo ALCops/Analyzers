@@ -53,6 +53,7 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     }
 
     [Test]
+    [TestCase("ImplicitConversionBigIntegerToInteger")]
     [TestCase("ImplicitConversionIntegerToEnumFromInteger")]
     [TestCase("ImplicitConversionIntegerToOption")]
     [TestCase("ImplicitConversionLabelToCode")]

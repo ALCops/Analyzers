@@ -23,8 +23,10 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
         // Integer can be converted to Decimal, Option and/or BigInteger
         { EnumProvider.NavTypeKind.Integer, new HashSet<NavTypeKind> { EnumProvider.NavTypeKind.Decimal, EnumProvider.NavTypeKind.Option, EnumProvider.NavTypeKind.BigInteger } },
 
-        // BigInteger can be converted to Duration
-        { EnumProvider.NavTypeKind.BigInteger, new HashSet<NavTypeKind> { EnumProvider.NavTypeKind.Duration } },
+        // BigInteger can be converted to Duration and/or Integer.
+        // From runtime 18 Microsoft widens Integer fields to BigInteger while the keys they refer to stay Integer.
+        // Whether the value fits is only known at runtime, so PC0022 reports the possible overflow as a Warning.
+        { EnumProvider.NavTypeKind.BigInteger, new HashSet<NavTypeKind> { EnumProvider.NavTypeKind.Duration, EnumProvider.NavTypeKind.Integer } },
 
         // Code can be converted to Text
         { EnumProvider.NavTypeKind.Code, new HashSet<NavTypeKind> { EnumProvider.NavTypeKind.Text } },
