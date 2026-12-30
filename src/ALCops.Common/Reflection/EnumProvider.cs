@@ -1500,7 +1500,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.SyntaxKind NotEqualsExpression => _notEqualsExpression.Value;
         public static NavCodeAnalysis.SyntaxKind NotEqualsToken => _notEqualsToken.Value;
         public static NavCodeAnalysis.SyntaxKind NotKeyword => _notKeyword.Value;
-        public static NavCodeAnalysis.SyntaxKind ObjectNameReference => _objectId.Value;
+        public static NavCodeAnalysis.SyntaxKind ObjectNameReference => _objectNameReference.Value;
         public static NavCodeAnalysis.SyntaxKind ObjectId => _objectId.Value;
         public static NavCodeAnalysis.SyntaxKind ObjectReference => _objectReference.Value;
         public static NavCodeAnalysis.SyntaxKind OpenBraceToken => _openBraceToken.Value;
