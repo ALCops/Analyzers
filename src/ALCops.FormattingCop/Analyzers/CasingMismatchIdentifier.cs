@@ -552,23 +552,14 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (representative is null)
                 continue;
 
-            // For a qualified name after `::`, only its last part has the symbol of the object.
             var isOptionAccessName = GetOptionAccessOfName(representative) is not null;
-            var symbol = semanticModel.GetSymbolInfo(
-                isOptionAccessName ? representative.Right : representative, ctx.CancellationToken).Symbol;
+            var symbol = isOptionAccessName
+                ? null
+                : semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol;
 
-            if (symbol is null)
-                continue;
-
-            var nameParts = GetQualifiedNameParts(symbol);
-
-            // `Enum::MyEnum.Names` without parentheses is parsed as a qualified name that ends in a method.
-            if (nameParts is null
-                && isOptionAccessName
-                && semanticModel.GetSymbolInfo(representative.Left, ctx.CancellationToken).Symbol is IObjectTypeSymbol receiver)
-            {
-                nameParts = [.. GetNamespaceParts(receiver), receiver.Name, symbol.Name];
-            }
+            var nameParts = isOptionAccessName
+                ? GetOptionAccessNameParts(semanticModel, representative, ctx.CancellationToken)
+                : symbol is null ? null : GetQualifiedNameParts(symbol);
 
             if (nameParts is null)
                 continue;
@@ -589,12 +580,13 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // Either side of `::` is keyed by its position outside a method, where equal text can have several meanings
     // (`Status::Open` in the columns of two data items). In a method, the name after `::` depends on the left side,
     // and the left side is kept apart from equally spelled members (`Database::Item` and `Rec.database`).
+    // An attribute is outside the method: a parameter named `ObjectType` does not change `ObjectType::Codeunit`.
     private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope)
     {
         var optionAccess = identifier.Parent as OptionAccessExpressionSyntax;
 
         if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent)
-            || (scope is null && optionAccess is not null))
+            || (optionAccess is not null && (scope is null || optionAccess.Parent is OptionAccessAttributeArgumentSyntax)))
         {
             return $"position {identifier.Position}";
         }
@@ -614,11 +606,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
     // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
     // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
-    // form, and part of the name or a fixed keyword otherwise. After `::` the left side decides (`Page::Ns.Item`).
+    // form, and part of the name or a fixed keyword otherwise. After `::` the left side decides (`Page::Ns.Item`),
+    // and such a name rarely repeats, so it is keyed by its position.
     private static string GetReferenceRole(NameSyntax reference)
     {
-        if (GetOptionAccessOfName(reference) is OptionAccessExpressionSyntax optionAccess)
-            return $"{optionAccess.Expression}::";
+        if (GetOptionAccessOfName(reference) is not null)
+            return $"position {reference.Position}";
 
         var owner = reference.Parent?.Parent;
         return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {reference.FirstAncestorOrSelf<PropertySyntax>()?.Name}";
@@ -638,6 +631,26 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         return container is IObjectTypeSymbol
             ? [.. GetNamespaceParts(container), container.Name, symbol.Name]
             : null;
+    }
+
+    // The declared spelling of a qualified name after `::`: an object in a namespace, or a method without
+    // parentheses after an enum or a value (`Enum::MyEnum.Names`, `MyEnum::MyValue.AsInteger`).
+    private static string[]? GetOptionAccessNameParts(
+        SemanticModel semanticModel, QualifiedNameSyntax name, CancellationToken cancellationToken)
+    {
+        // Before SDK 16 the binder ignores the method after a value: the whole name gives the value, and the
+        // separate parts resolve to whatever else has that name. An empty part is not compared.
+        if (semanticModel.GetSymbolInfo(name, cancellationToken).Symbol is ISymbol value and not IObjectTypeSymbol)
+            return [value.Name, string.Empty];
+
+        // The whole name has no symbol for most object kinds, the last part does.
+        if (semanticModel.GetSymbolInfo(name.Right, cancellationToken).Symbol is not ISymbol symbol)
+            return null;
+
+        return GetQualifiedNameParts(symbol)
+            ?? (semanticModel.GetSymbolInfo(name.Left, cancellationToken).Symbol is ISymbol receiver
+                ? [.. GetNamespaceParts(receiver), receiver.Name, symbol.Name]
+                : null);
     }
 
     private static string[] GetNamespaceParts(ISymbol symbol) =>
