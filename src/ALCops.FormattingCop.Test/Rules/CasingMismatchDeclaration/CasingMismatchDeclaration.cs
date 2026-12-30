@@ -135,6 +135,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("TextConstDataType")]
         [TestCase("TestType")]
         [TestCase("TriggerDeclaration")]
+        [TestCase("UserControlNamedAfterEnum")]
         [TestCase("VariableNamedAfterKeyword")]
         [TestCase("ObjectTypeOptionAccess")]
         [TestCase("DeeplyNestedExpression")]
