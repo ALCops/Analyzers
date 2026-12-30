@@ -472,7 +472,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<(IdentifierNameSyntax Node, SyntaxNode? Scope)> identifiers)
     {
         var groupNodes = identifiers
-            .ToLookup(item => (item.Node.Identifier.ValueText, item.Scope));
+            .ToLookup(item => (GetIdentifierRole(item.Node, item.Scope), item.Node.Identifier.ValueText, item.Scope));
 
         foreach (var groupNode in groupNodes)
         {
@@ -574,14 +574,23 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         }
     }
 
+    // Only a reference whose position decides what it names gets a role: a property value, an object reference
+    // (page part, table element) and an attribute argument. All other identifiers share the empty role, so
+    // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
+    private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope) =>
+        identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
+        || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
+            ? GetReferenceRole(identifier)
+            : string.Empty;
+
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
     // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
     // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
     // form, and part of the name or a fixed keyword otherwise.
-    private static string GetReferenceRole(QualifiedNameSyntax reference)
+    private static string GetReferenceRole(NameSyntax reference)
     {
         var owner = reference.Parent?.Parent;
-        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {(owner?.Parent as PropertySyntax)?.Name}";
+        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {reference.FirstAncestorOrSelf<PropertySyntax>()?.Name}";
     }
 
     // The declared spelling of a reference: the namespace parts, the object name and, for a member, its name.

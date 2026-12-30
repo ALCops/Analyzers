@@ -85,6 +85,14 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ExtendsNamedAfterTable")]
         [TestCase("IncludedPermissionSets")]
         [TestCase("EnumExtensionTarget")]
+        [TestCase("PropertyValueNamedAfterOtherObjectKind")]
+        [TestCase("RunObjectNamedAfterOtherObjectKind")]
+        [TestCase("TableNoNamedAfterVariable")]
+        [TestCase("TableRelationNamedAfterVariable")]
+        [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("XmlPortTableElementNamedAfterTable")]
+        [TestCase("EventSubscriberElementNamedAfterVariable")]
+        [TestCase("PermissionNamedAfterOtherObjectKind")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -204,6 +212,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ImplementsNamedAfterInterface")]
         [TestCase("ExtendsNamedAfterTable")]
         [TestCase("EventSubscriberSameEventNameDifferentCasing")]
+        [TestCase("PropertyValueNamedAfterOtherObjectKind")]
+        [TestCase("RunObjectNamedAfterOtherObjectKind")]
+        [TestCase("TableNoNamedAfterVariable")]
+        [TestCase("TableRelationNamedAfterVariable")]
+        [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("XmlPortTableElementNamedAfterTable")]
+        [TestCase("EventSubscriberElementNamedAfterVariable")]
+        [TestCase("PermissionNamedAfterOtherObjectKind")]
+        [TestCase("PageNamedAfterFieldExpression")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -271,6 +288,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ContinueStatement")]
         [TestCase("BuiltInClassReceiver")]
         [TestCase("UsedLocalVariableNamedAfterEnum")]
+        [TestCase("PagePartNamedAfterTarget")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
