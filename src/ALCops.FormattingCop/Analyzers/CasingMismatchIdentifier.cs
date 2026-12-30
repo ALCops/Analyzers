@@ -472,7 +472,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<(IdentifierNameSyntax Node, SyntaxNode? Scope)> identifiers)
     {
         var groupNodes = identifiers
-            .ToLookup(item => (item.Node.Identifier.ValueText, item.Scope));
+            .ToLookup(item => (GetIdentifierRole(item.Node, item.Scope), item.Node.Identifier.ValueText, item.Scope));
 
         foreach (var groupNode in groupNodes)
         {
@@ -501,7 +501,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (!IsMisresolvedToInterface(symbol, item.Node))
+                if (!IsMisresolvedToInterface(symbol, item.Node) && !IsMisresolvedFilter(symbol, item.Node))
                     CompareIdentifier(ctx, item.Node.Identifier, canonical);
             }
         }
@@ -519,6 +519,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         symbol?.Kind == EnumProvider.SymbolKind.Interface
         && reference.Parent is IdentifierEqualsIdentifierSyntax implementation
         && implementation.RightIdentifier == reference;
+
+    // On older SDKs GetSymbolInfo looks up every name in a TableRelation or CalcFormula as a namespace or table
+    // before it consults the bound filter. The names in a filter are fields and values, never objects.
+    private static bool IsMisresolvedFilter(ISymbol? symbol, IdentifierNameSyntax reference) =>
+        symbol is IObjectTypeSymbol or INamespaceSymbol
+        && reference.FirstAncestorOrSelf<TableFilterExpressionSyntax>() is not null;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
     // text is the ContinueKeyword text. EnumProvider resolves the kind to None on SDKs without it and
@@ -574,14 +580,33 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         }
     }
 
+    // Only a reference whose position decides what it names gets a role: a property value, an object reference
+    // (page part, table element) and an attribute argument. All other identifiers share the empty role, so
+    // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
+    // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
+    // (`where(Code = field(Code))`), can name the field of another table. Such a name rarely repeats in a filter.
+    private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope)
+    {
+        if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent))
+            return $"filter {identifier.Position}";
+
+        return identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
+            || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
+                ? GetReferenceRole(identifier)
+                : string.Empty;
+    }
+
+    private static bool IsFilterOrLink(SyntaxNode? node) =>
+        node is PropertyExpressionSyntax or QueryDataItemLinkExpressionSyntax;
+
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
     // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
     // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
     // form, and part of the name or a fixed keyword otherwise.
-    private static string GetReferenceRole(QualifiedNameSyntax reference)
+    private static string GetReferenceRole(NameSyntax reference)
     {
         var owner = reference.Parent?.Parent;
-        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {(owner?.Parent as PropertySyntax)?.Name}";
+        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {reference.FirstAncestorOrSelf<PropertySyntax>()?.Name}";
     }
 
     // The declared spelling of a reference: the namespace parts, the object name and, for a member, its name.

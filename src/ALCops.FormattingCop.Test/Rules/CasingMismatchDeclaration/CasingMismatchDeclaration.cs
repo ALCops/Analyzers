@@ -85,8 +85,26 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ExtendsNamedAfterTable")]
         [TestCase("IncludedPermissionSets")]
         [TestCase("EnumExtensionTarget")]
+        [TestCase("PropertyValueNamedAfterOtherObjectKind")]
+        [TestCase("RunObjectNamedAfterOtherObjectKind")]
+        [TestCase("TableNoNamedAfterVariable")]
+        [TestCase("TableRelationNamedAfterVariable")]
+        [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("XmlPortTableElementNamedAfterTable")]
+        [TestCase("EventSubscriberElementNamedAfterVariable")]
+        [TestCase("PermissionNamedAfterOtherObjectKind")]
+        [TestCase("TableRelationFilterFieldNamedAfterTable")]
+        [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
+        [TestCase("SubPageLinkFieldsOfDifferentTables")]
+        [TestCase("QueryLinkFieldsOfDifferentTables")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["TableRelationFilterFieldNamedAfterTable"],
+                testCase,
+                "14.0",
+                "On version 13.x, GetSymbolInfo resolves a TableRelation filter field to a table of the same name");
+
             SkipTestIfVersionIsTooLow(
                 ["Property", "DataType", "TriggerDeclaration"],
                 testCase,
@@ -204,6 +222,21 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ImplementsNamedAfterInterface")]
         [TestCase("ExtendsNamedAfterTable")]
         [TestCase("EventSubscriberSameEventNameDifferentCasing")]
+        [TestCase("PropertyValueNamedAfterOtherObjectKind")]
+        [TestCase("RunObjectNamedAfterOtherObjectKind")]
+        [TestCase("TableNoNamedAfterVariable")]
+        [TestCase("TableRelationNamedAfterVariable")]
+        [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("XmlPortTableElementNamedAfterTable")]
+        [TestCase("EventSubscriberElementNamedAfterVariable")]
+        [TestCase("PermissionNamedAfterOtherObjectKind")]
+        [TestCase("PageNamedAfterFieldExpression")]
+        [TestCase("TableRelationFilterFieldNamedAfterTable")]
+        [TestCase("CalcFormulaFilterNamedAfterTable")]
+        [TestCase("TableRelationFilterFieldsOfDifferentTables")]
+        [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
+        [TestCase("SubPageLinkFieldsOfDifferentTables")]
+        [TestCase("QueryLinkFieldsOfDifferentTables")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -271,6 +304,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ContinueStatement")]
         [TestCase("BuiltInClassReceiver")]
         [TestCase("UsedLocalVariableNamedAfterEnum")]
+        [TestCase("PagePartNamedAfterTarget")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
