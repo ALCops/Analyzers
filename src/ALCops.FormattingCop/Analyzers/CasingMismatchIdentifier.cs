@@ -545,21 +545,22 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (symbol is null)
                 continue;
 
+            IObjectTypeSymbol? objectTypeSymbol = null;
+            if (representative.Left.Kind == EnumProvider.SyntaxKind.IdentifierName)
+            {
+                objectTypeSymbol = (symbol.ContainingSymbol is ITableExtensionTypeSymbol tableExtension
+                    ? tableExtension.Target
+                    : symbol.ContainingSymbol) as IObjectTypeSymbol;
+
+                // Not a member of an object, for example an enum behind a one-part namespace (`Enum Ns.Name`).
+                if (objectTypeSymbol is null)
+                    continue;
+            }
+
             foreach (var item in groupNode)
             {
-                if (representative.Left.Kind == EnumProvider.SyntaxKind.IdentifierName)
+                if (objectTypeSymbol is not null)
                 {
-                    if (symbol.ContainingSymbol is not IObjectTypeSymbol objectTypeSymbol)
-                        return;
-
-                    if (symbol.ContainingSymbol.Kind == EnumProvider.SymbolKind.TableExtension)
-                    {
-                        ITableExtensionTypeSymbol tableExtension = (ITableExtensionTypeSymbol)symbol.ContainingSymbol;
-                        if (tableExtension.Target is not IObjectTypeSymbol tableExtensionTypeSymbol)
-                            return;
-                        objectTypeSymbol = tableExtensionTypeSymbol;
-                    }
-
                     if (item.Node.Left is IdentifierNameSyntax leftNode)
                         CompareIdentifier(ctx, leftNode.Identifier, objectTypeSymbol.Name);
 

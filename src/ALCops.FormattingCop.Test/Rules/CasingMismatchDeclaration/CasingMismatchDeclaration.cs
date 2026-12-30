@@ -49,6 +49,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("GenericDataType")]
         [TestCase("SubtypedObjectReference")]
         [TestCase("NamespacedObjectReference")]
+        [TestCase("QualifiedNameAfterNamespacedEnumReference")]
         [TestCase("SetterCallPropertySyntax")]
         [TestCase("SetterCallPropertySyntaxNamedReceiver")]
         [TestCase("SetterCallPropertySyntaxThis")]
