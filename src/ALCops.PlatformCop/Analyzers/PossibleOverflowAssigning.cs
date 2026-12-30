@@ -12,6 +12,9 @@ namespace ALCops.PlatformCop.Analyzers;
 [DiagnosticAnalyzer]
 public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
 {
+    // Diagnostic property that tells the CopyStr code fix the overflow is numeric, so there is no text to truncate
+    internal const string NumericNarrowingProperty = "NumericNarrowing";
+
     private const string GetMethodName = "Get";
     private const string SetFilterMethodName = "SetFilter";
     private const string ValidateMethodName = "Validate";
@@ -286,6 +289,27 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             if (fieldType is null || argumentType is null || argumentType.HasLength)
                 continue;
 
+            // An Integer key has no text length, so numeric narrowing is checked before the length comparison
+            if (argumentType.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.BigInteger &&
+                fieldType.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.Integer)
+            {
+                if (IsConstantWithinIntegerRange(invocation.Arguments[index].Value))
+                    continue;
+
+                ctx.ReportDiagnostic(Diagnostic.Create(
+                    DiagnosticDescriptors.PossibleOverflowAssigning,
+                    invocation.Arguments[index].Syntax.GetLocation(),
+                    ImmutableDictionary<string, string>.Empty.Add(NumericNarrowingProperty, "true"),
+#if NETSTANDARD2_1
+                    argumentType.ToDisplayStringWithReflection(),
+                    fieldType.ToDisplayStringWithReflection()));
+#else
+                    argumentType.ToDisplayString(),
+                    fieldType.ToDisplayString()));
+#endif
+                continue;
+            }
+
             bool isError = false;
             int fieldLength = fieldType.GetTypeLength(ref isError);
             if (isError || fieldLength == 0)
@@ -317,6 +341,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             }
         }
     }
+
+    private static bool IsConstantWithinIntegerRange(IOperation operation) =>
+        UnwrapConversion(operation).ConstantValue is { HasValue: true, Value: long and >= int.MinValue and <= int.MaxValue };
 
     private int CalculateMaxExpressionLength(IOperation expression, ref bool isError)
     {

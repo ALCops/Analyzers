@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using ALCops.Common.Reflection;
+using ALCops.PlatformCop.Analyzers;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -50,6 +51,10 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
 
     private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
+        // CopyStr truncates text; AL has no counterpart that narrows a number
+        if (ctx.Diagnostics[0].Properties.ContainsKey(PossibleOverflowAssigning.NumericNarrowingProperty))
+            return;
+
         SyntaxNode node = syntaxRoot.FindNode(span);
         ctx.RegisterCodeFix(CreateCodeAction(node, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
