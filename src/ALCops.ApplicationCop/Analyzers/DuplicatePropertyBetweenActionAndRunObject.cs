@@ -77,7 +77,7 @@ public sealed class DuplicatePropertyBetweenActionAndRunObject : DiagnosticAnaly
         // Source actions bind RunObject to the target object symbol; actions read from a referenced
         // app store the reference as a string, which this cast skips.
         var target = action.GetProperty(EnumProvider.PropertyKind.RunObject)?.Value as IApplicationObjectTypeSymbol;
-        if (target is not (IPageTypeSymbol or IReportTypeSymbol) || target.IsObsolete())
+        if (target is not (IPageTypeSymbol or IReportTypeSymbol))
             return null;
 
         return target;
