@@ -49,6 +49,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("GenericDataType")]
         [TestCase("SubtypedObjectReference")]
         [TestCase("NamespacedObjectReference")]
+        [TestCase("NamespacedEnumDataType")]
+        [TestCase("NamespacedEnumDataTypeMultiPart")]
+        [TestCase("NamespacedImplements")]
+        [TestCase("NamespacedUserControl")]
+        [TestCase("NamespacedPropertyObjectReference")]
+        [TestCase("NamespacedTableRelationField")]
+        [TestCase("NamespacedCalcFormulaReference")]
+        [TestCase("RepeatedQualifiedName")]
+        [TestCase("QualifiedNameRoleCollision")]
         [TestCase("QualifiedNameAfterNamespacedEnumReference")]
         [TestCase("QualifiedNameToTableExtensionField")]
         [TestCase("SetterCallPropertySyntax")]
@@ -132,6 +141,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("FieldGroup")]
         [TestCase("IdentifierNameSyntaxGrouping")]
         [TestCase("ImplementedInterfaceNamedAfterControlAddIn")]
+        [TestCase("ImplementationNamedAfterInterface")]
         [TestCase("LabelDataType")]
         [TestCase("LabelProperties")]
         [TestCase("LengthDataType")]
@@ -159,6 +169,10 @@ namespace ALCops.FormattingCop.Test
         [TestCase("GenericDataType")]
         [TestCase("SubtypedObjectReference")]
         [TestCase("NamespacedObjectReference")]
+        [TestCase("NamespacedQualifiedReferences")]
+        [TestCase("NamespacedEnumDataTypeMultiPart")]
+        [TestCase("QualifiedNameRoleCollision")]
+        [TestCase("QualifiedNameRoleCollisionCalcFormula")]
         [TestCase("SetterCallPropertySyntax")]
         [TestCase("VariableNamedContinueDeclaredLowercase")]
         [TestCase("ContinueStatement")]
@@ -208,6 +222,12 @@ namespace ALCops.FormattingCop.Test
                 "No support for extensions when the target itself is declared in the same module");
 
             SkipTestIfVersionIsTooLow(
+                ["QualifiedNameRoleCollisionCalcFormula"],
+                testCase,
+                "15.0",
+                "On versions 13.0 to 14.x, GetSymbolInfo resolves a CalcFormula field reference to a table of the same qualified name");
+
+            SkipTestIfVersionIsTooLow(
                 ["ContinueStatement", "ContinueVariableAndStatementInDifferentScopes"],
                 testCase,
                 "15.0",
@@ -223,6 +243,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("GenericTypeArgument")]
         [TestCase("QuotedObjectReference")]
         [TestCase("QualifiedObjectReference")]
+        [TestCase("NamespacedEnumDataType")]
         [TestCase("SetterCallPropertySyntax")]
         [TestCase("VariableNamedContinueReference")]
         [TestCase("RecOnPage")]

@@ -489,7 +489,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (IsMisresolvedToControlAddIn(symbol, item.Node))
+                if (IsMisresolvedToControlAddIn(symbol, item.Node) || IsMisresolvedToInterface(symbol, item.Node))
                     continue;
 
                 CompareIdentifier(ctx, item.Node.Identifier, canonical);
@@ -502,6 +502,13 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     private static bool IsMisresolvedToControlAddIn(ISymbol? symbol, NameSyntax reference) =>
         symbol?.Kind == EnumProvider.SymbolKind.ControlAddIn
         && reference.Parent?.Parent is not PageUserControlSyntax;
+
+    // In `Implementation = IFoo = MyCodeunit` GetSymbolInfo looks both sides up as an interface before a codeunit.
+    // Only the left side can really be an interface.
+    private static bool IsMisresolvedToInterface(ISymbol? symbol, NameSyntax reference) =>
+        symbol?.Kind == EnumProvider.SymbolKind.Interface
+        && reference.Parent is IdentifierEqualsIdentifierSyntax implementation
+        && implementation.RightIdentifier == reference;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
     // text is the ContinueKeyword text. EnumProvider resolves the kind to None on SDKs without it and
@@ -525,7 +532,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<(QualifiedNameSyntax Node, SyntaxNode? Scope)> qualifiedNames)
     {
         var groupNodes = qualifiedNames
-            .ToLookup(item => (Text: item.Node.ToString(), item.Scope),
+            .ToLookup(item => (Text: $"{GetReferenceRole(item.Node)} {item.Node}", item.Scope),
                       new ScopedTextComparer(StringComparer.OrdinalIgnoreCase));
 
         foreach (var groupNode in groupNodes)
@@ -545,37 +552,46 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (symbol is null)
                 continue;
 
-            IObjectTypeSymbol? objectTypeSymbol = null;
-            if (representative.Left.Kind == EnumProvider.SyntaxKind.IdentifierName)
-            {
-                objectTypeSymbol = (symbol.ContainingSymbol is ITableExtensionTypeSymbol tableExtension
-                    ? tableExtension.Target
-                    : symbol.ContainingSymbol) as IObjectTypeSymbol;
-
-                // Not a member of an object, for example an enum behind a one-part namespace (`Enum Ns.Name`).
-                if (objectTypeSymbol is null)
-                    continue;
-            }
+            var nameParts = GetQualifiedNameParts(symbol);
+            if (nameParts is null)
+                continue;
 
             foreach (var item in groupNode)
             {
-                if (objectTypeSymbol is not null)
-                {
-                    if (item.Node.Left is IdentifierNameSyntax leftNode)
-                        CompareIdentifier(ctx, leftNode.Identifier, objectTypeSymbol.Name);
-
-                    if (item.Node.Right is SimpleNameSyntax rightNode)
-                        CompareIdentifier(ctx, rightNode.Identifier, symbol.Name);
-
-                    break;
-                }
-                else if (!IsMisresolvedToControlAddIn(symbol, item.Node))
-                {
-                    CompareIdentifier(ctx, item.Node.Right.Identifier, symbol.Name);
-                }
+                if (!IsMisresolvedToControlAddIn(symbol, item.Node) && !IsMisresolvedToInterface(symbol, item.Node))
+                    CompareNameParts(ctx, item.Node, nameParts);
             }
         }
     }
+
+    // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
+    // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
+    // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
+    // form, and part of the name or a fixed keyword otherwise.
+    private static string GetReferenceRole(QualifiedNameSyntax reference)
+    {
+        var owner = reference.Parent?.Parent;
+        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {(owner?.Parent as PropertySyntax)?.Name}";
+    }
+
+    // The declared spelling of a reference: the namespace parts, the object name and, for a member, its name.
+    // The symbol decides the shape, because `A.B` is either an object in a namespace or a field in a table.
+    private static string[]? GetQualifiedNameParts(ISymbol symbol)
+    {
+        if (symbol is IObjectTypeSymbol)
+            return [.. GetNamespaceParts(symbol), symbol.Name];
+
+        var container = symbol.ContainingSymbol is ITableExtensionTypeSymbol tableExtension
+            ? tableExtension.Target
+            : symbol.ContainingSymbol;
+
+        return container is IObjectTypeSymbol
+            ? [.. GetNamespaceParts(container), container.Name, symbol.Name]
+            : null;
+    }
+
+    private static string[] GetNamespaceParts(ISymbol symbol) =>
+        symbol.GetContainingNamespaceQualifiedNameWithReflection()?.Split('.') ?? [];
 
     private static void ResolveTriggers(
         SymbolAnalysisContext ctx,
@@ -649,40 +665,33 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             if (semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol is not ISymbol symbol)
                 continue;
 
-            var namespaceParts = symbol.GetContainingNamespaceQualifiedNameWithReflection()?.Split('.');
+            var nameParts = GetQualifiedNameParts(symbol);
+            if (nameParts is null)
+                continue;
 
             foreach (var item in group)
-            {
-                CompareIdentifier(ctx, item.Node.Right.Identifier, symbol.Name);
-                CompareNamespaceParts(ctx, item.Node.Left, namespaceParts);
-            }
+                CompareNameParts(ctx, item.Node, nameParts);
         }
     }
 
-    // Right-aligned: the qualifier's parts are matched against the tail of the declared
-    // namespace, so a shorter qualifier never walks past its own leftmost part.
-    private static void CompareNamespaceParts(SymbolAnalysisContext ctx, SyntaxNode left, string[]? namespaceParts)
+    // Right-aligned: the reference's parts are matched against the tail of the declared
+    // parts, so a shorter reference never walks past its own leftmost part.
+    private static void CompareNameParts(SymbolAnalysisContext ctx, NameSyntax reference, string[] nameParts)
     {
-        if (namespaceParts is null)
-            return;
+        var current = reference;
 
-        var index = namespaceParts.Length - 1;
-        var current = left;
-
-        while (index >= 0)
+        for (var index = nameParts.Length - 1; index >= 0; index--)
         {
-            if (current is QualifiedNameSyntax qualified)
+            if (current is not QualifiedNameSyntax qualified)
             {
-                CompareIdentifier(ctx, qualified.Right.Identifier, namespaceParts[index]);
-                current = qualified.Left;
-                index--;
-                continue;
+                if (current is IdentifierNameSyntax identifier)
+                    CompareIdentifier(ctx, identifier.Identifier, nameParts[index]);
+
+                break;
             }
 
-            if (current is IdentifierNameSyntax identifier)
-                CompareIdentifier(ctx, identifier.Identifier, namespaceParts[index]);
-
-            break;
+            CompareIdentifier(ctx, qualified.Right.Identifier, nameParts[index]);
+            current = qualified.Left;
         }
     }
 
