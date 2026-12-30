@@ -577,22 +577,17 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
     // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
     // (`where(Code = field(Code))`), can name the field of another table. Such a name rarely repeats in a filter.
-    // Either side of `::` is keyed by its position outside a method, where equal text can have several meanings
-    // (`Status::Open` in the columns of two data items). In a method, the name after `::` depends on the left side,
-    // and the left side is kept apart from equally spelled members (`Database::Item` and `Rec.database`).
-    // An attribute is outside the method: a parameter named `ObjectType` does not change `ObjectType::Codeunit`.
+    // The names on either side of `::` are keyed by their position too: the receiver decides which field is before
+    // it (`First.Kind::Open` and `Second.kind::Open`), and the left side which value or object is after it.
     private static string GetIdentifierRole(IdentifierNameSyntax identifier, SyntaxNode? scope)
     {
-        var optionAccess = identifier.Parent as OptionAccessExpressionSyntax;
-
         if (IsFilterOrLink(identifier.Parent) || IsFilterOrLink(identifier.Parent?.Parent)
-            || (optionAccess is not null && (scope is null || optionAccess.Parent is OptionAccessAttributeArgumentSyntax)))
+            || identifier.Parent is OptionAccessExpressionSyntax
+            || (identifier.Parent is MemberAccessExpressionSyntax { Parent: OptionAccessExpressionSyntax } member
+                && member.Name == identifier))
         {
             return $"position {identifier.Position}";
         }
-
-        if (optionAccess is not null)
-            return optionAccess.Name == identifier ? $"{optionAccess.Expression}::" : "::";
 
         return identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
             || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
