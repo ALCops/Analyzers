@@ -7,8 +7,8 @@
 
     <!-- Analyzers (build-time only) -->
     <ItemGroup>
-        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
-        <PackageVersion Include="Roslynator.Analyzers" Version="5.0.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
+        <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
     </ItemGroup>
 
     <!--
@@ -30,8 +30,8 @@
     -->
     <ItemGroup>
         <PackageVersion Include="ALCops.RoslynTestKit" Version="1.7.2" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.13.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
         <PackageVersion Include="NUnit" Version="4.6.1" />
         <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
