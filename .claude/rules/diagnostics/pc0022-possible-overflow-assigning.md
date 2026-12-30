@@ -30,6 +30,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, `ExitStatement` an
 - BigInteger to an Option or Enum key in `Get`.
 - A constant BigInteger argument within the Integer range (`10000L`): the value is known to fit. A constant outside the range is reported.
 - Integer to a BigInteger key: widening always fits.
+- `IncStr` is sized as the declared length of its argument, matching AA0139, although the result is one character longer when the trailing number is all nines (`ITEM999999` becomes `ITEM1000000`), and the increment overload can add more. Reporting that case would flag every idiomatic `X := IncStr(X)` into a field of the same length, which is how the Base Application increments document numbers, batch names and template codes, number series included. The `CopyStr` fix would then truncate the number silently, which is worse than the loud runtime overflow; a `StrLen` guard with an explicit error is a design decision the developer has to take.
 
 ## Known issues
 
@@ -40,6 +41,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, `ExitStatement` an
 - `BigInteger` to `Integer` classifies as `ConversionKind.ImplicitNumericToSmaller` (verified against SDK 12.0.13.24028 in `../nav-sdk-source`, `Conversions.cs`, `ImplicitNumericToSmallerConversions`).
 - `Record.Get` declares its key parameter as `Joker`, so the bound argument conversion is a Joker conversion and never `ImplicitNumericToSmaller`; the rule compares the operand type with the key field type instead of reading the conversion (verified against SDK 12.0.13.24028, `TableClassTypeSymbol.cs`).
 - AL0662 and AL0663 are reported for property expressions only; they are absent at SDK 17.0.33.55542 and present at 18.0.41.39415 (`ErrorCode.cs`, `BoundPropertyExpressionFactory.cs`).
+- AA0139 sizes `IncStr`, `DelChr`, `DelStr`, `ConvertStr`, `LowerCase` and `UpperCase` as the declared length of their first argument (`Rule139DoNotAssignToStringWithSmallerCapacity.cs` in `../nav-sdk-source`); this rule copies that table.
 - A literal with the `L` suffix is typed BigInteger whatever its value, and its constant value is a boxed `long` (verified against SDK 12.0.13.24028, `Lexer.cs`, `NavTypeExtensions.cs`, `Binder.BindLiteralConstant`).
 
 ## CodeFix: PossibleOverflowAssigningApplyCopyStrCodeFixProvider
