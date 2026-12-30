@@ -118,8 +118,12 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
                 return;
             }
 
-            if (isBuiltIn && SemanticFacts.IsSameName(methodName, "ClearAll"))
+            // Error and FieldError end the path like exit; ClearAll starts every variable over.
+            if (FlowTerminatingBuiltIns.IsFlowTerminatingCall(operation) ||
+                (isBuiltIn && SemanticFacts.IsSameName(methodName, "ClearAll")))
+            {
                 _pending = ImmutableHashSet<LoadFieldsCall>.Empty;
+            }
 
             foreach (var argument in operation.Arguments)
             {

@@ -20,7 +20,7 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
         public override CodeActionKind Kind => CodeActionKind.QuickFix;
         public override bool SupportsFixAll { get; }
         public override string? FixAllSingleInstanceTitle => string.Empty;
-        public override string? FixAllTitle => Title;
+        public override string? FixAllTitle => PlatformCopAnalyzers.PartialRecordsOnSetupTablesFixAllCodeAction;
 
         public PartialRecordsOnSetupTablesCodeAction(string title,
             Func<CancellationToken, Task<Document>> createChangedDocument,

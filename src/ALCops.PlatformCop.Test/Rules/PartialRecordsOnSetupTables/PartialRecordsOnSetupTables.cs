@@ -39,6 +39,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SingletonBareSelfInTableExtension")]
         [TestCase("SingletonCallInBranchReadAfterwards")]
         [TestCase("SingletonCallInCaseLine")]
+        [TestCase("SingletonErrorInOtherBranch")]
         [TestCase("SingletonFind")]
         [TestCase("SingletonFindFirst")]
         [TestCase("SingletonFindLast")]
@@ -91,6 +92,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ClearRecSelfBeforeRead")]
         [TestCase("CountAndIsEmptyAfterCall")]
         [TestCase("ExitBetweenCallAndRead")]
+        [TestCase("LoadFieldsThenErrorInBranch")]
         [TestCase("MasterDataTable")]
         [TestCase("NoReadAfterCall")]
         [TestCase("ObsoleteProcedure")]
@@ -170,7 +172,7 @@ namespace ALCops.PlatformCop.Test
                     AdditionalAnalyzers = [_analyzer]
                 });
 
-            // Selecting the action by title also asserts that it names the removed method.
+            // The id string overload is used only to select the action by title; no descriptor overload does that.
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticIds.PartialRecordsOnSetupTables, $"ALCops: Remove {removedMethod}");
         }
 

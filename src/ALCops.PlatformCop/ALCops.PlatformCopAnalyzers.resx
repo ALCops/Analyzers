@@ -549,6 +549,9 @@
   <data name="PartialRecordsOnSetupTablesCodeAction" xml:space="preserve">
     <value>ALCops: Remove {0}</value>
   </data>
+  <data name="PartialRecordsOnSetupTablesFixAllCodeAction" xml:space="preserve">
+    <value>ALCops: Remove partial record calls on setup and reference tables</value>
+  </data>
   <data name="AnalyzerExceptionTitle" xml:space="preserve">
     <value>Analyzer threw an unhandled exception</value>
   </data>
