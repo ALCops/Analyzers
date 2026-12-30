@@ -96,8 +96,8 @@ dotnet_diagnostic.RCS1163.severity = suggestion  # unused parameter — analyzer
 # RCS1001 (braces when the statement spans multiple lines) ships at info. A multi-line condition or embedded
 # statement without braces is easy to misread. Set to error, not warning: CodeAnalysisTreatWarningsAsErrors only
 # promotes CA rules, so an RCS warning would not fail the build.
-# IDE0011 (csharp_prefer_braces) stays when_multiline:silent so the same site is reported once and
-# `dotnet format analyzers --diagnostics RCS1001` is the single fixer.
+# IDE0011 (csharp_prefer_braces) stays when_multiline:silent so an if/loop site is reported once and
+# `dotnet format analyzers --diagnostics RCS1001` is the single fixer. if-else chains are RCS1003, not enabled.
 dotnet_diagnostic.RCS1001.severity = error
 
 [src/*.Test/**.cs]
