@@ -62,7 +62,8 @@ public sealed class DuplicatePropertyBetweenActionAndRunObject : DiagnosticAnaly
                 continue;
 
             var target = GetRunObjectTarget(baseAction);
-            if (target is not null && !baseAction.IsObsolete())
+            // An obsolete base page makes its actions obsolete too, as ctx.IsObsolete() does for a containing object.
+            if (target is not null && !baseAction.IsObsolete() && !basePage.IsObsolete())
                 CompareProperties(ctx, change, target, baseAction);
 
             return;
@@ -77,7 +78,7 @@ public sealed class DuplicatePropertyBetweenActionAndRunObject : DiagnosticAnaly
         // Source actions bind RunObject to the target object symbol; actions read from a referenced
         // app store the reference as a string, which this cast skips.
         var target = action.GetProperty(EnumProvider.PropertyKind.RunObject)?.Value as IApplicationObjectTypeSymbol;
-        if (target is not (IPageTypeSymbol or IReportTypeSymbol) || target.IsObsolete())
+        if (target is not (IPageTypeSymbol or IReportTypeSymbol))
             return null;
 
         return target;
@@ -89,13 +90,22 @@ public sealed class DuplicatePropertyBetweenActionAndRunObject : DiagnosticAnaly
         IApplicationObjectTypeSymbol target,
         IActionSymbol? baseAction)
     {
+        // The compiler generates a missing property next to the inherited one: Caption with the GenerateCaptions
+        // feature, all four with AllTranslationItems. Which of the two the client then shows is not certain,
+        // so the copy is not known to be redundant.
+        var compilerFeatures = ctx.Compilation.Options.CompilerFeatures;
+        if (compilerFeatures.ShouldGenerateAllTranslationItems())
+            return;
+
         // A report's AboutTitle and AboutText live on its request page. A report read from a referenced
         // app does not list its request page among its members, so its About* values are not compared.
         ISymbol? aboutOwner = target is IReportTypeSymbol
             ? target.GetMembers().OfType<IPageBaseTypeSymbol>().FirstOrDefault()
             : target;
 
-        CompareProperty(ctx, actionOrChange, target, baseAction, target, EnumProvider.PropertyKind.Caption, EnumProvider.PropertyKind.CaptionML);
+        if (!compilerFeatures.ShouldGenerateCaption())
+            CompareProperty(ctx, actionOrChange, target, baseAction, target, EnumProvider.PropertyKind.Caption, EnumProvider.PropertyKind.CaptionML);
+
         CompareProperty(ctx, actionOrChange, target, baseAction, target, EnumProvider.PropertyKind.ToolTip, EnumProvider.PropertyKind.ToolTipML);
         CompareProperty(ctx, actionOrChange, target, baseAction, aboutOwner, EnumProvider.PropertyKind.AboutTitle, EnumProvider.PropertyKind.AboutTitleML);
         CompareProperty(ctx, actionOrChange, target, baseAction, aboutOwner, EnumProvider.PropertyKind.AboutText, EnumProvider.PropertyKind.AboutTextML);

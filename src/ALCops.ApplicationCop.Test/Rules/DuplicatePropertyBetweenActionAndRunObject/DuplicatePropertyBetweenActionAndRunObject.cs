@@ -37,6 +37,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PageExtensionModifyCaption")]
         [TestCase("PageExtensionModifyToolTipWhenBaseHasCaption")]
         [TestCase("NamespacedObjects")]
+        [TestCase("ObsoleteTarget")]
+        [TestCase("ObsoleteReportTarget")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireMinimumVersion("18.0", RuntimeGateReason);
@@ -55,9 +57,9 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("CodeunitTarget")]
         [TestCase("QueryTarget")]
         [TestCase("ObsoleteAction")]
-        [TestCase("ObsoleteTarget")]
         [TestCase("ObsoletePage")]
         [TestCase("ObsoleteBaseAction")]
+        [TestCase("ObsoleteBasePage")]
         [TestCase("ActionCaptionML")]
         [TestCase("TargetCaptionML")]
         [TestCase("ActionGroup")]
@@ -95,6 +97,39 @@ namespace ALCops.ApplicationCop.Test
 
             fixture.NoException(code.Replace("[|", "").Replace("|]", ""));
             fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject);
+        }
+
+        // The GenerateCaptions feature makes the compiler generate a missing Caption, AllTranslationItems every
+        // missing translatable property. AllTranslationItems only takes effect together with a translation
+        // file feature.
+        [Test]
+        [TestCase("PageTargetCaption", CompilerFeatures.GenerateTranslationCaptionRelated)]
+        [TestCase("PageTargetCaption", CompilerFeatures.GenerateXliffTranslationFile | CompilerFeatures.GenerateTranslationForEverything)]
+        [TestCase("PageTargetAllProperties", CompilerFeatures.GenerateXliffTranslationFile | CompilerFeatures.GenerateTranslationForEverything)]
+        public async Task NoDiagnosticWithGeneratedProperties(string testCase, CompilerFeatures compilerFeatures)
+        {
+            RequireMinimumVersion("18.0", RuntimeGateReason);
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            CreateFixtureWithCompilerFeatures(compilerFeatures)
+                .NoDiagnosticAtAllMarkers(code, DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject);
+        }
+
+        // The compiler does not generate the marked property under these features, so it is still reported.
+        [Test]
+        [TestCase("PageTargetToolTip", CompilerFeatures.GenerateTranslationCaptionRelated)]
+        [TestCase("PageTargetCaption", CompilerFeatures.GenerateTranslationForEverything)]
+        public async Task HasDiagnosticWithoutGeneratedProperty(string testCase, CompilerFeatures compilerFeatures)
+        {
+            RequireMinimumVersion("18.0", RuntimeGateReason);
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            CreateFixtureWithCompilerFeatures(compilerFeatures)
+                .HasDiagnosticAtAllMarkers(code, DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject);
         }
 
         // An explicit runtime below the gate: the SDK's VersionChecker then reads the runtime from the
@@ -228,6 +263,13 @@ namespace ALCops.ApplicationCop.Test
                 new CodeFixTestFixtureConfig
                 {
                     AdditionalAnalyzers = [_analyzer]
+                });
+
+        private static AnalyzerTestFixture CreateFixtureWithCompilerFeatures(CompilerFeatures compilerFeatures) =>
+            RoslynFixtureFactory.Create<Analyzers.DuplicatePropertyBetweenActionAndRunObject>(
+                new AnalyzerTestFixtureConfig
+                {
+                    CompilationOptions = new CompilationOptions().WithCompilerFeatures(compilerFeatures)
                 });
 
         private async Task<AnalyzerTestFixture> CreateFixtureWithDependencyProject(string testCase)
