@@ -24,13 +24,16 @@ Registers `RegisterSymbolAction` on `Action` and `Change` (modify blocks); main 
 | `modify` blocks in page extensions are reported only when the base action sets neither the property nor its ML variant | When the base action sets its own value, the modify replaces that value; removing the modify would bring back the base value, not the target's. |
 | Page customizations are excluded | Customizations are not translated, so a copy there adds no trans-unit; their action `Caption` and `ToolTip` are not even customization-modifiable. |
 | A report's About* values come from its request page, found through the public `GetMembers()` | `IReportTypeSymbol` exposes no public request page; the emitter also reads report About* from the request page. |
+| The target's obsolete state is ignored | The emitter writes the `RunObject*TranslationKey` attributes whatever the target's state, so the action inherits from an obsolete target too and the copy is just as redundant. AC0011 ignores the target's state for the same reason. Only an obsolete action, containing object or base action is a reason to stay silent. |
+| `Caption` is skipped with the `GenerateCaptions` feature, all four properties with `AllTranslationItems` | Once the copy is removed, the compiler generates the missing property next to the `RunObject` key: a `Caption` with the action's name, or an empty `ToolTip`, `AboutTitle` or `AboutText`. The compiler does not tell which of the two the client shows, so the copy is not known to be redundant and removing it may change the visible text. Conservative, and it mirrors AC0011, which requires an own caption there. `AllTranslationItems` only has this effect together with a translation file feature, which `ShouldGenerateAllTranslationItems` includes. |
 | CodeFix removes the reported property | The value the runtime shows stays the same, because the action falls back to its target; see the CodeFix section. |
 
 ## Deliberate non-reports
 
 - Groups, areas, `actionref`s, custom actions, system actions and file-upload actions: only `ActionKind.Action` has a `RunObject` fallback.
 - `RunObject` targets other than pages and reports (codeunits, xmlports, queries): they have no caption fallback.
-- Obsolete actions, obsolete modify blocks, obsolete base actions and obsolete targets.
+- Obsolete actions, obsolete modify blocks and obsolete base actions, including those in an obsolete page.
+- `Caption` in apps with the `GenerateCaptions` feature, and all four properties in apps with `AllTranslationItems` and a translation file feature. A `modify` block follows the features of the app that contains it, although the compiler generates nothing for the block itself; accepted to keep one check.
 - An action property with an empty value, whatever the target declares.
 - A target that does not declare the property, or declares only its ML variant: there is nothing to duplicate.
 - An action that sets only the ML variant: the compiler rejects `Caption` together with `CaptionML` (AL0428), so ML values are never compared.
@@ -45,6 +48,7 @@ Registers `RegisterSymbolAction` on `Action` and `Change` (modify blocks); main 
 ## SDK facts
 
 - The emitter writes `RunObject*TranslationKey` attributes for an `ActionKind.Action` with a page or report `RunObject`, mapping `Caption`, `AboutTitle`, `AboutText` and `ToolTip` to the target; for a report target, About* map to `ReportTypeSymbol.RequestPage` (`Microsoft.Dynamics.Nav.CodeAnalysis.Emit/PageBaseMetadataEmitter.cs` lines 20-26 and 286-327, verified against `../nav-sdk-source` net10.0 at `v30.0.44.47290-prerelease`).
+- `PageBaseMetadataEmitter.WriteAction` calls `ObjectMetadataEmitter.EnsurePresenceOfAllLabelProperties` right after `WriteRunObjectTranslationKey`. It adds only `Caption` under `ShouldGenerateCaption()` and every missing translatable property under `ShouldGenerateAllTranslationItems()`; `LanguageFileUtilities.ConstructSourceStringForSyntheticProperty` gives `Caption` the symbol name and the other three an empty string.
 - `IActionSymbol.Target` is not the `RunObject` target: `SourceActionSymbol` only resolves it for `actionref` syntax.
 - For a source action, `GetProperty(RunObject).Value` is the bound `ApplicationObjectTypeSymbol` (`BoundApplicationObjectReferencePropertyValue`, `Binder.cs` around line 7915); for an action from a referenced app, `ReferencePropertySymbol.Value` is resolved from the stored string and is not guaranteed to be an object symbol, so the cast must stay null-safe.
 - Source label `ValueText` is the label text without quotes; `ReferencePropertySymbol.ValueText` is the string stored in `SymbolReference.json`, which also holds the bare text.
@@ -71,4 +75,4 @@ Registers `RegisterSymbolAction` on `Action` and `Change` (modify blocks); main 
 | Custom `FixAllProvider` (one `RemoveNodes` pass per document) | Each per-diagnostic fix decides on its own whether its `modify` block becomes empty, so the batch fixer would keep a block emptied by two separate fixes and produce AL0403. The single pass sees every property being removed. The batch fixer itself merges adjacent property deletions correctly: `PropertyListSyntax.Properties` is a plain `SyntaxList`, so the deletions are touching, non-overlapping text changes. |
 | One constant equivalence key | Every fix is the same kind of deletion; Fix All covers all four properties. |
 | No analyzer data needed | The reported `PropertySyntax` carries everything the fix needs. |
-| The `Caption` fix raises no AC0011, except in apps with the `GenerateCaptions` or `AllTranslationItems` feature | AC0011 accepts a caption inherited through `RunObject` from runtime 15.0, and this rule only runs from runtime 18.0, so the action stays clean after the removal. With either feature AC0011 keeps reporting an action without its own caption; the fix is still offered there. |
+| The `Caption` fix raises no AC0011 | AC0011 accepts a caption inherited through `RunObject` from runtime 15.0, and this rule only runs from runtime 18.0, so the action stays clean after the removal. In apps with the `GenerateCaptions` or `AllTranslationItems` feature AC0011 does report an action without its own caption, but there this rule does not report `Caption`, so the fix is never offered. |
