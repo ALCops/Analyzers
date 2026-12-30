@@ -153,6 +153,26 @@ namespace ALCops.ApplicationCop.Test
             fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);
         }
 
+        // Neither feature makes the compiler generate a Caption for the action on its own.
+        [Test]
+        [TestCase("RunObjectPageCaption", CompilerFeatures.GenerateXliffTranslationFile)]
+        [TestCase("RunObjectPageCaption", CompilerFeatures.GenerateTranslationForEverything)]
+        public async Task NoDiagnosticWithoutGeneratedCaptions(string testCase, CompilerFeatures compilerFeatures)
+        {
+            RequireMinimumVersion("15.0", RunObjectRuntimeGateReason);
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CaptionRequired>(
+                new AnalyzerTestFixtureConfig
+                {
+                    CompilationOptions = new CompilationOptions().WithCompilerFeatures(compilerFeatures)
+                });
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);
+        }
+
         // An explicit runtime below the gate: the SDK's VersionChecker then reads the runtime from the
         // parse options instead of falling back to its current release.
         [Test]

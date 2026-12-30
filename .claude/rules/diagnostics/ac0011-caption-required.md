@@ -36,9 +36,13 @@ Registers `RegisterSymbolAction` on `Page`, `Query`, `Table`, `Field`, `Action`,
 - Empty enum values conventionally have no caption.
 - Non-assignable permission sets are never shown in the assignment UI.
 
+## Known issues
+
+- The runtime 15.0 gate also accepts the inherited caption in an app compiled with a 15.0.17 to 15.0.19 prerelease SDK, which does not write the caption key yet, so that action is not reported. Accepted: those prereleases are superseded and no GA SDK is affected.
+
 ## SDK facts
 
-- `PageBaseMetadataEmitter.WriteRunObjectTranslationKey` writes `RunObjectCaptionTranslationKey` for an `ActionKind.Action` with a page or report `RunObject`, without looking at the target's obsolete state. The key first appears in SDK 15.0 (present at 15.0.21, absent at 14.3.20).
+- `PageBaseMetadataEmitter.WriteRunObjectTranslationKey` writes `RunObjectCaptionTranslationKey` for an `ActionKind.Action` with a page or report `RunObject`, without looking at the target's obsolete state. The key first appears in SDK 15.0.20 (prerelease); it is absent at 14.3.20 and in the 15.0.17 to 15.0.19 prereleases, and present in every 15.0 GA release.
 - For a source action, `GetProperty(RunObject).Value` is the bound object symbol; for an action from a referenced app it is not guaranteed to be one, so the cast must stay null-safe.
 - A target that declares only `CaptionML` still has a `Caption` translation entry for that key to point to: `ObjectMetadataEmitter.WriteSecondLevelTranslationKey` builds the key from the target symbol and `PropertyKind.Caption`, not from a declared property, and the XLIFF writers (`TextDataVisitor`, `LabelWriterVisitor`) map `CaptionML` to `Caption` through `PropertyKindExtensions.MLToLabelPropertyKind`.
 - A page read from a symbol package (`ReferencePageTypeSymbol`) answers `GetProperty(Caption)` with a `ReferencePropertySymbol` built from the package's symbol reference, so the presence test works on it unchanged.
