@@ -30,7 +30,9 @@ public sealed class ListObjectsAreOneBased : DiagnosticAnalyzer
 
         if (invocation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             invocation.TargetMethod.ContainingType?.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.List)
+        {
             return;
+        }
 
         switch (invocation.TargetMethod.Name)
         {

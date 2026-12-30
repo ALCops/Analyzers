@@ -49,7 +49,9 @@ public sealed class AutoCalcFieldsOnlyOnFlowFields : DiagnosticAnalyzer
             // Allow SetAutoCalcFields on FlowFieds and BLOB fields
             if (fieldAccess.FieldSymbol.FieldClass == EnumProvider.FieldClassKind.FlowField ||
                 fieldAccess.Type.NavTypeKind == EnumProvider.NavTypeKind.Blob)
+            {
                 continue;
+            }
 
             context.ReportDiagnostic(
                 Diagnostic.Create(

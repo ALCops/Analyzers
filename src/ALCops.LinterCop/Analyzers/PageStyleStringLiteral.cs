@@ -108,7 +108,9 @@ public sealed class PageStyleStringLiteral : DiagnosticAnalyzer
                 kind == EnumProvider.SyntaxKind.ArgumentList ||
                 kind == EnumProvider.SyntaxKind.AttributeArgumentList ||
                 kind == EnumProvider.SyntaxKind.CommaSeparatedIdentifierEqualsStringList)
+            {
                 return true;
+            }
         }
 
         // In code the literal is wrapped in a LiteralExpression; parentheses, a range ('A'..'Z') and the branches
@@ -118,7 +120,9 @@ public sealed class PageStyleStringLiteral : DiagnosticAnalyzer
             (wrapper.Kind == EnumProvider.SyntaxKind.ParenthesizedExpression ||
              wrapper.Kind == EnumProvider.SyntaxKind.RangeExpression ||
              (IsConditionalExpression(wrapper) && expression.SpanStart != wrapper.SpanStart)))
+        {
             expression = wrapper;
+        }
 
         if (expression?.Parent is not { } parent)
             return false;

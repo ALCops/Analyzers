@@ -55,7 +55,9 @@ public sealed class PermissionValuesShouldBeLowercase : DiagnosticAnalyzer
             var kind = ancestor.Kind;
             if (kind == EnumProvider.SyntaxKind.PermissionSet ||
                 kind == EnumProvider.SyntaxKind.PermissionSetExtension)
+            {
                 return true;
+            }
         }
 
         return false;

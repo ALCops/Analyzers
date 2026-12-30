@@ -85,7 +85,9 @@ public static class TableHelper
 
             if (method.Parameters.Length == 0
                 && (method.ReturnValueSymbol?.ReturnType.NavTypeKind ?? EnumProvider.NavTypeKind.None) == EnumProvider.NavTypeKind.None)
+            {
                 return true;
+            }
         }
 
         return false;

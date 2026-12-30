@@ -27,7 +27,9 @@ public sealed class LookupPageIdAndDrillDownPageId : DiagnosticAnalyzer
             pageTypeSymbol.RelatedTable is null ||
             pageTypeSymbol.GetBooleanPropertyValue(EnumProvider.PropertyKind.SourceTableTemporary).GetValueOrDefault() ||
             pageTypeSymbol.RelatedTable.ContainingModule != ctx.Symbol.ContainingModule)
+        {
             return;
+        }
 
         AnalyzeRelatedTable(pageTypeSymbol.RelatedTable, ctx);
     }
@@ -37,7 +39,9 @@ public sealed class LookupPageIdAndDrillDownPageId : DiagnosticAnalyzer
         if (table.IsTemporary() ||
             !table.GetLocation().IsInSource ||
             table.IsObsolete())
+        {
             return;
+        }
 
         bool hasRequiredProperties = table.Properties.Count(property =>
             property.PropertyKind == EnumProvider.PropertyKind.DrillDownPageId ||

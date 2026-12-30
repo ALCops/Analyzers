@@ -55,7 +55,10 @@ internal sealed class ALCopsSettingsDocument
         source = string.Empty;
         if (FindProperty(_root, "Extends")?.Value is not JObject extendsObject ||
             FindProperty(extendsObject, "Source")?.Value is not JValue { Type: JTokenType.String } value)
+        {
             return false;
+        }
+
         source = value.Value<string>() ?? string.Empty;
         return !string.IsNullOrWhiteSpace(source);
     }
@@ -119,7 +122,10 @@ internal sealed class ALCopsSettingsDocument
         source = string.Empty;
         if (_root["Extends"] is not JsonObject extendsObject ||
             extendsObject["Source"] is not JsonValue value || !value.TryGetValue(out string? text))
+        {
             return false;
+        }
+
         source = text ?? string.Empty;
         return !string.IsNullOrWhiteSpace(source);
     }

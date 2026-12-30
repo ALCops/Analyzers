@@ -52,12 +52,16 @@ internal static class TransferFieldsRelations
         // compilations, so both comparisons must be case-insensitive.
         if (SemanticFacts.IsSameName(configured.Name, name) &&
             SemanticFacts.IsSameName(configured.Namespace, ns))
+        {
             return true;
+        }
 
         // Keep backwards compatibility for objects without namespace
         if (string.IsNullOrEmpty(ns) &&
             SemanticFacts.IsSameName(configured.Name, name))
+        {
             return true;
+        }
 
         return false;
     }

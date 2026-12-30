@@ -49,6 +49,7 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
                         break;
 
                     if (CaptionIsMissing(context.Symbol, context))
+                    {
                         if (Control.RelatedFieldSymbol is not null)
                         {
                             if (CaptionIsMissing(Control.RelatedFieldSymbol, context))
@@ -58,6 +59,8 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
                         {
                             RaiseDiagnostic(context);
                         }
+                    }
+
                     break;
 
                 case var _ when Control.ControlKind == EnumProvider.ControlKind.Area:
@@ -71,9 +74,14 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
 
                 case var _ when Control.ControlKind == EnumProvider.ControlKind.Part:
                     if (CaptionIsMissing(context.Symbol, context))
+                    {
                         if (Control.RelatedPartSymbol is not null)
+                        {
                             if (CaptionIsMissing(Control.RelatedPartSymbol, context))
                                 RaiseDiagnostic(context);
+                        }
+                    }
+
                     break;
 
                 case var _ when Control.ControlKind == EnumProvider.ControlKind.UserControl:
@@ -117,7 +125,9 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
                         if (!actionSymbol.Actions.Where(a => a.ActionKind == EnumProvider.ActionKind.ActionRef)
                                                  .Where(a => a.Target?.GetEnumPropertyValueOrDefault<PageActionScopeKind>(EnumProvider.PropertyKind.Scope) == EnumProvider.PageActionScopeKind.Repeater)
                                                  .Any())
+                        {
                             break;
+                        }
 
                         if (CaptionIsMissing(context.Symbol, context))
                             RaiseDiagnostic(context);
@@ -146,8 +156,10 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
         {
             IPropertySymbol? assignableProperty = context.Symbol.GetProperty(EnumProvider.PropertyKind.Assignable);
             if (assignableProperty is null || (bool)assignableProperty.Value)
+            {
                 if (CaptionIsMissing(context.Symbol, context))
                     RaiseDiagnostic(context);
+            }
         }
         else if (context.Symbol.Kind == EnumProvider.SymbolKind.AnalysisView)
         {
@@ -176,8 +188,11 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
             return false;
 
         if (Symbol.GetBooleanPropertyValue(EnumProvider.PropertyKind.ShowCaption) != false)
+        {
             if (Symbol.GetProperty(EnumProvider.PropertyKind.Caption) is null && Symbol.GetProperty(EnumProvider.PropertyKind.CaptionClass) is null && Symbol.GetProperty(EnumProvider.PropertyKind.CaptionML) is null)
                 return true;
+        }
+
         return false;
     }
 

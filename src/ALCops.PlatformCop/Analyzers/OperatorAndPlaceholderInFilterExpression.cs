@@ -47,7 +47,9 @@ public sealed class OperatorAndPlaceholderInFilterExpression : DiagnosticAnalyze
         var navTypeKind = value.Type.GetNavTypeKindSafe();
         if (navTypeKind != EnumProvider.NavTypeKind.String &&
             navTypeKind != EnumProvider.NavTypeKind.Joker)
+        {
             return;
+        }
 
         if (value.Syntax is not LiteralExpressionSyntax literal)
             return;

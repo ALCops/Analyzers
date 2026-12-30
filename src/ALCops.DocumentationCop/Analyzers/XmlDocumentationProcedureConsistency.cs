@@ -53,13 +53,18 @@ public sealed class XmlDocumentationProcedureConsistency : DiagnosticAnalyzer
                     var parameterName = nameAttribute.Identifier.GetText().ToString();
 
                     if (!docCommentParameters.TryAdd(parameterName, element))
+                    {
                         // report diagnostic for duplicate parameter documentation
                         ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.XmlDocumentationProcedureConsistency, element.GetLocation()));
+                    }
+
                     break;
                 case "returns":
                     if (docCommentReturns is not null)
+                    {
                         // report diagnostic for duplicate returns documentation
                         ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.XmlDocumentationProcedureConsistency, element.GetLocation()));
+                    }
 
                     docCommentReturns = element;
                     break;

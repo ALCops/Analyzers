@@ -104,7 +104,9 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         if (methodOrTrigger.Body is null ||
             methodOrTrigger.Body.Statements.Count == 0 &&
             methodOrTrigger.Attributes.Any(attr => eventPublisherDecoratorNames.Contains(attr.GetIdentifierOrLiteralValue() ?? string.Empty)))
+        {
             return;
+        }
 
         int complexity = CalculateCognitiveComplexity(context, recursion, methodOrTrigger.Body, isIncrementDiagnosticsEnabled);
         if (complexity >= complexityThreshold)
@@ -215,7 +217,9 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         if (kind == EnumProvider.SyntaxKind.LogicalAndExpression ||
             kind == EnumProvider.SyntaxKind.LogicalOrExpression ||
             kind == EnumProvider.SyntaxKind.LogicalXorExpression)
+        {
             return node.Parent.Kind != node.Kind;
+        }
 
         return false;
     }

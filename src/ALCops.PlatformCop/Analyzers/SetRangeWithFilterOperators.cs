@@ -34,7 +34,9 @@ public sealed class SetRangeWithFilterOperators : DiagnosticAnalyzer
             operation.TargetMethod.Name != SetRangeMethodName ||
             operation.GetReceiverTableType(ctx.ContainingSymbol, out _) is null ||
             operation.Arguments.Length < 2)
+        {
             return;
+        }
 
         CheckParameter(operation.Arguments[1].Value, ref operation, ref ctx);
 

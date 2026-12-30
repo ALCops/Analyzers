@@ -41,7 +41,9 @@ public sealed class UseSequentialGuid : DiagnosticAnalyzer
     {
         if (context.IsObsolete() ||
             context.CodeBlock is not MethodOrTriggerDeclarationSyntax methodOrTrigger)
+        {
             return;
+        }
 
         var body = methodOrTrigger.Body;
         if (body is null)

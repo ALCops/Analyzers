@@ -26,7 +26,9 @@ public sealed class InstallAndUpgradeCodeunitsShouldBeInternal : DiagnosticAnaly
         var subtype = symbol.Subtype;
         if (subtype != EnumProvider.CodeunitSubtypeKind.Install &&
             subtype != EnumProvider.CodeunitSubtypeKind.Upgrade)
+        {
             return;
+        }
 
         if (symbol.DeclaredAccessibility != EnumProvider.Accessibility.Public)
             return;

@@ -43,7 +43,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
             || containingObject.Kind == EnumProvider.SymbolKind.PermissionSetExtension
             || containingObject.IsObsolete()
             || containingObject.IsTestCodeunitWithPermissionsDisabled())
+        {
             return;
+        }
 
         var permissionsProperty = containingObject.GetProperty(EnumProvider.PropertyKind.Permissions);
         if (permissionsProperty is null)
@@ -266,7 +268,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
                             || !RequiredPermissionDetector.TryGetFromDataTransfer(
                                 dataTransferOperation, ctx.SemanticModel, includeSystemTables: true, requiredPermissions,
                                 ctx.CancellationToken, dataTransferResolver))
+                        {
                             return true;
+                        }
 
                         continue;
                     }
@@ -285,7 +289,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
 
                         if (callName is not null
                             && RequiredPermissionDetector.TryGetImpliedRead(permission.Value, callName) is { } impliedRead)
+                        {
                             requiredPermissions.Add(impliedRead);
+                        }
                     }
                 }
                 else if (descendant is IdentifierNameSyntax { Parent: not (InvocationExpressionSyntax or MemberAccessExpressionSyntax) } bareName
@@ -332,7 +338,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
 
         if (!node.TryGetMethodCall(out var methodName, out var receiverExpression, out var hasImplicitSelf)
             || methodName is null)
+        {
             return null;
+        }
 
         var operation = MethodOperationMap.GetOperation(methodName);
         if (operation == DatabaseOperation.None)
@@ -457,7 +465,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
             if ((localRecordVarMap is not null && localRecordVarMap.ContainsKey(receiverName))
                 || (localRecordRefNames is not null && localRecordRefNames.Contains(receiverName))
                 || localShadowNames?.Contains(receiverName) == true)
+            {
                 return false;
+            }
 
             return objectScopeDataTransferNames is not null && objectScopeDataTransferNames.Contains(receiverName);
         }
@@ -623,7 +633,9 @@ public sealed class TableDataAccessUnusedPermissions : DiagnosticAnalyzer
         // Page SourceTable exemption
         if (pageContext?.RelatedTable is not null
             && PermissionMatchesTable(identifier, pageContext.RelatedTable))
+        {
             return;
+        }
 
         // Find all required permissions that match this declared entry
         var matchingOps = new DeclaredPermissionSet();

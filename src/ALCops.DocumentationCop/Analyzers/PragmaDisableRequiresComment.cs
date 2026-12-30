@@ -25,7 +25,9 @@ public sealed class PragmaDisableRequiresComment : DiagnosticAnalyzer
         {
             if (directive is not PragmaWarningDirectiveTriviaSyntax pragma ||
                 !pragma.DisableOrRestoreKeyword.IsKind(EnumProvider.SyntaxKind.DisableKeyword))
+            {
                 continue;
+            }
 
             if (HasTrailingComment(pragma) || HasCommentOnLineAbove(pragma))
                 continue;

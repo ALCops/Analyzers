@@ -34,12 +34,16 @@ public sealed class TemporaryRecordTriggerInvocation : DiagnosticAnalyzer
 
         if (recordType.BaseTable is not null &&
             recordType.BaseTable.IsTemporary())
+        {
             return;
+        }
 
         var method = invocation.TargetMethod;
         if (method.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             !MethodsThatMayRunTriggers.Contains(method.Name))
+        {
             return;
+        }
 
         bool isExecutingTriggersOrValidation = invocation.TargetMethod.Name switch
         {
@@ -49,9 +53,11 @@ public sealed class TemporaryRecordTriggerInvocation : DiagnosticAnalyzer
         };
 
         if (isExecutingTriggersOrValidation)
+        {
             ctx.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.TemporaryRecordTriggerInvocation,
                 ctx.Operation.Syntax.GetLocation()));
+        }
     }
 
     private static bool IsRunTriggerEnabled(IArgument argument) =>

@@ -35,6 +35,7 @@ public sealed class AppManifestRuntimeBehind : DiagnosticAnalyzer
             return;
 
         if (manifest.Runtime < supportedRuntime)
+        {
             ctx.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.AppManifestRuntimeBehind,
                 manifest.GetDiagnosticLocation("runtime"),
@@ -42,6 +43,7 @@ public sealed class AppManifestRuntimeBehind : DiagnosticAnalyzer
                 propertyVersion,
                 manifest.Runtime,
                 supportedRuntime));
+        }
     }
 
     private static void GetTargetProperty(NavAppManifest manifest, out string propertyName, out Version propertyVersion)

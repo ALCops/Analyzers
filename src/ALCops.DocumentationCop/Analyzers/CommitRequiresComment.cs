@@ -25,7 +25,9 @@ public sealed class CommitRequiresComment : DiagnosticAnalyzer
 
         if (operation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             operation.TargetMethod.Name != "Commit")
+        {
             return;
+        }
 
         var parentSyntax = operation.Syntax.Parent;
         if (HasLineComment(parentSyntax.GetLeadingTrivia()) || HasLineComment(parentSyntax.GetTrailingTrivia()))

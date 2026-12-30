@@ -46,7 +46,9 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
     {
         if (context.IsObsolete() ||
             context.CodeBlock is not MethodOrTriggerDeclarationSyntax methodOrTrigger)
+        {
             return;
+        }
 
         if (context.OwningSymbol is not IMethodSymbol methodSymbol)
             return;
@@ -107,7 +109,9 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
 
             if (recordType.OriginalDefinition is ITableTypeSymbol tableType
                 && tableType.TableType != EnumProvider.TableTypeKind.Normal)
+            {
                 return false;
+            }
 
             return true;
         }
@@ -345,9 +349,13 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 kvp.Value.LoadFieldsLocations.Clear();
                 var seenLF = new HashSet<int>();
                 foreach (var bs in branchStates)
+                {
                     foreach (var info in bs[kvp.Key].LoadFieldsLocations)
+                    {
                         if (seenLF.Add(info.Location.SourceSpan.Start))
                             kvp.Value.LoadFieldsLocations.Add(info);
+                    }
+                }
             }
         }
 

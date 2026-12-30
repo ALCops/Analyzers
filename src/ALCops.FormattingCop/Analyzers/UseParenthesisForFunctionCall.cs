@@ -24,7 +24,9 @@ public sealed class UseParenthesisForFunctionCall : DiagnosticAnalyzer
     {
         if (ctx.Operation is not IInvocationExpression { Arguments.Length: 0 } invocation ||
             invocation.TargetMethod is not IMethodSymbol method)
+        {
             return;
+        }
 
         if (method.MethodKind != EnumProvider.MethodKind.BuiltInMethod)
             return;

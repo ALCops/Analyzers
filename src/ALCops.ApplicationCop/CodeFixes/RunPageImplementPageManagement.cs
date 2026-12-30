@@ -129,8 +129,10 @@ public sealed class RunPageImplementPageManagementCodeFixProvider : CodeFixProvi
         {
             var updatedMethodOrTrigger = newRoot.GetCurrentNode(containingMethodOrTrigger);
             if (updatedMethodOrTrigger is not null)
+            {
                 newRoot = newRoot.ReplaceNode(updatedMethodOrTrigger, updatedMethodOrTrigger.AddLocalVariable(
                     CodeunitVariableFactory.CreateDeclaration(variableName, PageManagementCodeunitName)));
+            }
         }
 
         // Only a newly declared variable in a namespaced file needs a using: a reused variable already resolves,

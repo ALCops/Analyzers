@@ -57,7 +57,9 @@ public sealed class RestClientInitializeWithHttpClientHandler : DiagnosticAnalyz
         if (ctx.Symbol is ICodeunitTypeSymbol codeunit &&
             (codeunit.Subtype == EnumProvider.CodeunitSubtypeKind.Test ||
              codeunit.Subtype == EnumProvider.CodeunitSubtypeKind.TestRunner))
+        {
             return;
+        }
 
         CancellationToken ct = ctx.CancellationToken;
 
@@ -295,7 +297,9 @@ public sealed class RestClientInitializeWithHttpClientHandler : DiagnosticAnalyz
                 target.DeclaringSyntaxReference?.GetSyntax(ct) is not MethodOrTriggerDeclarationSyntax { Body: { } body } callee ||
                 callee.SyntaxTree != objectSyntax.SyntaxTree ||
                 !objectSyntax.Span.Contains(callee.Span))
+            {
                 return false;
+            }
 
             // Each callee parameter is walked once per root: the state only ever grows, so a second walk
             // along another call path adds nothing, and the entry also stops recursion through a cycle.

@@ -459,7 +459,9 @@ public sealed class TransferFieldsSchemaCompatibility : DiagnosticAnalyzer
         // Integer → BigInteger or Decimal is allowed
         if (source == EnumProvider.NavTypeKind.Integer &&
             (target == EnumProvider.NavTypeKind.BigInteger || target == EnumProvider.NavTypeKind.Decimal))
+        {
             return true;
+        }
 
         return false;
     }

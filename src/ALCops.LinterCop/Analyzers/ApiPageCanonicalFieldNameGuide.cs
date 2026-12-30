@@ -64,7 +64,9 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
         if (field.RelatedFieldSymbol.Name.Contains("No.")
                 && field.Name.Contains("no", SemanticFacts.NameEqualityComparison)
                 && !field.Name.Contains("number", SemanticFacts.NameEqualityComparison))
+        {
             return ReplaceNoWithNumber(field.Name);
+        }
 
         return null;
     }

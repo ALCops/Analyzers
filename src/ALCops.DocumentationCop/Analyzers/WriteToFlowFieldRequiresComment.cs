@@ -97,7 +97,9 @@ public sealed class WriteToFlowFieldRequiresComment : DiagnosticAnalyzer
         // Check for comment before the statement (leading trivia)
         if (operation.Syntax.GetLeadingTrivia()
             .Any(t => t.IsKind(EnumProvider.SyntaxKind.LineCommentTrivia)))
+        {
             return true;
+        }
 
         // Check for comment at end of statement (trailing trivia)
         var statement = operation.Syntax

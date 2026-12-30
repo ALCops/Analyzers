@@ -30,7 +30,9 @@ public sealed class BuiltInDateTimeMethod : DiagnosticAnalyzer
 
         if (operation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             operation.Arguments.Length < 1)
+        {
             return;
+        }
 
         if (operation.Syntax is not InvocationExpressionSyntax invocationExpression)
             return;
