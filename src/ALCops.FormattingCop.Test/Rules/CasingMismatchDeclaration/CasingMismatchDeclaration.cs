@@ -143,7 +143,7 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("AccessByPermission")]
-        [TestCase("CodeunitNamedAfterEnum")]
+        [TestCase("CodeunitNamedAfterTableNo")]
         [TestCase("ControlAddIn")]
         [TestCase("ControlAddInEventNamedAfterEnum")]
         [TestCase("ControlAddInNamedAfterEnum")]
