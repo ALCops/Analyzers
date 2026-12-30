@@ -36,12 +36,16 @@ public sealed class ExtensiblePropertyExplicitlySet : DiagnosticAnalyzer
 
         if (typeSymbol.Kind == EnumProvider.SymbolKind.Table &&
             ctx.Symbol.DeclaredAccessibility != EnumProvider.Accessibility.Public)
+        {
             return;
+        }
 
         if (typeSymbol.Kind == EnumProvider.SymbolKind.Page &&
             typeSymbol is IPageTypeSymbol page &&
             page.PageType == EnumProvider.PageTypeKind.API)
+        {
             return;
+        }
 
         if (ctx.Symbol.GetProperty(EnumProvider.PropertyKind.Extensible) is not null)
             return;

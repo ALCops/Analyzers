@@ -52,7 +52,9 @@ public sealed class PlaceholderArgumentCountMismatch : DiagnosticAnalyzer
         if (targetMethod is null ||
             targetMethod.ContainingSymbol?.Kind != EnumProvider.SymbolKind.Class ||
             invocation.Arguments.IsEmpty)
+        {
             return;
+        }
 
         if (!AllTargetMethods.Contains(targetMethod.Name))
             return;

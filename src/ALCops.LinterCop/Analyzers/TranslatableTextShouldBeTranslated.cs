@@ -331,9 +331,11 @@ public sealed class TranslatableTextShouldBeTranslated : DiagnosticAnalyzer
         catch (DirectoryNotFoundException)
         {
             if (languageFilter is { Count: > 0 })
+            {
                 return new TranslationIndex(
                     new HashSet<string>(languageFilter, StringComparer.OrdinalIgnoreCase),
                     new Dictionary<string, HashSet<string>>(StringComparer.Ordinal));
+            }
 
             return null;
         }

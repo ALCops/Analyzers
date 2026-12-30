@@ -37,9 +37,11 @@ public sealed class NotBlankOnPrimaryKeyField : DiagnosticAnalyzer
         if (TableContainsNoSeries(table))
         {
             if (field.GetBooleanPropertyValue(EnumProvider.PropertyKind.NotBlank).GetValueOrDefault() && !SemanticFacts.IsSameName(field.Name, "Name"))
+            {
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.NotBlankNotAllowedOnPrimaryKeyField,
                     field.GetLocation()));
+            }
         }
         else
         {

@@ -42,7 +42,9 @@ public sealed class InterfaceObjectNameGuide : DiagnosticAnalyzer
         // The interface object should start with a capital 'I' and should not have a space after it
         if (interfaceTypeSymbol.Name.StartsWith(CharOfCapitalI) &&
             (interfaceTypeSymbol.Name.Length == 1 || !char.IsWhiteSpace(interfaceTypeSymbol.Name[1])))
+        {
             return;
+        }
 
         int? indexAfterAffix = MandatoryAffixes.GetIndexAfterLeadingAffix(interfaceTypeSymbol.Name, affixes.Value);
         if (indexAfterAffix is null)

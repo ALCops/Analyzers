@@ -40,7 +40,9 @@ public sealed class TableDataAccessRequiresPermissions : DiagnosticAnalyzer
         if (containingObject?.Kind == EnumProvider.SymbolKind.PermissionSet
             || containingObject?.Kind == EnumProvider.SymbolKind.PermissionSetExtension
             || containingObject.IsTestCodeunitWithPermissionsDisabled())
+        {
             return;
+        }
 
         if (ctx.IsObsolete() || ctx.Operation is not IInvocationExpression invocation)
             return;
@@ -72,14 +74,18 @@ public sealed class TableDataAccessRequiresPermissions : DiagnosticAnalyzer
         if (invocation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod
             || invocation.Instance?.Type?.NavTypeKind != EnumProvider.NavTypeKind.DataTransfer
             || !DataTransferOperations.IsExecutor(invocation.TargetMethod.Name))
+        {
             return;
+        }
 
         var semanticModel = ctx.Compilation.GetSemanticModel(invocation.Syntax.SyntaxTree);
         var required = new List<RequiredPermission>();
 
         if (!RequiredPermissionDetector.TryGetFromDataTransfer(
                 invocation, semanticModel, includeSystemTables: false, required, ctx.CancellationToken))
+        {
             return;
+        }
 
         foreach (var permission in required)
             ReportIfNotCovered(ctx, containingObject, permission);

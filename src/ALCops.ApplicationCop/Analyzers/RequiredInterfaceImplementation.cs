@@ -78,7 +78,9 @@ public sealed class RequiredInterfaceImplementation : DiagnosticAnalyzer
         if (ctx.Symbol is ICodeunitTypeSymbol codeunit &&
             (codeunit.Subtype == EnumProvider.CodeunitSubtypeKind.Test ||
              codeunit.Subtype == EnumProvider.CodeunitSubtypeKind.TestRunner))
+        {
             return;
+        }
 
         var used = new bool[Pairs.Length];
         CollectUsedPairs(container, used, ctx.CancellationToken);

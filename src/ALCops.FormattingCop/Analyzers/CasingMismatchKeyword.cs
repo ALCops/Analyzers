@@ -59,7 +59,9 @@ public sealed class CasingMismatchKeyword : DiagnosticAnalyzer
             if (token.Parent is null || !token.Kind.IsKeyword()
                 || DataTypeSyntaxKinds.Contains(token.Parent.Kind)
                 || token.Parent.Kind == EnumProvider.SyntaxKind.IdentifierName)
+            {
                 continue;
+            }
 
             var canonicalToken = SyntaxFactory.Token(token.Kind);
             if (canonicalToken.Kind == EnumProvider.SyntaxKind.None)

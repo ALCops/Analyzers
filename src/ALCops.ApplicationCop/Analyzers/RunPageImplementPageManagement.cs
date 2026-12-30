@@ -72,23 +72,31 @@ public sealed class RunPageImplementPageManagement : DiagnosticAnalyzer
         var returnType = targetMethod.ReturnValueSymbol.ReturnType;
         if (returnType.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.Action &&
             IsReturnValueUsedSyntax(invocation))
+        {
             return;
+        }
 
         var syntaxKind = invocation.Arguments[0].Syntax.Kind;
         switch (syntaxKind)
         {
             case var _ when syntaxKind == EnumProvider.SyntaxKind.LiteralExpression:
                 if (invocation.Arguments[0].Syntax.GetIdentifierOrLiteralValue() == "0")
+                {
                     ctx.ReportDiagnostic(Diagnostic.Create(
                         DiagnosticDescriptors.RunPageImplementPageManagement,
                         ctx.Operation.Syntax.GetLocation()));
+                }
+
                 break;
 
             case var _ when syntaxKind == EnumProvider.SyntaxKind.OptionAccessExpression:
                 if (IsSupportedRecord(((IConversionExpression)invocation.Arguments[1].Value).Operand))
+                {
                     ctx.ReportDiagnostic(Diagnostic.Create(
                         DiagnosticDescriptors.RunPageImplementPageManagement,
                         ctx.Operation.Syntax.GetLocation()));
+                }
+
                 break;
         }
     }
@@ -99,7 +107,9 @@ public sealed class RunPageImplementPageManagement : DiagnosticAnalyzer
 
         if (syntax.Parent is ExpressionStatementSyntax exprStmt &&
             ReferenceEquals(exprStmt.Expression, syntax))
+        {
             return false;
+        }
 
         return true;
     }

@@ -93,7 +93,9 @@ public sealed class CyclomaticComplexityAndMaintainabilityIndex : DiagnosticAnal
 
         if (!compilation.IsDiagnosticEnabled(DiagnosticDescriptors.MaintainabilityIndexMetric) ||
             !compilation.IsDiagnosticEnabled(DiagnosticDescriptors.MaintainabilityIndexThresholdExceeded))
+        {
             return;
+        }
 
         var maintainabilityIndexMetric = Math.Round(CalculateMaintainabilityIndexMetric(context, body, descendantNodesAndTokens, cyclomaticComplexity));
         if (maintainabilityIndexMetric <= settings.MaintainabilityIndexThreshold)

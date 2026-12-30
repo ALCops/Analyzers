@@ -28,7 +28,9 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
     {
         if (context.IsObsolete() ||
             context.CodeBlock is not MethodOrTriggerDeclarationSyntax methodOrTrigger)
+        {
             return;
+        }
 
         if (context.OwningSymbol is not IMethodSymbol methodSymbol)
             return;

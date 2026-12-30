@@ -356,7 +356,9 @@ public sealed class DataTransferTableResolver
             if (thisReferenceKind != default
                 && receiver is MemberAccessExpressionSyntax qualified
                 && _semanticModel.GetOperation(qualified.Expression, _cancellationToken)?.Kind == thisReferenceKind)
+            {
                 return qualified.Name.Identifier.ValueText?.UnquoteIdentifier();
+            }
 
             return null;
         }

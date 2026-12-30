@@ -67,11 +67,13 @@ public sealed class PermissionSetCoverage : DiagnosticAnalyzer
                 permObjectKind = kind;
 
             if (!(permissionSymbols.Contains((permObjectKind, permObjectId)) || permissionSymbols.Contains((permObjectKind, 0)) || XmlPermissionExistsForObject(permissionSetDocuments, permObjectKind, permObjectId)))
+            {
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.PermissionSetCoverage,
                     enumerator.Current.GetLocation(),
                     permObjectKind.ToString(),
                     appObjTypeSymbol.Name));
+            }
 
             if (appObjTypeSymbol.NavTypeKind == EnumProvider.NavTypeKind.Record)
             {
@@ -80,11 +82,13 @@ public sealed class PermissionSetCoverage : DiagnosticAnalyzer
                     permObjectKind = EnumProvider.PermissionObjectKind.TableData;
 
                     if (!(permissionSymbols.Contains((permObjectKind, permObjectId)) || permissionSymbols.Contains((permObjectKind, 0)) || XmlPermissionExistsForObject(permissionSetDocuments, permObjectKind, permObjectId)))
+                    {
                         ctx.ReportDiagnostic(Diagnostic.Create(
                             DiagnosticDescriptors.PermissionSetCoverage,
                             enumerator.Current.GetLocation(),
                             permObjectKind.ToString(),
                             appObjTypeSymbol.Name));
+                    }
                 }
             }
         }

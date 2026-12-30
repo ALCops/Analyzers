@@ -54,7 +54,9 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
         if (invocation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             !string.Equals(invocation.TargetMethod.Name, GetMethodName, StringComparison.Ordinal))
+        {
             return;
+        }
 
         // Skip unsupported single argument scenarios, like Record.Get(RecordId)
         if (invocation.Arguments.Length == 1 &&
@@ -147,14 +149,18 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
         if ((argumentNavType == fieldNavType && argumentType.Length <= fieldType.Length) ||
            argumentNavType == EnumProvider.NavTypeKind.None ||
            argumentNavType == EnumProvider.NavTypeKind.Joker)
+        {
             return true;
+        }
 
         if (ImplicitConversions.TryGetValue(argumentNavType, out var compatibleTypes) && !compatibleTypes.Contains(fieldNavType))
             return false;
 
         if (argumentType.HasLength && fieldType.HasLength &&
             argumentType.Length > fieldType.Length)
+        {
             return false;
+        }
 
         return true;
     }
@@ -195,7 +201,9 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
         // Verify the field access is on the same table as the .Get() invocation
         if (fieldAccess.FieldSymbol.GetContainingObjectTypeSymbol() is not ITableTypeSymbol fieldTable ||
             !fieldTable.Equals(table))
+        {
             return false;
+        }
 
         return SemanticFacts.IsSameName(fieldAccess.FieldSymbol.Name, primaryKeyField.Name);
     }

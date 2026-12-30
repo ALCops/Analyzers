@@ -48,7 +48,9 @@ public static class PermissionResolver
         if (containingObject is not null
             && (ObjectPermissionCovers(containingObject.GetProperty(EnumProvider.PropertyKind.Permissions), required.VariableType, required.Table, required.Operation)
                 || ObjectPermissionCovers(containingObject.GetProperty(EnumProvider.PropertyKind.AccessByPermission), required.VariableType, required.Table, required.Operation)))
+        {
             return true;
+        }
 
         return false;
     }

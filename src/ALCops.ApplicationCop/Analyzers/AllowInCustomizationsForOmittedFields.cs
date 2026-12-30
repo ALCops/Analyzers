@@ -257,7 +257,9 @@ public sealed class AllowInCustomizationsForOmittedFields : DiagnosticAnalyzer
 
             if (field.DeclaredAccessibility == EnumProvider.Accessibility.Local ||
              field.DeclaredAccessibility == EnumProvider.Accessibility.Protected)
+            {
                 continue;
+            }
 
             if (field.FieldClass == EnumProvider.FieldClassKind.FlowFilter)
                 continue;

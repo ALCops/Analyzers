@@ -98,7 +98,9 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
                 if (kind == EnumProvider.SyntaxKind.ObjectId ||
                     kind == EnumProvider.SyntaxKind.LiteralAttributeArgument ||
                     kind == EnumProvider.SyntaxKind.LiteralExpression)
+                {
                     continue;
+                }
 
                 // --- Data types: NavTypeKind dictionary ---
 
@@ -121,7 +123,10 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
                     if (kind == EnumProvider.SyntaxKind.EnumDataType ||
                         kind == EnumProvider.SyntaxKind.LabelDataType ||
                         kind == EnumProvider.SyntaxKind.GenericDataType)
+                    {
                         stack.Push((child, false, currentScope));
+                    }
+
                     continue;
                 }
 
@@ -282,11 +287,15 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
         if (parentKind == EnumProvider.SyntaxKind.PragmaWarningDirectiveTrivia ||
             parentKind == EnumProvider.SyntaxKind.UnaryNotExpression)
+        {
             return false;
+        }
 
         if (idName.Parent?.Parent is PermissionSyntax permissionSyntax &&
             permissionSyntax.ObjectType.Kind == EnumProvider.SyntaxKind.SystemKeyword)
+        {
             return false;
+        }
 
         return true;
     }
@@ -490,7 +499,9 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var continueKeyword = EnumProvider.SyntaxKind.ContinueKeyword;
         if (continueKeyword == default
             || identifier.Parent?.Kind != EnumProvider.SyntaxKind.ExpressionStatement)
+        {
             return null;
+        }
 
         var text = SyntaxFacts.GetText(continueKeyword);
         return !string.IsNullOrEmpty(text) && identifier.Identifier.ValueText.IsSameName(text) ? text : null;

@@ -152,8 +152,10 @@ public sealed class GlobalLanguageImplementTranslationHelperCodeFixProvider : Co
         {
             var updatedMethodOrTrigger = newRoot.GetCurrentNode(containingMethodOrTrigger);
             if (updatedMethodOrTrigger is not null)
+            {
                 newRoot = newRoot.ReplaceNode(updatedMethodOrTrigger, updatedMethodOrTrigger.AddLocalVariable(
                     CodeunitVariableFactory.CreateDeclaration(variableName, TranslationHelperCodeunitName)));
+            }
         }
 
         // Only a newly declared variable in a namespaced file needs a using: a reused variable already resolves,

@@ -45,7 +45,9 @@ public sealed class ClearCodeunitSingleInstance : DiagnosticAnalyzer
         if (operation.Arguments[0].Value is not IConversionExpression boundConversion ||
             boundConversion.Operand is not IOperation operand ||
             operand.GetSymbol()?.GetTypeSymbol() is not ICodeunitTypeSymbol codeunit)
+        {
             return;
+        }
 
         if (IsSingleInstanceCodeunitWithGlobalVars(codeunit))
         {
@@ -101,11 +103,13 @@ public sealed class ClearCodeunitSingleInstance : DiagnosticAnalyzer
     private static bool HasSingleInstanceCodeunitWithGlobalVars(IEnumerable<ISymbol> variables, out ISymbol? codeunit)
     {
         foreach (ISymbol variable in variables.Where(var => var.OriginalDefinition?.ContainingType?.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.Codeunit))
+        {
             if (IsSingleInstanceCodeunitWithGlobalVars((ICodeunitTypeSymbol)variable.OriginalDefinition.GetTypeSymbol()))
             {
                 codeunit = variable;
                 return true;
             }
+        }
 
         codeunit = null;
         return false;

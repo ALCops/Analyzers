@@ -50,7 +50,9 @@ public sealed class UsePartialRecordsForLoops : DiagnosticAnalyzer
     {
         if (context.IsObsolete() ||
             context.CodeBlock is not MethodOrTriggerDeclarationSyntax methodOrTrigger)
+        {
             return;
+        }
 
         if (context.OwningSymbol is not IMethodSymbol methodSymbol)
             return;
@@ -96,7 +98,9 @@ public sealed class UsePartialRecordsForLoops : DiagnosticAnalyzer
         {
             if (token.Kind == EnumProvider.SyntaxKind.IdentifierToken &&
                 token.ValueText?.UnquoteIdentifier().IsSameName(NextMethodName) == true)
+            {
                 return true;
+            }
         }
 
         return false;
@@ -456,7 +460,9 @@ public sealed class UsePartialRecordsForLoops : DiagnosticAnalyzer
 
                     if (preFork is not null && preFork.Contains(start) &&
                         !branchReads.All(other => other.Any(r => r.Location.SourceSpan.Start == start)))
+                    {
                         continue;
+                    }
 
                     merged.Add(read);
                 }

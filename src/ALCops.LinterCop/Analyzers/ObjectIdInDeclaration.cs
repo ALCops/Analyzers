@@ -97,7 +97,9 @@ public sealed class ObjectIdInDeclaration : DiagnosticAnalyzer
         // Special treatment for RecordRef where we only allow variables of that type
         if (invocation.Instance is IOperation instance &&
             instance.Type.NavTypeKind != EnumProvider.NavTypeKind.RecordRef)
+        {
             return;
+        }
 
         if (invocation.Syntax is not InvocationExpressionSyntax invocationSyntax)
             return;
@@ -122,7 +124,9 @@ public sealed class ObjectIdInDeclaration : DiagnosticAnalyzer
         // Special treatment for RecordRef where we only want to analyze Open method calls
         if (SemanticFacts.IsSameName(symbolKindText, "RecordRef") &&
             !SemanticFacts.IsSameName(targetMethod.Name, "Open"))
+        {
             return;
+        }
 
         // Map RecordRef to Table Data Type
         if (SemanticFacts.IsSameName(symbolKindText, "RecordRef"))

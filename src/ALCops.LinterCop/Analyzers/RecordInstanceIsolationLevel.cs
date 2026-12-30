@@ -27,7 +27,9 @@ public sealed class RecordInstanceIsolationLevel : DiagnosticAnalyzer
 
         if (operation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             !SemanticFacts.IsSameName(operation.TargetMethod.Name, "LockTable"))
+        {
             return;
+        }
 
         ctx.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.RecordInstanceIsolationLevel,

@@ -50,7 +50,9 @@ public sealed class RemoveDeclarationSemicolonCodeFix : CodeFixProvider
             if (token.Kind != EnumProvider.SyntaxKind.SemicolonToken ||
                 token.Parent is not MethodOrTriggerDeclarationSyntax { Body: not null } declaration ||
                 declaration.SemicolonToken.Span != span)
+            {
                 continue;
+            }
 
             context.RegisterCodeFix(
                 new RemoveDeclarationSemicolonCodeAction(ct => RemoveSemicolonAsync(document, span, ct)), diagnostic);

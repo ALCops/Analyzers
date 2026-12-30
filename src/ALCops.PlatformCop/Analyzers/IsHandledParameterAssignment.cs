@@ -150,7 +150,9 @@ public sealed class IsHandledParameterAssignment : DiagnosticAnalyzer
         var kind = operatorExpression.BinaryOperationKind;
         if (kind != EnumProvider.BinaryOperationKind.BooleanOr &&
             kind != EnumProvider.BinaryOperationKind.BooleanConditionalOr)
+        {
             return false;
+        }
 
         // check left side of or statement
         if (operatorExpression.LeftOperand.Kind == EnumProvider.OperationKind.ParameterReferenceExpression)

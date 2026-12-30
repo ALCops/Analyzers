@@ -225,7 +225,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
 
         if (invocation.Arguments.Length < 2 ||
             invocation.Arguments[0].Value.Kind != EnumProvider.OperationKind.ConversionExpression)
+        {
             return;
+        }
 
         if (!TryUnwrapConversion(invocation.Arguments[0].Value, out var fieldOp))
             return;
@@ -543,8 +545,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         foreach (Match match in this.StrSubstNoPattern.Matches(operand.Syntax.ToFullString()))
         {
             if (int.TryParse(match.Groups[1].Value, out int number))
+            {
                 if (!results.Contains(number))
                     results.Add(number);
+            }
         }
 
         return results;

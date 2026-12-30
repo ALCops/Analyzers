@@ -45,7 +45,9 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
         if (invocation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod ||
             !string.Equals(invocation.TargetMethod.Name, CountMethodName, StringComparison.Ordinal) ||
             invocation.TargetMethod.ContainingSymbol?.Name != "Table")
+        {
             return;
+        }
 
         var tableType = invocation.GetReceiverTableType(ctx.ContainingSymbol, out var recordType);
         if (tableType is null)

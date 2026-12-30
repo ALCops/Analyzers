@@ -38,7 +38,9 @@ public sealed class ZeroEnumValueReservedForEmpty : DiagnosticAnalyzer
 
         if (ctx.ContainingSymbol.GetContainingApplicationObjectTypeSymbol() is not IEnumTypeSymbol enumTypeSymbol ||
             enumTypeSymbol.ImplementedInterfaces.Any())
+        {
             return;
+        }
 
         if (!string.IsNullOrWhiteSpace(enumValue.GetNameStringValue()))
         {

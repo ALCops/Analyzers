@@ -33,7 +33,9 @@ public sealed class UseParenthesisForMethodAssignment : DiagnosticAnalyzer
         // ever expose a settable property, which must be invoked using assignment syntax.
         if (invocation.TargetMethod is not IMethodSymbol method ||
             method.MethodKind == EnumProvider.MethodKind.Property)
+        {
             return;
+        }
 
         ctx.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.UseParenthesisForMethodAssignment,

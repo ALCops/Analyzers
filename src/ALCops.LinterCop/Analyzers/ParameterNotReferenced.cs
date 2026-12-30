@@ -88,7 +88,9 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
 
             if (node is IdentifierNameSyntax identifier
                 && unusedParameters.Remove(identifier.Unquoted(), out IParameterSymbol? parameter))
+            {
                 candidates.Add(parameter);
+            }
         }
         return candidates;
     }

@@ -80,7 +80,9 @@ public static class RequiredPermissionDetector
         if (executor.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod
             || executor.Instance?.Type?.NavTypeKind != EnumProvider.NavTypeKind.DataTransfer
             || !DataTransferOperations.TryGetOperations(executor.TargetMethod.Name, out var sourceOperation, out var destinationOperation))
+        {
             return true;
+        }
 
         resolver ??= DataTransferTableResolver.CreateForEnclosingBody(executor, semanticModel, cancellationToken);
         if (resolver is null || !resolver.TryGetTables(executor, out var pairs))
@@ -106,7 +108,9 @@ public static class RequiredPermissionDetector
     {
         if (!IsPermissionRelevant(table, includeSystemTables)
             || Contains(results, table, operation))
+        {
             return;
+        }
 
         results.Add(new RequiredPermission(table, table, operation, location));
     }

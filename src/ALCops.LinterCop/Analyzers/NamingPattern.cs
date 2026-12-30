@@ -92,7 +92,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
         if (method.MethodKind != EnumProvider.MethodKind.Method &&
             !(method.MethodKind == EnumProvider.MethodKind.DeclareMethod &&
               method.ContainingSymbol?.Kind == EnumProvider.SymbolKind.Interface))
+        {
             return;
+        }
 
         // Classify the method to determine which naming target applies
         var target = ClassifyMethod(method);
@@ -176,7 +178,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
         if (action.ActionKind == EnumProvider.ActionKind.Area ||
             action.ActionKind == EnumProvider.ActionKind.SystemAction ||
             action.IsPredefinedPromotedCategoryGroup())
+        {
             return;
+        }
 
         CheckName(ctx, action.Name, NamingTarget.Action, config, "Action");
     }
@@ -335,7 +339,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
                 || patternString == @"^(?:[A-Za-z]$|[A-Z]|x[A-Z])"
                 || patternString == @"^(?:[A-Za-z]$|[A-Z]|_[A-Z]|x[A-Z])")
                 && name.Length > 1 && char.IsLower(name[0]))
+            {
                 return char.ToUpperInvariant(name[0]) + name.Substring(1);
+            }
 
             // ^[a-z] - lowercase first character
             if (patternString == @"^[a-z]" && name.Length > 0 && char.IsUpper(name[0]))
@@ -375,7 +381,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
 
             if (attribute.AttributeKind == EnumProvider.AttributeKind.IntegrationEvent ||
                 attribute.AttributeKind == EnumProvider.AttributeKind.BusinessEvent)
+            {
                 return NamingTarget.EventDeclaration;
+            }
         }
 
         if (method.IsLocal)
@@ -428,7 +436,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
         var affixes = new List<string>();
         if (!string.IsNullOrEmpty(copConfiguration.MandatoryPrefix) &&
             !affixes.Contains(copConfiguration.MandatoryPrefix, StringComparer.OrdinalIgnoreCase))
+        {
             affixes.Add(copConfiguration.MandatoryPrefix);
+        }
 
         if (copConfiguration.MandatoryAffixes is not null)
         {
@@ -436,7 +446,9 @@ public sealed class NamingPattern : DiagnosticAnalyzer
             {
                 if (!string.IsNullOrEmpty(mandatoryAffix) &&
                     !affixes.Contains(mandatoryAffix, StringComparer.OrdinalIgnoreCase))
+                {
                     affixes.Add(mandatoryAffix);
+                }
             }
         }
 
@@ -545,11 +557,13 @@ public sealed class NamingPattern : DiagnosticAnalyzer
                 foreach (var t in chain)
                 {
                     if (TryGetUserOverride(userOverrides, t, out var s))
+                    {
                         return (
                             !string.IsNullOrEmpty(s.AllowPattern) ? s.AllowPattern : null,
                             !string.IsNullOrEmpty(s.DisallowPattern) ? s.DisallowPattern : null,
                             !string.IsNullOrEmpty(s.AllowDescription) ? s.AllowDescription : null,
                             !string.IsNullOrEmpty(s.DisallowDescription) ? s.DisallowDescription : null);
+                    }
                 }
             }
 

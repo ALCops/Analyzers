@@ -19,7 +19,9 @@ public sealed class AppManifestVersionMajorMatchesApplication : DiagnosticAnalyz
         if (manifest?.AppVersion is not { } appVersion ||
             manifest.Application is not { } applicationVersion ||
             appVersion.Major == applicationVersion.Major)
+        {
             return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.AppManifestVersionMajorMatchesApplication,
