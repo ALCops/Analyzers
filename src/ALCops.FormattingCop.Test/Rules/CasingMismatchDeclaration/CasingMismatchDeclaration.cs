@@ -97,8 +97,46 @@ namespace ALCops.FormattingCop.Test
         [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
         [TestCase("SubPageLinkFieldsOfDifferentTables")]
         [TestCase("QueryLinkFieldsOfDifferentTables")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessFilterObjectNamedAfterTable")]
+        [TestCase("OptionAccessKeywordNamedAfterTable")]
+        [TestCase("OptionAccessLeftSideOfDifferentTables")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
+        [TestCase("OptionAccessFieldValue")]
+        [TestCase("OptionAccessAttributeArgument")]
+        [TestCase("OptionAccessProperty")]
+        [TestCase("OptionAccessSystemOption")]
+        [TestCase("OptionAccessSameTextDifferentMeaning")]
+        [TestCase("OptionAccessVariableAttribute")]
+        [TestCase("OptionAccessVariableNamedAfterKeyword")]
+        [TestCase("OptionAccessEnumMethodWithoutParentheses")]
+        [TestCase("OptionAccessEnumExtensionValue")]
+        [TestCase("OptionAccessValueMethodWithoutParentheses")]
+        [TestCase("OptionAccessValueMethodName")]
+        [TestCase("OptionAccessFieldValueOnRunRec")]
+        [TestCase("OptionAccessFieldValueThisSelf")]
+        [TestCase("OptionAccessFieldValueInTableExtension")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["OptionAccessFieldValueThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                ["OptionAccessFilterObjectNamedAfterTable"],
+                testCase,
+                "15.0",
+                "On versions 13.0 to 14.x, GetSymbolInfo resolves a qualified name in a CalcFormula to a table of that name");
+
+            SkipTestIfVersionIsTooLow(
+                ["OptionAccessValueMethodName"],
+                testCase,
+                "16.0",
+                "The binder ignores a method without parentheses after an enum value before version 16.0");
+
             SkipTestIfVersionIsTooLow(
                 ["TableRelationFilterFieldNamedAfterTable"],
                 testCase,
@@ -142,7 +180,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -237,8 +275,36 @@ namespace ALCops.FormattingCop.Test
         [TestCase("TableRelationFilterFieldNamedAfterLinkedField")]
         [TestCase("SubPageLinkFieldsOfDifferentTables")]
         [TestCase("QueryLinkFieldsOfDifferentTables")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessLeftSideNamedAfterField")]
+        [TestCase("OptionAccessFilterObjectNamedAfterTable")]
+        [TestCase("OptionAccessKeywordNamedAfterTable")]
+        [TestCase("OptionAccessLeftSideOfDifferentTables")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
+        [TestCase("OptionAccessFieldValue")]
+        [TestCase("OptionAccessAttributeArgument")]
+        [TestCase("OptionAccessProperty")]
+        [TestCase("OptionAccessSystemOption")]
+        [TestCase("OptionAccessSameTextDifferentMeaning")]
+        [TestCase("OptionAccessVariableAttribute")]
+        [TestCase("OptionAccessVariableNamedAfterKeyword")]
+        [TestCase("OptionAccessEnumMethodWithoutParentheses")]
+        [TestCase("OptionAccessEnumExtensionValue")]
+        [TestCase("OptionAccessValueMethodWithoutParentheses")]
+        [TestCase("OptionAccessValueMethodName")]
+        [TestCase("OptionAccessFieldValueOnRunRec")]
+        [TestCase("OptionAccessFieldValueThisSelf")]
+        [TestCase("OptionAccessFieldValueInTableExtension")]
+        [TestCase("OptionAccessAttributeNamedAfterParameter")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["OptionAccessFieldValueThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["Property", "DataType", "TriggerDeclaration", "TestType"],
                 testCase,
@@ -270,7 +336,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["ExtendsNamedAfterTable", "QualifiedNameToTableExtensionField"],
+                ["ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -305,6 +371,9 @@ namespace ALCops.FormattingCop.Test
         [TestCase("BuiltInClassReceiver")]
         [TestCase("UsedLocalVariableNamedAfterEnum")]
         [TestCase("PagePartNamedAfterTarget")]
+        [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessNamespacedObjectName")]
+        [TestCase("OptionAccessEnumValue")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
