@@ -375,6 +375,16 @@ public static class DiagnosticDescriptors
         description: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlDescription,
         helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestContextSensitiveHelpUrl));
 
+    public static readonly DiagnosticDescriptor AppManifestResourceExposurePolicy = new(
+        id: DiagnosticIds.AppManifestResourceExposurePolicy,
+        title: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestResourceExposurePolicyDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestResourceExposurePolicy));
+
     public static readonly DiagnosticDescriptor TelemetryRequiresTelemetryLogger = new(
         id: DiagnosticIds.TelemetryRequiresTelemetryLogger,
         title: ApplicationCopAnalyzers.TelemetryRequiresTelemetryLoggerTitle,

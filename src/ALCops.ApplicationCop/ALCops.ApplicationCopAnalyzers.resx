@@ -504,6 +504,15 @@
   <data name="AppManifestContextSensitiveHelpUrlDescription" xml:space="preserve">
     <value>Enable this rule to require a contextSensitiveHelpUrl or configure Manifest.ContextSensitiveHelpUrl with an AllowPattern and/or DisallowPattern. Regex patterns support shared URL conventions while allowing app-specific paths.</value>
   </data>
+  <data name="AppManifestResourceExposurePolicyTitle" xml:space="preserve">
+    <value>Make the app.json resource exposure policy explicit and consistent</value>
+  </data>
+  <data name="AppManifestResourceExposurePolicyMessageFormat" xml:space="preserve">
+    <value>app.json resourceExposurePolicy {0}.</value>
+  </data>
+  <data name="AppManifestResourceExposurePolicyDescription" xml:space="preserve">
+    <value>Enable this rule to require an explicit resourceExposurePolicy or configure expected flag values. When the property is absent all four flags default to false, the most restrictive state; this rule checks stated team intent rather than reporting an exposure.</value>
+  </data>
   <data name="ZeroEnumValueReservedForEmptyTitle" xml:space="preserve">
     <value>Reserve Enum value zero (0) for empty value</value>
   </data>
