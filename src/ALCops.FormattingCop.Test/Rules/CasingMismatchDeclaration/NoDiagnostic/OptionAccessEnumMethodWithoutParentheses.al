@@ -14,6 +14,6 @@ codeunit 50100 MyCodeunit
     begin
         MyList := Enum::[|MyEnum|].[|Names|];
         MyList := Enum::[|MyNs|].[|MyEnum|].Names;
-        i := Enum::MyEnum.[|Names|].[|Count|];
+        i := Enum::[|MyEnum|].[|Names|].[|Count|];
     end;
 }

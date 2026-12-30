@@ -442,6 +442,10 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             var symbol = semanticModel.GetSymbolInfo(representative, ctx.CancellationToken).Symbol
                 ?? semanticModel.GetMethodInvokedByAssignmentSyntax(representative, ctx.CancellationToken);
 
+            // A name in a filter is alone in its group. The keyword of `Database::` can still be known by its text.
+            if (IsMisresolvedFilter(symbol, representative))
+                symbol = null;
+
             // `continue` is lexed as an identifier, never as a keyword. A bare `continue;` that binds to no
             // symbol is the loop statement (Binder.MatchesAmbiguousKeyword); its canonical text is the keyword's.
             // A variable named Continue in scope wins, as in the compiler.
@@ -455,7 +459,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (!IsMisresolvedToInterface(symbol, item.Node) && !IsMisresolvedFilter(symbol, item.Node))
+                if (!IsMisresolvedToInterface(symbol, item.Node))
                     CompareIdentifier(ctx, item.Node.Identifier, canonical);
             }
         }
@@ -641,6 +645,16 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         // The whole name has no symbol for most object kinds, the last part does.
         if (semanticModel.GetSymbolInfo(name.Right, cancellationToken).Symbol is not ISymbol symbol)
             return null;
+
+        // On older SDKs the lookup of a namespace or table (see IsMisresolvedFilter) also comes before the bound
+        // object. Only `Database::` refers to a table.
+        if (symbol is INamespaceSymbol
+            || (symbol.Kind == EnumProvider.SymbolKind.Table
+                && name.Parent is OptionAccessExpressionSyntax { Expression: IdentifierNameSyntax keyword }
+                && !keyword.Identifier.ValueText.IsSameName("Database")))
+        {
+            return null;
+        }
 
         return GetQualifiedNameParts(symbol)
             ?? (semanticModel.GetSymbolInfo(name.Left, cancellationToken).Symbol is ISymbol receiver

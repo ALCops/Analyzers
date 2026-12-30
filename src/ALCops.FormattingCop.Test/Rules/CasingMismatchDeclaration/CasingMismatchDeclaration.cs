@@ -98,6 +98,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("SubPageLinkFieldsOfDifferentTables")]
         [TestCase("QueryLinkFieldsOfDifferentTables")]
         [TestCase("OptionAccessObjectName")]
+        [TestCase("OptionAccessFilterObjectNamedAfterTable")]
+        [TestCase("OptionAccessKeywordNamedAfterTable")]
         [TestCase("OptionAccessLeftSideOfDifferentTables")]
         [TestCase("OptionAccessNamespacedObjectName")]
         [TestCase("OptionAccessEnumValue")]
@@ -122,6 +124,12 @@ namespace ALCops.FormattingCop.Test
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                ["OptionAccessFilterObjectNamedAfterTable"],
+                testCase,
+                "15.0",
+                "On versions 13.0 to 14.x, GetSymbolInfo resolves a qualified name in a CalcFormula to a table of that name");
 
             SkipTestIfVersionIsTooLow(
                 ["OptionAccessValueMethodName"],
@@ -269,6 +277,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("QueryLinkFieldsOfDifferentTables")]
         [TestCase("OptionAccessObjectName")]
         [TestCase("OptionAccessLeftSideNamedAfterField")]
+        [TestCase("OptionAccessFilterObjectNamedAfterTable")]
+        [TestCase("OptionAccessKeywordNamedAfterTable")]
         [TestCase("OptionAccessLeftSideOfDifferentTables")]
         [TestCase("OptionAccessNamespacedObjectName")]
         [TestCase("OptionAccessEnumValue")]
