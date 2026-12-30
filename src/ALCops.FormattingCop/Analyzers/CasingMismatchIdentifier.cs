@@ -57,7 +57,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var objectReferences = new List<(string? TypeName, IdentifierNameSyntax Node)>();
         var qualifiedObjectReferences = new List<(string? TypeName, QualifiedNameSyntax Node)>();
 
-        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences);
+        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences,
+            skipChildIdentifiers: _skipIdentifierParentKinds.Contains(root.Kind));
 
         ResolveIdentifiers(ctx, semanticModel, identifiers);
         ResolveQualifiedNames(ctx, semanticModel, qualifiedNames);
@@ -81,7 +82,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<TriggerDeclarationSyntax> triggers,
         List<(string? TypeName, IdentifierNameSyntax Node)> objectReferences,
         List<(string? TypeName, QualifiedNameSyntax Node)> qualifiedObjectReferences,
-        bool skipChildIdentifiers = false)
+        bool skipChildIdentifiers)
     {
         var stack = new Stack<(SyntaxNode node, bool skipIds, SyntaxNode? scope)>();
         stack.Push((root, skipChildIdentifiers, null));

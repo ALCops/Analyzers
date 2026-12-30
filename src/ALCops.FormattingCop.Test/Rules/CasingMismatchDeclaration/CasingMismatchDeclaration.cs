@@ -22,6 +22,7 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("ControlAddIn")]
+        [TestCase("ControlAddInEventNamedAfterEnum")]
         [TestCase("DataType")]
         [TestCase("EnumDataType")]
         [TestCase("FieldGroup")]
@@ -111,8 +112,10 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("AccessByPermission")]
+        [TestCase("CodeunitNamedAfterEnum")]
         [TestCase("ControlAddIn")]
         [TestCase("ControlAddInEventNamedAfterEnum")]
+        [TestCase("ControlAddInNamedAfterEnum")]
         [TestCase("DataType")]
         [TestCase("EnumDataType")]
         [TestCase("FieldGroup")]
