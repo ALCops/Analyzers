@@ -93,8 +93,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("XmlPortTableElementNamedAfterTable")]
         [TestCase("EventSubscriberElementNamedAfterVariable")]
         [TestCase("PermissionNamedAfterOtherObjectKind")]
+        [TestCase("TableRelationFilterFieldNamedAfterTable")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["TableRelationFilterFieldNamedAfterTable"],
+                testCase,
+                "14.0",
+                "On version 13.x, GetSymbolInfo resolves a TableRelation filter field to a table of the same name");
+
             SkipTestIfVersionIsTooLow(
                 ["Property", "DataType", "TriggerDeclaration"],
                 testCase,
@@ -221,6 +228,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("EventSubscriberElementNamedAfterVariable")]
         [TestCase("PermissionNamedAfterOtherObjectKind")]
         [TestCase("PageNamedAfterFieldExpression")]
+        [TestCase("TableRelationFilterFieldNamedAfterTable")]
+        [TestCase("CalcFormulaFilterNamedAfterTable")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

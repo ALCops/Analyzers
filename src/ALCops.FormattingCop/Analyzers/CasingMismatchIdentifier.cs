@@ -501,7 +501,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (!IsMisresolvedToInterface(symbol, item.Node))
+                if (!IsMisresolvedToInterface(symbol, item.Node) && !IsMisresolvedFilter(symbol, item.Node))
                     CompareIdentifier(ctx, item.Node.Identifier, canonical);
             }
         }
@@ -519,6 +519,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         symbol?.Kind == EnumProvider.SymbolKind.Interface
         && reference.Parent is IdentifierEqualsIdentifierSyntax implementation
         && implementation.RightIdentifier == reference;
+
+    // On older SDKs GetSymbolInfo looks up every name in a TableRelation or CalcFormula as a namespace or table
+    // before it consults the bound filter. The names in a filter are fields and values, never objects.
+    private static bool IsMisresolvedFilter(ISymbol? symbol, IdentifierNameSyntax reference) =>
+        symbol is IObjectTypeSymbol or INamespaceSymbol
+        && reference.FirstAncestorOrSelf<TableFilterExpressionSyntax>() is not null;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
     // text is the ContinueKeyword text. EnumProvider resolves the kind to None on SDKs without it and
