@@ -157,11 +157,6 @@
           },
           "uniqueItems": true,
           "description": "Compiler feature names that must be enabled in app.json. Names unknown to the compiler version being used are ignored. Used by AC0040."
-        },
-        "VersionMajorMatchesApplication": {
-          "type": "boolean",
-          "default": false,
-          "description": "Whether app.json version major must match application major. Used by AC0042. Default: false"
         }
       }
     },

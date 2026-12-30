@@ -405,6 +405,16 @@ public static class DiagnosticDescriptors
         description: ApplicationCopAnalyzers.AppManifestSuppressWarningsDescription,
         helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestSuppressWarnings));
 
+    public static readonly DiagnosticDescriptor AppManifestVersionMajorMatchesApplication = new(
+        id: DiagnosticIds.AppManifestVersionMajorMatchesApplication,
+        title: ApplicationCopAnalyzers.AppManifestVersionMajorMatchesApplicationTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestVersionMajorMatchesApplicationMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestVersionMajorMatchesApplicationDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestVersionMajorMatchesApplication));
+
     public static readonly DiagnosticDescriptor TelemetryRequiresTelemetryLogger = new(
         id: DiagnosticIds.TelemetryRequiresTelemetryLogger,
         title: ApplicationCopAnalyzers.TelemetryRequiresTelemetryLoggerTitle,

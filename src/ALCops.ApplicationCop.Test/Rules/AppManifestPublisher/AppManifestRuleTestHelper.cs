@@ -36,17 +36,18 @@ internal static class AppManifestRuleTestHelper
         string[]? features = null,
         string[]? suppressWarnings = null,
         string version = "27.0.0.0",
-        string application = "27.0.0.0")
+        string? application = "27.0.0.0")
     {
         var properties = new Dictionary<string, object?>
         {
             ["id"] = "00000000-0000-0000-0000-000000000001",
             ["name"] = "Manifest Rule Test",
             ["publisher"] = publisher,
-            ["version"] = version,
-            ["application"] = application
+            ["version"] = version
         };
 
+        if (application is not null)
+            properties["application"] = application;
         if (contextSensitiveHelpUrl is not null)
             properties["contextSensitiveHelpUrl"] = contextSensitiveHelpUrl;
         if (resourceExposurePolicy is not null)
