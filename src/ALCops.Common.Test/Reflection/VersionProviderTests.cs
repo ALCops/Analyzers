@@ -16,6 +16,7 @@ public class VersionProviderTests
         yield return Case(nameof(VersionProvider.VersionCompatibility.Fall2023OrGreater), () => VersionProvider.VersionCompatibility.Fall2023OrGreater, "12.0", "11.9");
         yield return Case(nameof(VersionProvider.VersionCompatibility.Spring2024OrGreater), () => VersionProvider.VersionCompatibility.Spring2024OrGreater, "13.0", "12.9");
         yield return Case(nameof(VersionProvider.VersionCompatibility.Fall2024OrGreater), () => VersionProvider.VersionCompatibility.Fall2024OrGreater, "14.0", "13.9");
+        yield return Case(nameof(VersionProvider.VersionCompatibility.Spring2025OrGreater), () => VersionProvider.VersionCompatibility.Spring2025OrGreater, "15.0", "14.9");
         yield return Case(nameof(VersionProvider.VersionCompatibility.Fall2025OrGreater), () => VersionProvider.VersionCompatibility.Fall2025OrGreater, "16.0", "15.9");
         yield return Case(nameof(VersionProvider.VersionCompatibility.Fall2026OrGreater), () => VersionProvider.VersionCompatibility.Fall2026OrGreater, "18.0", "17.9");
     }
