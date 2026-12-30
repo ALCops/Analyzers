@@ -23,6 +23,7 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("AssignLabel")]
         [TestCase("ExitStatementLabel")]
+        [TestCase("GetMethodBigIntegerToInteger")]
         [TestCase("GetMethodStringLiteral")]
         [TestCase("GetMethodStrSubstNo")]
         [TestCase("GetMethodXmlPortTextElement")]
@@ -52,7 +53,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ExitStatementLabel")]
         [TestCase("ExitStatementLabelWithLocked")]
         [TestCase("ExitStatementLabelWithMaxLength")]
+        [TestCase("GetMethodBigIntegerConstant")]
         [TestCase("GetMethodCompanyName")]
+        [TestCase("GetMethodIntegerToBigInteger")]
         [TestCase("GetMethodStringLiteral")]
         [TestCase("GetMethodStrSubstNo")]
         [TestCase("GetMethodUserId")]
@@ -107,6 +110,24 @@ namespace ALCops.PlatformCop.Test
                 });
 
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.PossibleOverflowAssigning);
+        }
+
+        [Test]
+        [TestCase("GetMethodBigIntegerToInteger")]
+        public async Task NoFix(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var config = new CodeFixTestFixtureConfig
+            {
+                AdditionalAnalyzers = [_analyzer]
+            };
+
+            RoslynFixtureFactory.Create<PossibleOverflowAssigningApplyCopyStrCodeFixProvider>(config)
+                .NoCodeFix(code, DiagnosticIds.PossibleOverflowAssigning);
+            RoslynFixtureFactory.Create<PossibleOverflowAssigningAppendMaxLengthToLabelCodeFix>(config)
+                .NoCodeFix(code, DiagnosticIds.PossibleOverflowAssigning);
         }
     }
 }
