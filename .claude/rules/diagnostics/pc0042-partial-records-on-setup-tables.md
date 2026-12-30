@@ -25,7 +25,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Two table groups in Common: `TableHelper.IsSingletonSetupTable` (single Code key named `Primary Key`/`PrimaryKey`, or a parameterless `GetRecordOnce`) and `IsReferenceTable` (single Code key named `Code`/`Name`, or a namespace ending in `.Setup`). `IsSetupOrReferenceTable` stays their union, and an `AutoIncrement` key field vetoes all three | The two groups need different guards: one row can never repay a partial read, several rows can when they are looped over. The union keeps the PC0030 exemption unchanged |
 | Singleton: no bail-outs. A `Next` loop or an argument pass does not suppress, and local and global variables are both reported | With one row there is nothing to gain from fewer columns whatever happens next. The Base App keeps the setup record in a global (`GLSetup.SetLoadFields(...); GLSetup.GetRecordOnce();`), so a locals-only rule would miss a common shape |
 | `Get`, `GetBySystemId` and `GetRecordOnce` are reported too, not only the reads that bypass the cache | A partial `Get` stays cached but gains nothing on one row (about 6 µs against 3 µs for a full read). N distinct field lists cost N+1 statements per eviction instead of 1 |
-| Reference table: local variables only, and quiet when the variable has a built-in `Next` or is passed as an argument | The table has many rows, so a loop may repay the partial read: that is PC0030 territory (posting setups looped over in the Base App). The callee or another method may hold the loop, and a global can be iterated anywhere |
+| Reference tables: locals only; parameters, globals, `Rec`/`this`/bare self and the synthesized `OnRun` `Rec` are not reported. Also quiet when the variable has a built-in `Next` or is passed as an argument | The table has many rows, so a loop may repay the partial read: that is PC0030 territory (posting setups looped over in the Base App). The callee or another method may hold the loop, and a global can be iterated anywhere. `Codeunit.Run(Codeunit::X, V)` makes the `OnRun` `Rec` the caller's own record, so a partial read there can drive a loop in the caller, as with a parameter. A singleton `OnRun` `Rec` stays reported |
 | The `Next` and argument guards look at the whole body, not only at what follows the read | Simpler than ordering them on the path and strictly quieter. An argument to any call counts, built-ins included (`Other.Copy(V)`, `Page.Run(0, V)`), except `Clear` |
 | Report on the load-fields call, once per call however many reads follow; two calls before one read give two diagnostics | The call is what the developer removes |
 | One ID with two reasons in placeholder `{2}` | Same advice and same fix; only the reason differs per group |
@@ -35,6 +35,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Receivers are matched by symbol. Inside a table or tableextension the bare form, `Rec` and `this` are normalized to the table symbol | The three forms bind to different symbols for one instance, so symbol equality alone would not pair `Rec.SetLoadFields(...)` with `Get()`. They are object-scope, so they count as globals: singleton only |
 | Names inside expressions the SDK walker skips (`is`, `as`, conditional) count as a hand-off | The walker never sees a `Next` or an argument in there; on a reference table that would be a false positive |
 | PC0031 may report the same call; neither suppresses the other | The findings are independent (a full-field write after the read, and the table being cached), and both fixes remove the same statement |
+| Locked reads (`LockTable()`, `ReadIsolation`) are reported like any other read | The private cache does not change that the table has one or a few rows, and the saving of a narrower column list on a single locked row is below measurement |
 | Severity Info, category Performance, enabled by default, not configurable | Each site costs little and Microsoft's own Base App uses the pattern, so it is advice rather than an error |
 | Version gate `Spring2021OrGreater`; full netstandard2.1 support | Same as PC0030 and PC0031: `SetLoadFields` arrived with runtime 6.0 |
 | Table extensions covered through the receiver type; page and pageextension `Rec` counts as a global | `GetReceiverTableType` resolves a tableextension to its target table |
@@ -44,7 +45,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 - `RecordRef`: the table is not known statically.
 - Cross-method flows: the call in one procedure and the read in another.
 - Parameters and named return values: the caller may own the loop or the field selection.
-- Reference tables on global variables, `Rec`, `this` and bare self, and in loops.
+- Reference tables on global variables, `Rec`, `this`, bare self and the synthesized `Rec` of a `TableNo` codeunit `OnRun`, and in loops.
 - Temporary records and tables whose `TableType` is not `Normal`: no SQL and no data cache.
 - Master data (key named `No.`) and every other table outside the two groups.
 - A load-fields call without a following read, or followed only by `Count`/`IsEmpty`.
@@ -56,6 +57,8 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 - "The setup table has large fields" is not a false positive: Blob and Media content is never loaded with the record, with or without `SetLoadFields`.
 - `exit(V)` and `Other := V` are not hand-offs on a reference table, unlike in PC0030: only a `Next` or an argument silences the rule, so a record returned to a caller that iterates it is still reported.
 - A reference record that loops over itself inside one of its own table procedures (`V.FindSet(); V.ProcessAll();`) is not recognized as iterated.
+- An `exit` inside a `while`/`for`/`foreach` body that may run zero times drops the load-fields calls made before the loop (`V.SetLoadFields(x); while Cond do begin DoWork(); exit; end; V.Get();` is not reported). Accepted false negative on an exotic shape.
+- A read inside a conditional, `is` or `as` expression never confirms a pending call (`Found := UseIt ? V.Get() : false;`): the SDK `OperationWalker` does not descend into them, tracked by the walker audit ([#642](https://github.com/ALCops/Analyzers/issues/642)). Accepted false negative.
 - A page extension on a page with `SourceTableTemporary` sees `Rec` as a regular record, because the SDK drops the temporary flag there (`PageExtensionBaseObjectMembers`).
 
 ## Test notes
@@ -70,5 +73,6 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Remove the whole load-fields statement | Without it the read loads the full record, which is the advice |
 | No fix when the statement is not in a statement list (single statement of an `if`/`else`/`case`/loop) or when the call is part of a larger expression | Removing it would need a rewrite of the parent, or change a value the code uses |
 | No fix when the statement `ContainsDirectives`; directives on the next statement are untouched | A directive before the statement is its leading trivia and would be deleted with it. One after it belongs to the next token, so it survives |
-| `KeepNoTrivia`: a comment or blank line directly before the statement goes with it | Same as the PC0031 fix; keeping the leading trivia would leave stray indentation before the next statement |
+| The title names the removed method (`ALCops: Remove AddLoadFields`); the equivalence key does not | The diagnostic covers three methods. With the name in the key, Fix All would fix only the calls of one method |
+| `KeepNoTrivia`: the whole statement goes, including a trailing same-line comment and a comment or blank line directly before it | Same as the PC0031 fix; keeping the leading trivia would leave stray indentation before the next statement |
 | `WellKnownFixAllProviders.BatchFixer` | Statements sit in a plain `SyntaxList`, where the merger keeps adjacent deletions, so all calls go in one pass (`HasFixAll/ThreeCallsInOneDocument` removes two adjacent ones) |
