@@ -16,13 +16,14 @@ codeunit 50101 SecondPublisher
 
 codeunit 50102 MySubscriber
 {
-    // Equal text would refer to a different event per subscriber: each one keeps the casing of its publisher.
+    // Both arguments have the same text but name different events. Only the method scope keeps them apart, so
+    // the subscribers are separate methods: in one group, both would get the casing of the last publisher.
     [EventSubscriber(ObjectType::Codeunit, Codeunit::FirstPublisher, [|OnScanned|], '', false, false)]
     local procedure HandleFirst()
     begin
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::SecondPublisher, [|Onscanned|], '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::SecondPublisher, OnScanned, '', false, false)]
     local procedure HandleSecond()
     begin
     end;

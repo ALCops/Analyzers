@@ -81,6 +81,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("UsedParameterNamedAfterEnum")]
         [TestCase("PageFieldNamedAfterEnum")]
         [TestCase("ImplementsNamedAfterInterface")]
+        [TestCase("EventSubscriberSameEventNameDifferentCasing")]
         [TestCase("ExtendsNamedAfterTable")]
         [TestCase("IncludedPermissionSets")]
         [TestCase("EnumExtensionTarget")]

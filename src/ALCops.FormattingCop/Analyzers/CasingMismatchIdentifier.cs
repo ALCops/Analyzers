@@ -229,7 +229,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
                 if (GetReferencedObjectName(child) is IdentifierNameSyntax objectName)
                 {
-                    objectReferences.Add((child.Parent.Kind.ToString(), objectName));
+                    // The prefix keeps the parent kind `Interface` (an extends list) apart from the data type `Interface`.
+                    objectReferences.Add(($"parent {child.Parent.Kind}", objectName));
                     continue;
                 }
 
