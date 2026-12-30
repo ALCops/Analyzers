@@ -5,7 +5,52 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     groups:
       github-official:
         patterns:
           - "actions/*"
+
+  # Central Package Management: versions live in Directory.Packages.props.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      # Build-time only (PrivateAssets="all"): never shipped, never loaded by the AL compiler.
+      build-analyzers:
+        patterns:
+          - "Roslynator.Analyzers"
+          - "Microsoft.CodeAnalysis.Analyzers"
+      test-infrastructure:
+        patterns:
+          - "NUnit*"
+          - "Microsoft.NET.Test.Sdk"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Must match the Roslyn assemblies shipped in the BC DevTools net10.0 folder; bumped manually with the SDK floor.
+      # Listed by exact name: a Microsoft.CodeAnalysis.* wildcard would also block Microsoft.CodeAnalysis.Analyzers.
+      - dependency-name: "Microsoft.CodeAnalysis.Common"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      # Deliberately pinned low for the oldest supported AL compiler (see Directory.Packages.props).
+      - dependency-name: "System.Collections.Immutable"
+      # Test-framework majors need a manual compatibility check against ALCops.RoslynTestKit.
+      - dependency-name: "NUnit*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Microsoft.NET.Test.Sdk"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "ALCops.RoslynTestKit"
+        update-types:
+          - "version-update:semver-major"
