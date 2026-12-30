@@ -13,10 +13,11 @@ namespace ALCops.ApplicationCop.Test
         private string _testCasePath;
 
         private static readonly string[] AnalysisViewTestCases = ["PageAnalysisView"];
-        private static readonly string[] SameModuleExtensionTestCases = ["HeadlinePartPageExtension"];
+        private static readonly string[] SameModuleExtensionTestCases = ["HeadlinePartPageExtension", "RunObjectPageCaptionInPageExtension"];
         private static readonly string[] RunObjectCaptionTestCases =
         [
             "RunObjectPageCaption",
+            "RunObjectPageCaptionInPageExtension",
             "RunObjectPageCaptionML",
             "RunObjectReportCaption",
             "RunObjectNamespacedPageCaption",
@@ -44,6 +45,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PageAnalysisView")]
         [TestCase("RunObjectCodeunit")]
         [TestCase("RunObjectPageWithoutCaption")]
+        [TestCase("RunObjectQuery")]
+        [TestCase("RunObjectXmlPort")]
         [TestCase("TableObject")]
         public async Task HasDiagnostic(string testCase)
         {
@@ -69,6 +72,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PageObject")]
         [TestCase("PageAnalysisView")]
         [TestCase("RunObjectPageCaption")]
+        [TestCase("RunObjectPageCaptionInPageExtension")]
         [TestCase("RunObjectPageCaptionML")]
         [TestCase("RunObjectReportCaption")]
         [TestCase("RunObjectNamespacedPageCaption")]
