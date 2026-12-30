@@ -365,6 +365,16 @@ public static class DiagnosticDescriptors
         description: ApplicationCopAnalyzers.AppManifestPublisherDescription,
         helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestPublisher));
 
+    public static readonly DiagnosticDescriptor AppManifestContextSensitiveHelpUrl = new(
+        id: DiagnosticIds.AppManifestContextSensitiveHelpUrl,
+        title: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlTitle,
+        messageFormat: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlMessageFormat,
+        category: Category.Design,
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: false,
+        description: ApplicationCopAnalyzers.AppManifestContextSensitiveHelpUrlDescription,
+        helpLinkUri: GetHelpUri(DiagnosticIds.AppManifestContextSensitiveHelpUrl));
+
     public static readonly DiagnosticDescriptor TelemetryRequiresTelemetryLogger = new(
         id: DiagnosticIds.TelemetryRequiresTelemetryLogger,
         title: ApplicationCopAnalyzers.TelemetryRequiresTelemetryLoggerTitle,
