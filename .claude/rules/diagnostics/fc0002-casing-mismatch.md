@@ -12,14 +12,16 @@ paths:
 
 Reports when the casing of a keyword or identifier reference differs from its canonical form: the declaration for user symbols, the SDK's canonical name for built-in keywords, types, and members. AL is case-insensitive; FC0002 enforces the compiler's own spelling.
 
-Registers `RegisterSymbolAction` on the application object symbol kinds, including every extension kind and page customizations (control add-ins are not registered); main types `CasingMismatchKeyword` (keyword tokens) and `CasingMismatchIdentifier` (identifiers, data types, properties, option/object access), sharing one descriptor.
+Registers `RegisterSymbolAction` on the application object symbol kinds, including every extension kind, page customizations and control add-ins; main types `CasingMismatchKeyword` (keyword tokens) and `CasingMismatchIdentifier` (identifiers, data types, properties, option/object access), sharing one descriptor.
 
 ## Design decisions
 
 | Decision | Rationale |
 |---|---|
 | XmlPort casing is context-dependent, mirroring the SDK exactly (see SDK facts) | The AL compiler itself is inconsistent; FC0002 follows the compiler/IntelliSense rather than one invented spelling. Confirmed by-design in [#432](https://github.com/ALCops/Analyzers/issues/432) and upstream [LinterCop #729](https://github.com/StefanMaron/BusinessCentral.LinterCop/issues/729). |
-| Registered on every extension kind including page customizations; control add-ins stay out until their own issue is decided | A customization body is walked exactly like a page extension body: `IPageCustomizationTypeSymbol` is an `IPageExtensionBaseTypeSymbol`, so its `modify`/`move*` targets and properties resolve through the same paths, and `PageCustomizationObject` is already in the identifier skip list for the object name. A control add-in declares events and procedures without bodies, a different member shape that needs its own fixtures and decision ([#623](https://github.com/ALCops/Analyzers/issues/623)). |
+| Registered on every extension kind including page customizations | A customization body is walked exactly like a page extension body: `IPageCustomizationTypeSymbol` is an `IPageExtensionBaseTypeSymbol`, so its `modify`/`move*` targets and properties resolve through the same paths, and `PageCustomizationObject` is already in the identifier skip list for the object name. |
+| Control add-ins are registered, limited to their AL declarations | The object is a property list plus body-less `event`/`procedure` declarations, which walk through the existing keyword, property-name, data-type and object-reference paths ([#623](https://github.com/ALCops/Analyzers/issues/623)). Object, event, procedure and parameter names are declarations, skipped like interface members. |
+| `EventDeclaration` is in the identifier skip list | `GetSymbolInfo` returns nothing for an event name on its own, but identifiers are grouped by (text, scope) and event declarations open no scope. An event spelled like an enum reference in the same add-in (`event scanfailure(Reason: Enum scanfailure)`) shared its group and was reported against the enum's casing. |
 | Identifiers grouped by (text, method scope) before `GetSymbolInfo` | One semantic call per distinct spelling per scope instead of one per occurrence. |
 | A group whose representative has no symbol falls back to `GetMethodInvokedByAssignmentSyntax`, so property-style setter calls (`Proc := Value`, `Obj.Proc := Value`, `this.Proc := Value`) are checked like parenthesised calls | The binder gives the setter's target name no symbol; mechanism and cost in `symbol-resolution.md` (Property-style setter calls). The walker already collects the name in all three forms, so no collection change is needed. |
 | Generic type arguments (`List of [...]`, `Dictionary of [...]`) walked by pushing the `GenericNamedDataTypeSyntax` node onto the existing node stack rather than a dedicated pass | `ChildNodes()` yields only the type-argument nodes, so the outer type name is not double-reported and nested generics recurse for free ([#255](https://github.com/ALCops/Analyzers/issues/255)). |
@@ -34,6 +36,7 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 
 - `ObjectIdSyntax` subtypes (`Record 18`): IDs have no casing.
 - Namespace parts when `GetContainingNamespaceQualifiedNameWithReflection()` returns null; the object name itself is still checked.
+- Script, stylesheet and image files referenced by a control add-in: they are never opened, and their path literals are not compared. String property values are skipped, and comma-separated string values hold only string literal tokens, which are neither identifiers nor keywords.
 
 ## Known issues
 
@@ -48,10 +51,13 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 - The receiver in `Xmlport.Run` binds to `BoundClassType` whose symbol is the `LanguageClassTypeSymbol` (`Xmlport`, `Codeunit`, `Page`, `Report`, `Query`, `Database`, `System`, ...).
 - `Rec`/`xRec` are synthesized variable symbols with a null `DeclaringSyntaxReference` and literal names.
 - `QuoteIdentifierIfNeeded` quotes only object keywords outside the keyword-allowed-identifier list, so `Continue`, `continue`, `Rec`, `Xmlport` and `Codeunit` come back unquoted and the shared fix needs no special case.
+- `ObjectParser.GetControlAddInObjectProperties`: `Scripts`, `StyleSheets` and `Images` parse as `CommaSeparatedStringsPropertyValueSyntax` (a list of childless `StringLiteralValueSyntax`); `StartupScript`, `RecreateScript` and `RefreshScript` as `StringPropertyValueSyntax`; the size properties as integer literals; the stretch and shrink properties as booleans.
+- Control add-in parameters cannot be `var` (AL0420) and must have a serializable type (AL0430): `Record` is rejected, so an enum is the only object reference possible in the body.
 
 ## Test notes
 
 - The `PageCustomization` fixtures (keyword and identifier suites) declare the customized page in the same file, which the compiler only accepts from 13.0; both suites skip them below that version.
+- The `ControlAddIn` fixtures carry no script properties: the harness file system has no root directory, so `Scripts` crashes the binder (AL0999), `StartupScript` with a relative path fails with AL0327, and with a URL with AL0465.
 - The `ContinueStatement` and `ContinueVariableAndStatementInDifferentScopes` cases are gated at 15.0 because a bare `continue;` only compiles from runtime Spring2025.
 
 ## CodeFix: CasingMismatchCodeFix

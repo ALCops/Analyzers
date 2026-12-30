@@ -21,6 +21,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         context.RegisterSymbolAction(
             AnalyzeDeclarations,
                 EnumProvider.SymbolKind.Codeunit,
+                EnumProvider.SymbolKind.ControlAddIn,
                 EnumProvider.SymbolKind.Entitlement,
                 EnumProvider.SymbolKind.Enum,
                 EnumProvider.SymbolKind.EnumExtension,
@@ -881,6 +882,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         EnumProvider.SyntaxKind.EnumValue,
         EnumProvider.SyntaxKind.EnumExtensionType,
         EnumProvider.SyntaxKind.Entitlement,
+        EnumProvider.SyntaxKind.EventDeclaration,
         EnumProvider.SyntaxKind.Field,
         EnumProvider.SyntaxKind.Interface,
         EnumProvider.SyntaxKind.MethodDeclaration,

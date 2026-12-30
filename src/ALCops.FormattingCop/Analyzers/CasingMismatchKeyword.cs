@@ -23,6 +23,7 @@ public sealed class CasingMismatchKeyword : DiagnosticAnalyzer
         context.RegisterSymbolAction(
             this.AnalyzeTokens,
                 EnumProvider.SymbolKind.Codeunit,
+                EnumProvider.SymbolKind.ControlAddIn,
                 EnumProvider.SymbolKind.Entitlement,
                 EnumProvider.SymbolKind.Enum,
                 EnumProvider.SymbolKind.EnumExtension,

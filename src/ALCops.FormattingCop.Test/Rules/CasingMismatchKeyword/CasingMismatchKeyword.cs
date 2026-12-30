@@ -22,6 +22,7 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("Codeunit")]
+        [TestCase("ControlAddIn")]
         [TestCase("Enum")]
         [TestCase("PageCustomization")]
         [TestCase("Table")]
@@ -48,6 +49,7 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("Codeunit")]
+        [TestCase("ControlAddIn")]
         [TestCase("Enum")]
         [TestCase("PageCustomization")]
         [TestCase("Table")]
