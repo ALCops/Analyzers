@@ -489,7 +489,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             {
                 ctx.CancellationToken.ThrowIfCancellationRequested();
 
-                if (IsMisresolvedToControlAddIn(symbol, item.Node))
+                if (IsMisresolvedToControlAddIn(symbol, item.Node) || IsMisresolvedToInterface(symbol, item.Node))
                     continue;
 
                 CompareIdentifier(ctx, item.Node.Identifier, canonical);
@@ -502,6 +502,13 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     private static bool IsMisresolvedToControlAddIn(ISymbol? symbol, NameSyntax reference) =>
         symbol?.Kind == EnumProvider.SymbolKind.ControlAddIn
         && reference.Parent?.Parent is not PageUserControlSyntax;
+
+    // In `Implementation = IFoo = MyCodeunit` GetSymbolInfo looks both sides up as an interface before a codeunit.
+    // Only the left side can really be an interface.
+    private static bool IsMisresolvedToInterface(ISymbol? symbol, NameSyntax reference) =>
+        symbol?.Kind == EnumProvider.SymbolKind.Interface
+        && reference.Parent is IdentifierEqualsIdentifierSyntax implementation
+        && implementation.RightIdentifier == reference;
 
     // Mirrors Binder.MatchesAmbiguousKeyword: an IdentifierName directly under an ExpressionStatement whose
     // text is the ContinueKeyword text. EnumProvider resolves the kind to None on SDKs without it and
@@ -551,19 +558,20 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
             foreach (var item in groupNode)
             {
-                if (!IsMisresolvedToControlAddIn(symbol, item.Node))
+                if (!IsMisresolvedToControlAddIn(symbol, item.Node) && !IsMisresolvedToInterface(symbol, item.Node))
                     CompareNameParts(ctx, item.Node, nameParts);
             }
         }
     }
 
     // Equal text refers to different symbols in different positions: `Enum Ns.Item` and `TableRelation = Ns.Item`,
-    // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `RunObject = page Ns.Item` and `codeunit Ns.Item`.
-    // The leading token is the object type in the last form, and part of the name or a fixed keyword otherwise.
+    // `SourceTable = Ns.Item` and `CardPageId = Ns.Item`, `exist(Ns.Item)` and `lookup(Ns.Item)` (a table and a
+    // field), `RunObject = page Ns.Item` and `codeunit Ns.Item`. The leading token is the object type in the last
+    // form, and part of the name or a fixed keyword otherwise.
     private static string GetReferenceRole(QualifiedNameSyntax reference)
     {
         var owner = reference.Parent?.Parent;
-        return $"{owner?.Kind} {owner?.GetFirstToken().ValueText} {(owner?.Parent as PropertySyntax)?.Name}";
+        return $"{reference.Parent?.Kind} {owner?.Kind} {owner?.GetFirstToken().ValueText} {(owner?.Parent as PropertySyntax)?.Name}";
     }
 
     // The declared spelling of a reference: the namespace parts, the object name and, for a member, its name.
