@@ -131,11 +131,13 @@ namespace ALCops.ApplicationCop.Test
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);
         }
 
-        // The GenerateCaptions feature of app.json: the compiler then also generates a Caption from the
-        // action's name, so the action does not simply show the caption of its RunObject target.
+        // The GenerateCaptions and AllTranslationItems features: the compiler then also generates a Caption
+        // from the action's name, so the action does not simply show the caption of its RunObject target.
+        // AllTranslationItems only takes effect together with a translation file feature.
         [Test]
-        [TestCase("GenerateCaptions")]
-        public async Task HasDiagnosticWithGenerateCaptions(string testCase)
+        [TestCase("GenerateCaptions", CompilerFeatures.GenerateTranslationCaptionRelated)]
+        [TestCase("GenerateCaptions", CompilerFeatures.GenerateXliffTranslationFile | CompilerFeatures.GenerateTranslationForEverything)]
+        public async Task HasDiagnosticWithGeneratedCaptions(string testCase, CompilerFeatures compilerFeatures)
         {
             RequireMinimumVersion("15.0", RunObjectRuntimeGateReason);
 
@@ -145,7 +147,7 @@ namespace ALCops.ApplicationCop.Test
             var fixture = RoslynFixtureFactory.Create<Analyzers.CaptionRequired>(
                 new AnalyzerTestFixtureConfig
                 {
-                    CompilationOptions = new CompilationOptions().WithCompilerFeatures(CompilerFeatures.GenerateTranslationCaptionRelated)
+                    CompilationOptions = new CompilationOptions().WithCompilerFeatures(compilerFeatures)
                 });
 
             fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CaptionRequired);

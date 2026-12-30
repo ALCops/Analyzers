@@ -203,9 +203,10 @@ public sealed class CaptionRequired : DiagnosticAnalyzer
         if (!VersionChecker.IsSupported(action, VersionProvider.VersionCompatibility.Spring2025OrGreater))
             return false;
 
-        // With the GenerateCaptions feature the compiler also emits a Caption generated from the action's name,
-        // so the inherited caption is not certain to be the one shown.
-        if (context.Compilation.Options.CompilerFeatures.ShouldGenerateCaption())
+        // With the GenerateCaptions or AllTranslationItems feature the compiler also emits a Caption generated
+        // from the action's name, so the inherited caption is not certain to be the one shown.
+        var compilerFeatures = context.Compilation.Options.CompilerFeatures;
+        if (compilerFeatures.ShouldGenerateCaption() || compilerFeatures.ShouldGenerateAllTranslationItems())
             return false;
 
         var target = action.GetProperty(EnumProvider.PropertyKind.RunObject)?.Value as IApplicationObjectTypeSymbol;
