@@ -16,7 +16,7 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 
 | Decision | Rationale |
 |---|---|
-| Roots are locals (any method or trigger body) and globals of the object; parameters and return values are never roots | The caller owns a parameter's initialization and the callee of a return value decides what to do with it; reporting them would flag every helper that receives a ready client. |
+| Roots are locals (any method or trigger body) and globals of the object (not those of its request page, see Known issues); parameters and return values are never roots | The caller owns a parameter's initialization and the callee of a return value decides what to do with it; reporting them would flag every helper that receives a ready client. |
 | Good = an argument bound to an `Interface "Http Client Handler"` parameter whose static type is not codeunit 2360 `"Http Client Handler"` (id and name) | Interface-typed values, factory results, parameters and codeunits from any app cannot be proven to be the default handler; tracing their origin was rejected as unbounded. |
 | Silence (root becomes unknown) when it is passed to anything not followable (another object, a method without source, an interface method, an event, a built-in such as `Clear`), assigned from anything but `Root.Create(...)`, assigned to another variable, returned via `exit`, or an invocation on it is invalid | Past those points the rule no longer sees every call on the instance; reporting anyway was rejected because it would flag clients initialized elsewhere. |
 | A root passed to a procedure declared inside the same object syntax is followed into the callee, `var` and by-value alike, unlimited depth, each callee parameter walked at most once per root (cycle-safe and linear on diamond-shaped call graphs) | Codeunit variables are reference types, so a by-value callee initializes the caller's instance too. Containment is checked on syntax (same tree, span contains the callee), not by comparing `GetContainingApplicationObjectTypeSymbol()`, which is null for request-page procedures. |
@@ -53,9 +53,11 @@ The axis is the call to a procedure of the same object that receives the tracked
 | Property-style setter `Proc := RestClient`: bare, `this.`, `Rec.` | ok | `PassedNeverInitializedPropertySyntaxBareSelf`, `...PropertySyntaxThisSelf`, `...PropertySyntaxRecSelf`; `PassedToSetup*` pairs |
 | Property-style setter on another object | by design, not followed | `NoDiagnostic/PassedToOtherObjectPropertySyntax` |
 | `RestClient.Initialize := Handler` | n/a: does not compile with the overloads of `Initialize` (AL0129) | none |
+| Unqualified variable of the object's own type (`Self.Proc(...)`), table and codeunit | ok | `PassedNeverInitializedNamedVariable`, `...NamedVariableInCodeunit`; `PassedToSetup*` pairs |
 | Namespaced own object: `Rec` and a fully qualified variable of the object's own type | ok | `PassedNeverInitializedNamespacedRecSelf`, `...NamespacedNamedVariable`; `PassedToSetup*` pairs |
 | `this.<Global>` as receiver and argument | ok | `GlobalThisBareInitialize`, `GlobalThisUsedWithoutInitialization`, `GlobalThisPassedNeverInitialized`, `GlobalThisCreateWithoutHandlerAssigned`, `NoDiagnostic/GlobalThisInitializedWithHandler` |
 | `this.<Global>` as assignment target | ok | `NoDiagnostic/GlobalThisAssignedFromFactory` |
+| Client declared in the `var` section of a request page (report, reportextension, xmlport) | known limitation, never checked | `NoDiagnostic/RequestPageGlobalNotCollected`, `ReportExtensionRequestPageGlobalNotCollected`, `XmlPortRequestPageGlobalNotCollected` |
 
 ## Deliberate non-reports
 
@@ -69,6 +71,7 @@ The axis is the call to a procedure of the same object that receives the tracked
 ## Known issues
 
 - A same-named codeunit 2360 from another module would count as the default handler (id and name match only); accepted.
+- A client declared in the `var` section of a request page is never checked, also on a reportextension or xmlport request page: `AnalyzeObject` collects globals from the members of the top-level object only, while `CollectMethods` descends into request pages. Locals of request page procedures and triggers are checked. Collecting those globals too would widen the reported set.
 - A call that fails to bind (for example a root passed where an `Integer` is expected) makes the root unknown, so a default initialization reachable only through that call is not reported; the compiler error is the signal there.
 
 ## SDK facts

@@ -57,6 +57,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PassedNeverInitializedPropertySyntaxRecSelf")]
         [TestCase("PassedNeverInitializedReportDataItemBareSelf")]
         [TestCase("PassedNeverInitializedNamespacedNamedVariable")]
+        [TestCase("PassedNeverInitializedNamedVariable")]
+        [TestCase("PassedNeverInitializedNamedVariableInCodeunit")]
         [TestCase("PassedNeverInitializedNamespacedRecSelf")]
         [TestCase("GlobalThisBareInitialize")]
         [TestCase("GlobalThisUsedWithoutInitialization")]
@@ -155,6 +157,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PassedToSetupPropertySyntaxRecSelf")]
         [TestCase("PassedToSetupReportDataItemBareSelf")]
         [TestCase("PassedToSetupNamespacedNamedVariable")]
+        [TestCase("PassedToSetupNamedVariable")]
+        [TestCase("PassedToSetupNamedVariableInCodeunit")]
         [TestCase("PassedToSetupNamespacedRecSelf")]
         [TestCase("GlobalThisInitializedWithHandler")]
         [TestCase("GlobalThisAssignedFromFactory")]
@@ -169,6 +173,9 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PassedToTargetReportBareSelfInReportExtension")]
         [TestCase("PassedToOtherObjectPropertySyntax")]
         [TestCase("PassedToPageRecBareSelf")]
+        [TestCase("RequestPageGlobalNotCollected")]
+        [TestCase("ReportExtensionRequestPageGlobalNotCollected")]
+        [TestCase("XmlPortRequestPageGlobalNotCollected")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -201,6 +208,7 @@ namespace ALCops.ApplicationCop.Test
                     "PassedToTargetTableThisSelfInTableExtension",
                     "PassedToTargetPageBareSelfInPageExtension",
                     "PassedToTargetReportBareSelfInReportExtension",
+                    "ReportExtensionRequestPageGlobalNotCollected",
                 ],
                 testCase,
                 "13.0",
