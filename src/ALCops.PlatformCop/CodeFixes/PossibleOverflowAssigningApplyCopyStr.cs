@@ -169,7 +169,7 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         {
             var tableExpression = memberAccess.Expression;
             // Create MyTable.MyField expression for MaxStrLen
-            return SyntaxFactory.MemberAccessExpression(tableExpression, fieldName.WithoutTrivia());
+            return SyntaxFactory.MemberAccessExpression(tableExpression, fieldName);
         }
 
         // Fallback: use the first argument as is
@@ -210,12 +210,32 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
     private static InvocationExpressionSyntax CreateMaxStrLenExpression(ExpressionSyntax targetExpression)
     {
         // Create: Text.MaxStrLen(targetExpression)
-        // The target is a copy: comments and directives around the original stay there and must not be duplicated
         var textIdentifier = CreateTextIdentifier();
         var maxStrLenMemberAccess = SyntaxFactory.MemberAccessExpression(textIdentifier, CreateMaxStringLengthIdentifier());
-        var maxStrLenArguments = default(SeparatedSyntaxList<CodeExpressionSyntax>).Add((CodeExpressionSyntax)targetExpression.WithoutTrivia());
+        var maxStrLenArguments = default(SeparatedSyntaxList<CodeExpressionSyntax>).Add((CodeExpressionSyntax)CopyWithoutComments(targetExpression));
         var maxStrLenArgumentList = SyntaxFactory.ArgumentList(maxStrLenArguments);
         return SyntaxFactory.InvocationExpression(maxStrLenMemberAccess, maxStrLenArgumentList);
+    }
+
+    // Comments, directives and line breaks around and inside the original stay there and must not be duplicated,
+    // so a gap between two tokens of the copy is at most one space
+    private static ExpressionSyntax CopyWithoutComments(ExpressionSyntax expression)
+    {
+        List<SyntaxToken> tokens = expression.DescendantTokens().ToList();
+
+        return expression.ReplaceTokens(tokens, (original, _) =>
+        {
+            int next = tokens.IndexOf(original) + 1;
+            bool keepSpace = next < tokens.Count &&
+                (original.TrailingTrivia.Count > 0 || tokens[next].LeadingTrivia.Count > 0) &&
+                !original.IsKind(EnumProvider.SyntaxKind.DotToken) &&
+                !tokens[next].IsKind(EnumProvider.SyntaxKind.DotToken);
+
+            var withoutLeading = original.WithLeadingTrivia(SyntaxFactory.TriviaList());
+            return keepSpace
+                ? withoutLeading.WithTrailingTrivia(SyntaxFactory.Space)
+                : withoutLeading.WithTrailingTrivia(SyntaxFactory.TriviaList());
+        });
     }
 
     private static IdentifierNameSyntax CreateCopyStringIdentifier()
