@@ -156,6 +156,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("LoopReadPageRecBare")]
         [TestCase("LoopReadPageRecBareBesideLocalNamedRec")]
         [TestCase("LoopReadPageThisRec")]
+        [TestCase("LoopReadParenthesizedArgument")]
+        [TestCase("LoopReadParenthesizedOtherUses")]
         [TestCase("LoopReadRecSelf")]
         [TestCase("LoopReadRecSelfInTableExtension")]
         [TestCase("LoopReadReportBodyRec")]

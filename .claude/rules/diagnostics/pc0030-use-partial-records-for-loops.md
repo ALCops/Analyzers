@@ -56,6 +56,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `UsePart
 | Namespaced fully qualified variable | ok | `NamespacedTableReference` (full name) | see Not pinned | |
 | Bare call in a `with` block on a local variable | ok | `WithBlockBare` | fixed | `WithBlockBare` |
 | Field of a `with` record that shares the local's name (argument, assignment, `Clear`, `exit`) | fixed: not a use of the local | `WithBlockFieldNamedLikeLocal`, `WithBlockFieldNamedLikeLocalOtherUses`; the local itself passed in the block: `WithBlockLocalPassed` (`NoDiagnostic/`) | see Not pinned | |
+| Local in parentheses as argument, assignment source or `exit` value (`Helper((X))`) | fixed: a use of the local, not reported | `ParenthesizedArgument`, `ParenthesizedOtherUses` (`NoDiagnostic/`) | n/a | |
 | `Rec` in a `TableNo` codeunit `OnRun` | ok | `TableNoOnRunRecRead` (full name) | ok | `OnRunRec` |
 | Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare` | fixed | `OnRunRecBare`, `OnRunRecBareEmbedded`, `OnRunRecBareNested` (Fix All) |
 | `Rec` and bare calls mixed in `OnRun` | ok | `OnRunRecMixedForms` | fixed | `OnRunRecMixedForms`, `OnRunRecBareBothBranchesWrapped` (Fix All) |

@@ -576,15 +576,12 @@ public sealed class UsePartialRecordsForLoops : DiagnosticAnalyzer
 
         /// <summary>
         /// Name of the local variable that <paramref name="value"/> references (optionally behind an implicit
-        /// conversion), or null. Resolved by binding: inside a <c>with</c> block a bare identifier can be a
+        /// conversion or parentheses), or null. Resolved by binding: inside a <c>with</c> block a bare identifier can be a
         /// field of the <c>with</c> record that shares the local's name.
         /// </summary>
         private static string? GetVariableNameFromOperation(IOperation? value)
         {
-            while (value is IConversionExpression conversion)
-                value = conversion.Operand;
-
-            var symbol = value?.GetSymbolSafe();
+            var symbol = value?.UnwrapConversions().GetSymbolSafe();
             return symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ? symbol.Name : null;
         }
     }
