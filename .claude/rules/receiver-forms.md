@@ -36,6 +36,8 @@ The compiler treats a null receiver and the synthesized self global as the same 
 
 A bare call inside a report data item trigger binds to the **innermost** enclosing data item, and a bare call in an xmlport table element trigger does not compile (AL0118), so only the named form reaches an xmlport element. A bare call without parentheses (`Modify;`) is a lone `IdentifierNameSyntax`, which `TryGetMethodCall` does not recognise; walk it separately and bind it.
 
+On a page or request page `this.Rec."Field"` binds the field access to the same synthesized `Rec` global with a `this` receiver on the variable reference; in a pageextension `this.Rec` does not compile (AL0847). A reportextension cannot reach the target request page's `Rec` at all.
+
 `TableNo` is a codeunit-only property (`ObjectParser.GetCodeunitProperties`); pages and request pages use `SourceTable`, report dataitems use `DataItemTable`. A rule that classifies `Rec` by `SymbolKind.GlobalVariable` alone misses the `OnRun` local; a rule that gates on a non-null `Instance` misses tables and tableextensions.
 
 ## Symbol shapes
@@ -43,6 +45,7 @@ A bare call inside a report data item trigger binds to the **innermost** enclosi
 - A table object's declared symbol is an `ITableTypeSymbol`, which is **not** an `IRecordTypeSymbol`. `Rec` and `this` are a separate `IRecordTypeSymbol` whose `OriginalDefinition` is the table. Accept both: `is ITableTypeSymbol` for the object and bare self, `is IRecordTypeSymbol` for variable, `Rec` and `this` receivers.
 - `Rec` binds to a variable named `"Rec"`; `this` binds to the record type whose `Name` is the table name. Name-keyed maps and symbol equality therefore see **different keys for the same instance**; normalize before comparing. To tell the current record from `xRec` (same type), compare the synthesized variable's name to `"Rec"`; the compiler's `IsThis` and `HasImplicitWith` flags live on an internal symbol.
 - In a tableextension `this`, `Rec` and bare self all bind to the **target** table's record. Containing-symbol fallbacks must unwrap `IApplicationObjectExtensionTypeSymbol.Target`. `this` reaches members of the target only: `this."Field"` on a field the extension itself declares is a compile error (AL0847, `Binder.ReportDiagnosticsIfNotInSameContainer`), while `Rec.` and bare self reach it.
+- The `Rec` of a request page (`RequestPageObjectMembers`) and the `Rec` its `SourceTable` gives the report or xmlport body (`ReportObjectMembers`, `XmlPortObjectMembers`) are typed as regular records even with `SourceTableTemporary = true`, so `IRecordTypeSymbol.Temporary` is false there; only a page's own `Rec` carries the flag.
 - `GetSymbolInfo` on a `this` receiver returns no symbol before AL 14.2 (the bound node gained its symbol override there), while `GetOperation(receiver)?.Type` works on every version. A `GetSymbolInfo` fast path must fall back to the operation tree for non-identifier receivers.
 
 ## Table shape: the implicit primary key

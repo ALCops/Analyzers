@@ -141,7 +141,8 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
         TextSpan span, Document document)
     {
         var node = syntaxRoot.FindNode(span);
-        var objectSyntax = node.FirstAncestorOrSelf<ObjectSyntax>();
+        // A requestpage is itself an ObjectSyntax, but only the report or xmlport around it can declare Permissions.
+        var objectSyntax = node.FirstAncestorOrSelf<ApplicationObjectSyntax>();
         if (objectSyntax is null)
             return;
 
@@ -149,9 +150,10 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
         if (objectSyntax is ApplicationObjectExtensionSyntax)
             return;
 
-        // Capture the object's identity so we can re-find it in a (potentially modified) document.
-        // This is critical for FixAll: BatchFixer applies fixes sequentially, and each fix may
-        // modify the tree. Using a stale objectSyntax reference causes ReplaceNode to fail silently.
+        // Capture the object's identity: ApplyFixes edits the document once per table and char, and a
+        // stale objectSyntax reference makes ReplaceNode fail silently on the modified tree.
+        // In FixAll, BatchFixer computes each fix against the original document and merges the text
+        // edits afterwards; Permissions edits that overlap in one object conflict, and only one is kept.
         var objectIdentity = GetObjectIdentity(objectSyntax);
         var compilationUnit = objectSyntax.FirstAncestorOrSelf<CompilationUnitSyntax>();
 
@@ -295,7 +297,7 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
             return document;
 
         // Re-find the object in the current tree to avoid stale node references.
-        // BatchFixer applies fixes sequentially, modifying the document between each.
+        // ApplyFixes calls this once per table and char, passing on the document the previous call modified.
         var objectSyntax = FindObjectByIdentity(root, objectIdentity);
         if (objectSyntax is null)
             return document;

@@ -19,13 +19,29 @@ namespace ALCops.ApplicationCop.Test
         }
 
         [Test]
+        [TestCase("BareSelf")]
+        [TestCase("BareSelfInPageExtension")]
+        [TestCase("NamedVariable")]
+        [TestCase("NamedVariableInPageExtension")]
+        [TestCase("NamedVariableOtherTable")]
+        [TestCase("NamedVariableOtherTableInPageExtension")]
+        [TestCase("NamedVariableWithoutSourceTable")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("NamespacedRecSelf")]
         [TestCase("PageExtensionWithToolTip")]
         [TestCase("PageWithToolTip")]
+        [TestCase("ThisSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireMinimumVersion(
+                "13.0",
+                "The ToolTip property on table fields requires runtime version 13.0.");
+
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelf"],
+                testCase,
                 "14.0",
-                "No support for ToolTip property on table objects before AL version 14");
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -34,13 +50,34 @@ namespace ALCops.ApplicationCop.Test
         }
 
         [Test]
+        [TestCase("BareSelf")]
+        [TestCase("BareSelfInPageExtension")]
+        [TestCase("BareSelfInRequestPage")]
+        [TestCase("DataItemInRequestPage")]
+        [TestCase("NamedVariable")]
+        [TestCase("NamedVariableInPageExtension")]
+        [TestCase("NamedVariableInRequestPage")]
+        [TestCase("NamedVariableInRequestPageExtension")]
+        [TestCase("NamedVariableOtherTable")]
+        [TestCase("NamedVariableOtherTableInPageExtension")]
+        [TestCase("NamedVariableWithoutSourceTable")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("NamespacedRecSelf")]
         [TestCase("PageExtensionWithToolTip")]
         [TestCase("PageWithToolTip")]
+        [TestCase("RecSelfInRequestPage")]
+        [TestCase("ThisSelf")]
         public async Task NoDiagnostic(string testCase)
         {
             RequireMinimumVersion(
+                "13.0",
+                "The ToolTip property on table fields requires runtime version 13.0.");
+
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelf"],
+                testCase,
                 "14.0",
-                "No support for ToolTip property on table objects before AL version 14");
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);

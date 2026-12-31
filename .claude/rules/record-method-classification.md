@@ -26,7 +26,7 @@ All properties are `ImmutableHashSet<string>` with `StringComparer.OrdinalIgnore
 | `LoadFieldsMethods` | SetLoadFields, AddLoadFields, SetBaseLoadFields | PC0030/PC0031 (partial records) |
 | `JitLoadWriteMethods` | Insert, Delete, Rename, TransferFields, Copy | PC0031 (JIT load detection) |
 | `TriggerMethods` | Insert, Modify, Delete, DeleteAll, Validate, ModifyAll | PC0028 (temp record triggers) |
-| `RunTriggerParameterMethods` | Insert, Modify, ModifyAll, Delete, DeleteAll | LC0047 (explicit RunTrigger) |
+| `RunTriggerParameterMethods` | Insert, Modify, ModifyAll, Delete, DeleteAll | LC0040 (explicit RunTrigger) |
 
 ## Design decisions
 

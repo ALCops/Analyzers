@@ -16,13 +16,40 @@ Registers `SymbolAction` on `SymbolKind.Page`; main type `ApiPageCanonicalFieldN
 
 | Decision | Rationale |
 |---|---|
-| Syntactic source-expression check: only `Rec.FieldName` (`MemberAccessExpressionSyntax` with an identifier receiver named `Rec`) | Resolving the page-field source semantically is non-trivial; the syntactic form covers the common case and the gap is accepted (see Known issues). |
+| The table field comes from `IControlSymbol.RelatedFieldSymbol`, and the source expression is reported only when the bound `IFieldAccess.Instance` is the synthesized `Rec` global | The canonical names describe the entity the page exposes, which is the `SourceTable` record. Binding the expression treats `Rec."No."`, `this.Rec."No."` and a bare `"No."` alike, because all three bind to that global. It is the same test the compiler applies internally (`SourceControlSymbol.GetSourceRecordFieldAccess`). |
+| The receiver is identified by `IsSynthesized` and the name `Rec` together | `xRec` is synthesized too, so `IsSynthesized` alone is not enough. |
+| Only `SymbolKind.Page` is registered, no pageextension | API pages cannot be extended. |
+
+### Receiver-form verdicts
+
+Fixtures are in `HasDiagnostic/` unless stated otherwise. `FieldWithNo*` fixtures in `NoDiagnostic/` with the same name use the canonical field name.
+
+| Form | Verdict | Fixture |
+|---|---|---|
+| `Rec."No."` | ok | `FieldWithNo`, `MappedFieldsRecSelf` |
+| Bare `"No."` (implicit with) | fixed | `FieldWithNoBareSelf`, `MappedFieldsBareSelf` |
+| `this.Rec."No."` | fixed | `FieldWithNoThisRecSelf` |
+| `this."No."` | n/a: `this` is the page, not the record | |
+| Named record variable of another table | by design, not reported | `NoDiagnostic/FieldWithNoNamedVariable` |
+| Named record variable of the source table | by design, not reported | `NoDiagnostic/FieldWithNoNamedVariableOfSourceTable` |
+| `this.OtherRec."No."` | by design, not reported | `NoDiagnostic/FieldWithNoThisNamedVariable` |
+| `xRec."No."` | by design, not reported | `NoDiagnostic/FieldWithNoXRec` |
+| Namespaced, fully qualified `SourceTable`, `Rec` | ok | `FieldWithNoNamespacedRecSelf` |
+| Namespaced, fully qualified `SourceTable`, bare | fixed | `FieldWithNoNamespacedBareSelf` |
+| Namespaced, fully qualified named variable | by design, not reported | `NoDiagnostic/FieldWithNoNamespacedNamedVariable` |
+| Table, tableextension, `TableNo` OnRun, data item, xmlport, pageextension, request page | n/a: the rule reads field controls of API pages only | |
 
 ## Deliberate non-reports
 
 - Obsolete page symbols (standard ALCops convention).
-- Fields whose source expression is not written as `Rec.Field` (see Known issues).
+- Fields whose source is a record variable other than the page's `Rec`, also when that variable is of the source table: the value does not come from the entity the page exposes, so a name such as `id` or `number` could be wrong for it.
+- Fields whose source expression is not a plain field access (a method call, a calculation, a variable): `RelatedFieldSymbol` is null.
 
-## Known issues
+## SDK facts
 
-- A bare implicit-with source expression such as `field(no; "No.")` (without `Rec.`) bypasses the check because it is not a `MemberAccessExpressionSyntax` ([#348](https://github.com/ALCops/Analyzers/issues/348)). Pinned by `NoDiagnostic/BareImplicitWithSourceExpression.al`; fixing it requires semantic resolution of the page field source.
+- `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever the receiver, so it is also set for a named record variable and for `xRec`; the receiver needs its own check.
+- `SemanticModel.GetOperation` on `PageFieldSyntax.Expression` returns the bound source expression, also at the 12.0 floor (`SyntaxTreeSemanticModel.GetMemberModel` has a `PageField` case).
+
+## Test notes
+
+- The `this` fixtures are gated on runtime 14.0 in both `HasDiagnostic` and `NoDiagnostic`. No other gates are needed.
