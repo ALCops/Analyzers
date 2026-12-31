@@ -4,6 +4,6 @@ codeunit 50100 MyCodeunit
     var
         MyInteger: Integer;
     begin
-        MyInteger := /* Operand */ MyDate.Day() /* Day */;
+        MyInteger := /* Operand */ MyDate.Day() /* Day */ ;
     end;
 }

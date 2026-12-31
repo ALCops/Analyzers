@@ -1,8 +1,11 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
+using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
@@ -70,66 +73,106 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
     public override ImmutableArray<string> FixableDiagnosticIds =>
         ImmutableArray.Create(DiagnosticDescriptors.BuiltInDateTimeMethod.Id);
 
+    // Not the batch fixer: calls can be nested ('Date2DMY(DT2Date(x), 1)'), and merging the separate
+    // text edits of an outer and an inner fix leaves unbalanced parentheses.
     public sealed override FixAllProvider GetFixAllProvider() =>
-        WellKnownFixAllProviders.BatchFixer;
+        FixAllProvider.Create(FixAllAsync);
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         Document document = context.Document;
-        TextSpan span = context.Span;
-        CancellationToken cancellationToken = context.CancellationToken;
 
-        SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        RegisterInstanceCodeFix(context, syntaxRoot, span, document);
-    }
+        SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
 
-    private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
-    {
-        SyntaxNode node = syntaxRoot.FindNode(span);
-
-        var diagnostic = ctx.Diagnostics
+        var diagnostic = context.Diagnostics
             .FirstOrDefault(d => d.Id == DiagnosticDescriptors.BuiltInDateTimeMethod.Id);
 
-        var properties = CodeFixProperties.TryParse(diagnostic?.Properties);
-        if (properties is null)
+        if (diagnostic is null || !TryGetFix(syntaxRoot, diagnostic, out var invocation, out var replacementMethodName))
             return;
 
-        ctx.RegisterCodeFix(CreateCodeAction(node, document, properties, generateFixAll: true), ctx.Diagnostics[0]);
+        context.RegisterCodeFix(
+            new BuiltInDateTimeMethodCodeAction(
+                LinterCopAnalyzers.BuiltInDateTimeMethodCodeAction,
+                _ => Task.FromResult(document.WithSyntaxRoot(
+                    syntaxRoot.ReplaceNode(invocation, Rewrite(invocation, replacementMethodName)))),
+                nameof(BuiltInDateTimeMethodCodeFixProvider),
+                generateFixAll: true),
+            diagnostic);
     }
 
-    private static BuiltInDateTimeMethodCodeAction CreateCodeAction(SyntaxNode node, Document document, CodeFixProperties properties, bool generateFixAll)
+    private static async Task<Document?> FixAllAsync(FixAllContext fixAllContext, Document document,
+        Optional<ImmutableArray<TextSpan>> fixAllSpans)
     {
-        return new BuiltInDateTimeMethodCodeAction(
-            LinterCopAnalyzers.BuiltInDateTimeMethodCodeAction,
-            ct => ReplaceWithNewMethodAsync(document, node, properties, ct),
-            nameof(ObjectIdInDeclarationCodeFixProvider),
-            generateFixAll);
+        SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(fixAllContext.CancellationToken).ConfigureAwait(false);
+        var diagnostics = await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false);
+
+        // The SDK passes empty spans for every Fix All scope; non-empty spans only filter the diagnostics.
+        ImmutableArray<TextSpan> regions = fixAllSpans.HasValue ? fixAllSpans.Value : default;
+
+        var replacements = new Dictionary<SyntaxNode, string>();
+        foreach (var diagnostic in diagnostics)
+        {
+            if (!regions.IsDefaultOrEmpty && !regions.Any(region => region.IntersectsWith(diagnostic.Location.SourceSpan)))
+                continue;
+
+            if (TryGetFix(syntaxRoot, diagnostic, out var invocation, out var replacementMethodName))
+                replacements[invocation] = replacementMethodName;
+        }
+
+        // The callback receives an outer call with its nested calls already rewritten.
+        return document.WithSyntaxRoot(syntaxRoot.ReplaceNodes(
+            replacements.Keys,
+            (original, rewritten) => Rewrite((InvocationExpressionSyntax)rewritten, replacements[original])));
     }
 
-    private static async Task<Document> ReplaceWithNewMethodAsync(Document document, SyntaxNode node, CodeFixProperties properties, CancellationToken cancellationToken)
+    private static bool TryGetFix(SyntaxNode syntaxRoot, Diagnostic diagnostic,
+        [NotNullWhen(true)] out InvocationExpressionSyntax? invocation, [NotNullWhen(true)] out string? replacementMethodName)
     {
-        Task<SyntaxNode> syntaxRootTask = document.GetSyntaxRootAsync(cancellationToken);
+        invocation = syntaxRoot.FindNode(diagnostic.Location.SourceSpan) as InvocationExpressionSyntax;
+        replacementMethodName = CodeFixProperties.TryParse(diagnostic.Properties)?.ReplacementMethodName;
 
-        if (node is not InvocationExpressionSyntax invocation)
-            return document;
+        if (invocation is null || replacementMethodName is null || invocation.ArgumentList.Arguments.Count == 0)
+            return false;
 
-        if (invocation.ArgumentList.Arguments.Count == 0)
-            return document;
+        // The rewrite drops the tokens around the operand, which would drop or unbalance a directive on them.
+        TextSpan span = invocation.Span;
+        return !invocation.DescendantTrivia().Any(trivia => trivia.IsDirective && span.Contains(trivia.Span));
+    }
 
-        var firstArgument = invocation.ArgumentList.Arguments[0];
+    private static InvocationExpressionSyntax Rewrite(InvocationExpressionSyntax invocation, string replacementMethodName)
+    {
+        var operand = invocation.ArgumentList.Arguments[0];
 
         var memberAccess = SyntaxFactory.MemberAccessExpression(
-            firstArgument,
-            properties.ReplacementMethodName);
+            ParenthesizeIfNeeded(operand.WithoutTrivia()),
+            replacementMethodName);
 
-        var newInvocation = SyntaxFactory.InvocationExpression(memberAccess)
-            .WithTriviaFrom(invocation);
+        var commentsBeforeOperand = GetTriviaIfItHasComments(invocation, TextSpan.FromBounds(invocation.Span.Start, operand.Span.Start));
+        var commentsAfterOperand = GetTriviaIfItHasComments(invocation, TextSpan.FromBounds(operand.Span.End, invocation.Span.End));
 
-        var root = await syntaxRootTask.ConfigureAwait(false);
-        if (root is null)
-            return document;
+        return SyntaxFactory.InvocationExpression(memberAccess)
+            .WithLeadingTrivia(invocation.GetLeadingTrivia().AddRange(commentsBeforeOperand))
+            .WithTrailingTrivia(commentsAfterOperand.Concat(invocation.GetTrailingTrivia()));
+    }
 
-        var newRoot = root.ReplaceNode(invocation, newInvocation);
-        return document.WithSyntaxRoot(newRoot);
+    // Member access binds tighter than any operator: 'MyDate + 5' has to become '(MyDate + 5).Day()'.
+    private static CodeExpressionSyntax ParenthesizeIfNeeded(CodeExpressionSyntax operand) =>
+        operand is NameSyntax
+            or MemberAccessExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or LiteralExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            ? operand
+            : SyntaxFactory.ParenthesizedExpression(operand);
+
+    // Returned verbatim, because a line comment needs the line break that follows it.
+    private static ImmutableArray<SyntaxTrivia> GetTriviaIfItHasComments(SyntaxNode node, TextSpan span)
+    {
+        var trivia = node.DescendantTrivia().Where(t => span.Contains(t.Span)).ToImmutableArray();
+
+        return trivia.Any(t => t.Kind == EnumProvider.SyntaxKind.CommentTrivia || t.Kind == EnumProvider.SyntaxKind.LineCommentTrivia)
+            ? trivia
+            : ImmutableArray<SyntaxTrivia>.Empty;
     }
 }

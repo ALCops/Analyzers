@@ -4,6 +4,6 @@ codeunit 50100 MyCodeunit
     var
         MyInteger: Integer;
     begin
-        MyInteger := [|Date2DMY([|DT2Date(CreateDateTime(MyDate, 0T))|], 1)|];
+        MyInteger := [|Date2DMY|]([|DT2Date|](CreateDateTime(MyDate, 0T)), 1);
     end;
 }
