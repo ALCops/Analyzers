@@ -81,5 +81,6 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `Record
 
 - `GetTableWithoutPrimaryKey` does not compile (AL0366), so it runs in `NoDiagnosticInDocumentWithErrors`. That test also asserts `NoException`: an analyzer that throws reports nothing, and the marker assertion alone would pass.
 - `this` and `this.Rec` fixtures are gated on runtime 14.0, in `HasDiagnostic` and `NoDiagnostic`.
+- The two `ParenthesizedInstance` fixtures are gated on runtime 14.0 as well: a parenthesized field before `::` (`(Field)::Member`) is a syntax error (AL0104) on older compilers, so the form cannot be pinned there.
 - Fixtures with a tableextension, pageextension or reportextension of a same-module object are gated on 13.0; the tableextension `this` fixtures fall under the 14.0 gate.
 - The `HasDiagnostic/Get...` receiver fixtures pass the wrong number of arguments, so they never reach the option member check; the `OptionArgument...` fixtures cover it. A `NoDiagnostic/OptionArgument...` fixture alone also passes when that check never runs, because the type check sees the member as an Integer, which it accepts for an Option key; the `OptionArgumentOtherField...` counterpart proves that it runs.
