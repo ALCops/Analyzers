@@ -22,7 +22,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `Tempor
 
 ### Receiver-form verdicts
 
-Verdicts: **ok** means the form is handled and the named fixture pins it, under `HasDiagnostic` unless the cell says otherwise; **by design** means the rule stays silent on purpose and the named `NoDiagnostic` fixture pins that; **known limitation** means the rule should report but does not, pinned by the named `NoDiagnostic` fixture; **n/a** means the form does not exist or does not compile.
+Verdicts: **ok** means the form is handled and the named fixture pins it, under `HasDiagnostic` unless the cell says otherwise; **by design** means the rule stays silent on purpose and the named `NoDiagnostic` fixture pins that; **known limitation** means the rule should report but does not, pinned by the named `NoDiagnostic` fixture; **known issue** means a call shape the rule misses for every receiver form, pinned the same way; **n/a** means the form does not exist or does not compile.
 
 | Form | Verdict | Fixture |
 |---|---|---|
@@ -51,6 +51,7 @@ Verdicts: **ok** means the form is handled and the named fixture pins it, under 
 | Data item with `UseTemporary` added by a reportextension, named | ok | `RunTriggerReportExtensionAddedDataItem` |
 | Xmlport table element with `UseTemporary`, named | ok; a bare call is n/a (AL0118) | `RunTriggerXmlPortElementNamed` |
 | Xmlport table element without `UseTemporary`, named | by design | `RunTriggerRegularXmlPortElementNamed` |
+| `Insert(true, true)` (with `InsertWithSystemId`), any receiver form | known issue, not reported (Known issues) | `RunTriggerInsertWithSystemId` |
 | Query data item | n/a, a query data item has no triggers | |
 | Assignment syntax (`TempMyTable.Insert := true`) | n/a, does not compile (AL0129) | |
 
@@ -69,7 +70,7 @@ Not pinned, same path as a pinned form:
 ## Known issues
 
 - `Rec` on a pageextension, on a request page, and in the body of the report or xmlport that owns the request page is typed as a regular record even when `SourceTableTemporary = true` (SDK facts), so the rule is silent there. Reporting needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
-- `Insert(true, InsertWithSystemId)` is not reported: `RunTrigger` is read only from calls with exactly one argument (three for `ModifyAll`). The same check skips the `ModifyAll` overloads that set several fields.
+- `Insert(true, InsertWithSystemId)` is not reported: `RunTrigger` is read only from calls with exactly one argument (three for `ModifyAll`). Pinned by `NoDiagnostic/RunTriggerInsertWithSystemId`. The same check skips the `ModifyAll` overloads that set several fields, which is not pinned: SDK 18.0 rejects such a call (AL0126).
 
 ## SDK facts
 
@@ -78,4 +79,4 @@ Not pinned, same path as a pinned form:
 ## Test notes
 
 - Fixtures that extend a table, page or report declared in the same file are gated on runtime 13.0, and fixtures that use `this` (including `this.Rec`) on 14.0.
-- The known-limitation fixtures live under `NoDiagnostic` and do not describe wanted behaviour; move them to `HasDiagnostic` when the limitation is resolved.
+- The known-limitation and known-issue fixtures live under `NoDiagnostic` and do not describe wanted behaviour; move them to `HasDiagnostic` when the gap is resolved.

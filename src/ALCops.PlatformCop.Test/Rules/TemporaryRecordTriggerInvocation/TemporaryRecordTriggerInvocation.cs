@@ -79,6 +79,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ValidateBareSelf")]
         [TestCase("ValidateThisSelf")]
         [TestCase("RunTriggerBareSelfInTableExtension")]
+        [TestCase("RunTriggerInsertWithSystemId")]
         [TestCase("RunTriggerOnRunBareSelf")]
         [TestCase("RunTriggerOnRunRec")]
         [TestCase("RunTriggerPageExtensionBareSelf")]
