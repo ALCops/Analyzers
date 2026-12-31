@@ -69,6 +69,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
         if (invocation.GetReceiverTableType(ctx.ContainingSymbol, out _) is not ITableTypeSymbol table)
             return;
 
+        // The SDK returns no primary key for a table that has no key and no field that could be one,
+        // which is what a table looks like while it is being written.
+        if (table.PrimaryKey is null)
+            return;
+
         if (IsSingletonTable(table))
         {
             if (invocation.Arguments.Length == 0)
