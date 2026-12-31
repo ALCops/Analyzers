@@ -4,6 +4,7 @@ codeunit 50100 MyCodeunit
     var
         MyTable: Record MyTable;
     begin
+        // Pins a known false positive: the read is meant to raise the error, but it is still reported.
         asserterror MyTable.[|Get|]('MISSING');
     end;
 }

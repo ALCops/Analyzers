@@ -87,6 +87,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("GetOnRunBareSelf")]
         [TestCase("GetPageBareSelf")]
         [TestCase("GetReportDataItemBareSelf")]
+        [TestCase("GetRecSelfConsumed")]
+        [TestCase("GetReportDataItemNamedConsumed")]
         [TestCase("FindSetStatement")]
         [TestCase("IsolatedStorageGetInTable")]
         [TestCase("UserProcedureNamedLikeReadMethod")]
