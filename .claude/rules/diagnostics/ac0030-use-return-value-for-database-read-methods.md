@@ -22,7 +22,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `UseRet
 
 ### Receiver-form verdicts
 
-Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call both `Get()` and `FindFirst` without parentheses.
+Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call both `Get()` and `FindFirst` without parentheses, except `FindFirstBareSelfWithoutParentheses`, which calls only `FindFirst`.
 
 | Form and context | Verdict | Fixture |
 |---|---|---|
@@ -39,9 +39,12 @@ Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call b
 | `this.Rec` in a pageextension | n/a: does not compile (AL0847) | none |
 | `Rec`, bare and `this.Rec` on a request page | ok | `GetRequestPageRec`, `GetRequestPageBareSelf`, `GetRequestPageThisRec` |
 | `Rec` and bare on a reportextension request page | n/a: do not compile (AL0161, AL0118) | none |
+| `Rec` and bare in a report trigger and procedure, request page declares a `SourceTable` | ok | `GetReportRec`, `GetReportBareSelf` |
+| `Rec` and bare in an xmlport trigger and procedure, request page declares a `SourceTable` | ok | `GetXmlPortRec`, `GetXmlPortBareSelf` |
 | Report data item, named and bare | ok | `GetReportDataItemNamed`, `GetReportDataItemBareSelf` |
 | Bare in a nested data item | ok | `GetReportNestedDataItemBareSelf` |
 | Data item modified in a reportextension, named and bare | ok | `GetReportExtensionDataItemNamed`, `GetReportExtensionDataItemBareSelf` |
+| Data item added by a reportextension, named and bare | ok | `GetReportExtensionAddedDataItemNamed`, `GetReportExtensionAddedDataItemBareSelf` |
 | Query data item | n/a: a query has no data item triggers | none |
 | Xmlport table element, named | ok | `GetXmlPortTableElementNamed` |
 | Xmlport table element, bare | n/a: does not compile (AL0118) | none |
@@ -55,6 +58,10 @@ Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call b
 - Static built-ins with the same name, such as `IsolatedStorage.Get`. Inside a table their null instance looks like bare self, and `GetReceiverTableType` rejects them (`NoDiagnostic/IsolatedStorageGetInTable`).
 - User procedures named like a read method (`NoDiagnostic/UserProcedureNamedLikeReadMethod`).
 - Obsolete code (`IsObsolete()`).
+
+## Known issues
+
+- False positive, fix pending: `asserterror Customer.Get('MISSING');` is reported although the read is meant to raise the error, and consuming the result would break the test. The call under `asserterror` is an ordinary `ExpressionStatement` nested in the `AssertErrorStatement`, and the rule looks only at the direct parent. `HasDiagnostic/GetInAssertError` pins the current behaviour; the fix moves it to `NoDiagnostic/`.
 
 ## SDK facts
 
