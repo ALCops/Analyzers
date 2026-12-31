@@ -114,7 +114,7 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
             new MandatoryFieldMissingOnApiPageCodeAction(
                 PlatformCopAnalyzers.MandatoryFieldMissingOnApiPageCodeAction,
                 _ => Task.FromResult(document.WithSyntaxRoot(
-                    syntaxRoot.ReplaceNode(repeater, InsertFields(repeater, insertable)))),
+                    syntaxRoot.ReplaceNode(repeater, InsertFields(repeater, insertable, syntaxRoot.GetLineBreak())))),
                 nameof(MandatoryFieldMissingOnApiPageCodeFix),
                 generateFixAll: true),
             fixableDiagnostics);
@@ -131,9 +131,9 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
         return repeaters.Length == 1 ? repeaters[0] : null;
     }
 
-    // The control name alone decides. A control that already carries the name either exposes the mandatory field, in
-    // whatever spelling, or shows something else (another expression, a field of another record variable); inserting a
-    // second control with that name would not compile in either case.
+    // The name alone decides. A control that already carries it either exposes the mandatory field, in whatever spelling,
+    // or shows something else, and the compiler rejects a control that shares its name with another control, an action or
+    // a procedure of the page. Views share that name space too, but an API page cannot have them.
     private static List<(string RecField, string ControlName)> GetInsertableFields(IPageTypeSymbol pageTypeSymbol, PageSyntax page)
     {
         var disabledTexts = page.DescendantTrivia()
@@ -141,64 +141,102 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
             .Select(t => t.ToString())
             .ToArray();
 
+        var memberNames = pageTypeSymbol.FlattenedControls.Select(c => c.Name)
+            .Concat(pageTypeSymbol.FlattenedActions.Select(a => a.Name))
+            .Concat(pageTypeSymbol.GetMembers().Where(m => m.Kind == EnumProvider.SymbolKind.Method).Select(m => m.Name))
+            .ToArray();
+
         return MandatoryFields
             .Where(field =>
-                !pageTypeSymbol.FlattenedControls.Any(c => SemanticFacts.IsSameName(c.Name, field.ControlName)) &&
-                !disabledTexts.Any(text => DeclaresControl(text, field.ControlName)))
+                !memberNames.Any(name => SemanticFacts.IsSameName(name, field.ControlName)) &&
+                !disabledTexts.Any(text => DeclaresMember(text, field.ControlName)))
             .ToList();
     }
 
-    // The controls in an inactive #if branch are plain text, not nodes, but clash with an inserted control as soon as the
-    // branch becomes active. This matches 'field(id;' with any spacing, casing and quoting.
-    private static bool DeclaresControl(string disabledText, string controlName) =>
+    // The members in an inactive #if branch are plain text, not nodes, but clash with an inserted control as soon as the
+    // branch becomes active. This matches 'field(id;', 'group(id)' and 'procedure id(' with any spacing, casing and quoting.
+    private static bool DeclaresMember(string disabledText, string name) =>
         Regex.IsMatch(
             disabledText,
-            $@"\(\s*(?:{controlName}|""{controlName}"")\s*;",
+            $@"\(\s*(?:{name}|""{name}"")\s*[;)]|\bprocedure\s*(?:\b{name}|""{name}"")\s*\(",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
             RegexTimeout);
 
-    private static PageGroupSyntax InsertFields(PageGroupSyntax repeater, List<(string RecField, string ControlName)> fields)
+    private static PageGroupSyntax InsertFields(
+        PageGroupSyntax repeater, List<(string RecField, string ControlName)> fields, SyntaxTrivia lineBreak)
     {
-        var referenceField = repeater.Controls.OfType<PageFieldSyntax>().FirstOrDefault();
-        SyntaxTrivia eolTrivia;
-        SyntaxTriviaList indentation;
+        var repeaterIndentation = GetIndentation(repeater.GetLeadingTrivia());
 
-        if (referenceField is null)
-        {
-            // An empty repeater: one level deeper than its closing brace.
-            eolTrivia = repeater.GetLineBreak();
-            indentation = GetIndentation(repeater.CloseBraceToken.LeadingTrivia).Add(SyntaxFactory.WhiteSpace("    ", elastic: false));
-        }
-        else
-        {
-            eolTrivia = referenceField
-                .GetLastToken()
-                .TrailingTrivia
-                .FirstOrDefault(t => t.IsKind(EnumProvider.SyntaxKind.EndOfLineTrivia));
-            indentation = GetIndentation(referenceField.GetLeadingTrivia());
-        }
+        // Align with the first field when it starts its own line, otherwise go one level deeper than the repeater.
+        var indentation = repeater.Controls.FirstOrDefault() is { } first && EndsLine(first.GetFirstToken().GetPreviousToken())
+            ? GetIndentation(first.GetLeadingTrivia())
+            : repeaterIndentation.AddRange(GetIndentationUnit(repeater, repeaterIndentation));
 
         var newControls = fields
-            .Select(f => (ControlBaseSyntax)CreatePageField(f.ControlName, f.RecField, eolTrivia).WithLeadingTrivia(indentation))
+            .Select(f => (ControlBaseSyntax)CreatePageField(f.ControlName, f.RecField, lineBreak).WithLeadingTrivia(indentation))
             .ToList();
 
-        // A directive that closes a block around the last control (#endif, #endregion, #pragma warning restore) is
-        // leading trivia of the token after the controls. Keep it before the new controls, so they stay outside the block.
-        if (repeater.Controls.Any())
+        var previousToken = GetTokenBeforeInsertion(repeater);
+        var nextToken = previousToken.GetNextToken();
+        var newPreviousToken = previousToken;
+        var newNextToken = nextToken;
+
+        if (EndsLine(previousToken))
         {
-            var nextToken = repeater.Controls.Last().GetLastToken().GetNextToken();
+            // A directive that closes a block around the last control (#endif, #endregion, #pragma warning restore) is
+            // leading trivia of the next token. Keep it before the new controls, so they stay outside the block.
             var nextLeading = nextToken.LeadingTrivia.ToList();
             int directivesEnd = nextLeading.FindLastIndex(t => t.IsDirective) + 1;
             if (directivesEnd > 0)
             {
                 newControls[0] = newControls[0].WithLeadingTrivia(
                     SyntaxFactory.TriviaList(nextLeading.Take(directivesEnd).Concat(indentation)));
-                repeater = repeater.ReplaceToken(nextToken,
-                    nextToken.WithLeadingTrivia(SyntaxFactory.TriviaList(nextLeading.Skip(directivesEnd))));
+                newNextToken = nextToken.WithLeadingTrivia(SyntaxFactory.TriviaList(nextLeading.Skip(directivesEnd)));
             }
         }
+        else
+        {
+            // The braces share a line: give the new controls and the token after them a line of their own.
+            newPreviousToken = previousToken.WithTrailingTrivia(SyntaxFactory.TriviaList(
+                previousToken.TrailingTrivia
+                    .Reverse()
+                    .SkipWhile(t => t.IsKind(EnumProvider.SyntaxKind.WhiteSpaceTrivia))
+                    .Reverse()
+                    .Append(lineBreak)));
+            newNextToken = nextToken.WithLeadingTrivia(repeaterIndentation.AddRange(nextToken.LeadingTrivia));
+        }
+
+        repeater = repeater.ReplaceTokens(
+            new[] { previousToken, nextToken },
+            (original, _) => original == previousToken ? newPreviousToken : newNextToken);
 
         return repeater.WithControls(repeater.Controls.AddRange(newControls));
+    }
+
+    private static SyntaxToken GetTokenBeforeInsertion(PageGroupSyntax repeater)
+    {
+        if (repeater.Controls.Any())
+            return repeater.Controls.Last().GetLastToken();
+
+        return repeater.PropertyList is { } propertyList && propertyList.Properties.Any()
+            ? propertyList.GetLastToken()
+            : repeater.OpenBraceToken;
+    }
+
+    private static bool EndsLine(SyntaxToken token) =>
+        token.TrailingTrivia.Any(t => t.IsKind(EnumProvider.SyntaxKind.EndOfLineTrivia));
+
+    // One level is what the repeater is indented deeper than the area or group around it, in tabs or spaces.
+    private static SyntaxTriviaList GetIndentationUnit(PageGroupSyntax repeater, SyntaxTriviaList repeaterIndentation)
+    {
+        string inner = repeaterIndentation.ToFullString();
+        string outer = repeater.Parent is null ? string.Empty : GetIndentation(repeater.Parent.GetLeadingTrivia()).ToFullString();
+
+        string unit = inner.Length > outer.Length && inner.StartsWith(outer, StringComparison.Ordinal)
+            ? inner.Substring(outer.Length)
+            : "    ";
+
+        return SyntaxFactory.TriviaList(SyntaxFactory.WhiteSpace(unit, elastic: false));
     }
 
     // Only the whitespace: the rest of the leading trivia (comments, directives) belongs to the token that carries it.
@@ -206,6 +244,9 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
         SyntaxFactory.TriviaList(
             leadingTrivia.Reverse().TakeWhile(t => t.IsKind(EnumProvider.SyntaxKind.WhiteSpaceTrivia)));
 
+    // Builds: field(<ControlName>; Rec.<FieldName>) { }
+    // Every token has explicit trivia. Elastic trivia would make the host format the control, which indents with spaces in
+    // steps of four whatever the file uses.
     private static PageFieldSyntax CreatePageField(string controlName, string fieldName, SyntaxTrivia endOfLineTrivia)
     {
         var empty = SyntaxFactory.TriviaList();
@@ -213,11 +254,14 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
         var eol = SyntaxFactory.TriviaList(endOfLineTrivia);
 
         return SyntaxFactory.PageField(
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.FieldKeyword),
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.OpenParenToken),
-            SyntaxFactory.IdentifierName(controlName),
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.SemicolonToken),
-            CreateRecFieldExpression(fieldName),
+            SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.FieldKeyword, empty),
+            SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.OpenParenToken, empty),
+            CreateIdentifierName(controlName),
+            SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.SemicolonToken, space),
+            SyntaxFactory.QualifiedName(
+                CreateIdentifierName("Rec"),
+                SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.DotToken, empty),
+                CreateIdentifierName(fieldName)),
             SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.CloseParenToken, space),
             SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.OpenBraceToken, space),
             SyntaxFactory.PropertyList(),
@@ -225,11 +269,6 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
             SyntaxFactory.Token(empty, EnumProvider.SyntaxKind.CloseBraceToken, eol));
     }
 
-    private static QualifiedNameSyntax CreateRecFieldExpression(string fieldName)
-    {
-        // Builds: Rec.<FieldName>
-        return SyntaxFactory.QualifiedName(
-            SyntaxFactory.IdentifierName("Rec"),
-            SyntaxFactory.IdentifierName(fieldName));
-    }
+    private static IdentifierNameSyntax CreateIdentifierName(string name) =>
+        SyntaxFactory.IdentifierName(name).WithoutTrivia();
 }
