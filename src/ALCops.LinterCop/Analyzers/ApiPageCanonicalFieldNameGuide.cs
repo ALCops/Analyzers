@@ -3,7 +3,6 @@ using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 
 namespace ALCops.LinterCop.Analyzers;
 
@@ -48,7 +47,7 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
             if (string.IsNullOrEmpty(descriptiveName) || field.Name == descriptiveName)
                 continue;
 
-            if (!HasSourceRecordReceiver(field, ctx, ref semanticModel))
+            if (!field.IsSourceRecordField(ctx.Compilation, ref semanticModel, ctx.CancellationToken))
                 continue;
 
             ctx.ReportDiagnostic(Diagnostic.Create(
@@ -80,19 +79,5 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
         input = input.Replace("No", "Number");
         input = input.Replace("no", "number");
         return input;
-    }
-
-    // Every way to reach the source record binds to the synthesized Rec global: Rec."No.", this.Rec."No." and the
-    // bare "No.", for which the binder inserts the receiver. xRec is synthesized as well, hence the name check.
-    private static bool HasSourceRecordReceiver(IControlSymbol controlSymbol, SymbolAnalysisContext ctx, ref SemanticModel? semanticModel)
-    {
-        if (controlSymbol.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken) is not PageFieldSyntax { Expression: { } expression })
-            return false;
-
-        semanticModel ??= ctx.Compilation.GetSemanticModel(expression.SyntaxTree);
-
-        return semanticModel.GetOperation(expression, ctx.CancellationToken) is IFieldAccess { Instance: IGlobalReferenceExpression receiver } &&
-            receiver.GlobalVariable is { IsSynthesized: true } variable &&
-            SemanticFacts.IsSameName(variable.Name, "Rec");
     }
 }
