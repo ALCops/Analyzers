@@ -1,0 +1,27 @@
+page 50100 MyApiPage
+{
+    PageType = API;
+    APIPublisher = 'MyPublisher';
+    APIGroup = 'MyGroup';
+    EntityName = 'MyEntityName';
+    EntitySetName = 'MyEntitySetName';
+    SourceTable = MyTable;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field([|no|]; OtherRec."No.") { }
+            }
+        }
+    }
+
+    var
+        OtherRec: Record MyOtherTable;
+}
+
+table 50100 MyTable { fields { field(1; "No."; Code[20]) { } } }
+table 50101 MyOtherTable { fields { field(1; "No."; Code[20]) { } } }
