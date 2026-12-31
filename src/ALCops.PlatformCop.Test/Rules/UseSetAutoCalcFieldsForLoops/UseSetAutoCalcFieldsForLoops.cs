@@ -92,6 +92,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallThenConditionalClear")]
     [TestCase("ExistingCallThenClearWithoutParentheses")]
     [TestCase("ExistingCallThenOtherVariableCleared")]
+    [TestCase("ExistingCallThenClearInOuterLoop")]
+    [TestCase("ExistingCallOuterLoopClearsOtherVariable")]
     [TestCase("TwoCalcFieldsFixOne")]
     public async Task HasFix(string testCase)
     {

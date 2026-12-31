@@ -201,9 +201,9 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// <summary>
     /// Finds the SetAutoCalcFields call on the same variable that always runs before the insertion target:
     /// the nearest one among the preceding siblings of the target and of each statement around it. A call
-    /// inside a branch is not a sibling, so it is not found. Null when a statement in between may reset the
-    /// list or when a directive might make the call conditional; a new call is then inserted, which is
-    /// always correct because repeated calls add to the list.
+    /// inside a branch is not a sibling, so it is not found. Null when a statement in between or a loop around
+    /// the target may reset the list, or when a directive might make the call conditional; a new call is
+    /// then inserted, which is always correct because repeated calls add to the list.
     /// </summary>
     private static ExpressionStatementSyntax? FindExistingCall(
         CalcFieldsCall call, SemanticModel semanticModel, CancellationToken cancellationToken)
@@ -211,6 +211,14 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         for (StatementSyntax? current = call.Target; current is not null;
             current = current.Parent?.FirstAncestorOrSelf<StatementSyntax>())
         {
+            // A reset after the target in an enclosing loop runs before the target's next iteration.
+            if (current != call.Target
+                && current is RepeatStatementSyntax or WhileStatementSyntax or ForStatementSyntax or ForEachStatementSyntax
+                && MayResetAutoCalcFields(current, call.Variable, semanticModel, cancellationToken))
+            {
+                return null;
+            }
+
             SyntaxList<StatementSyntax> siblings = current.Parent switch
             {
                 BlockSyntax block => block.Statements,
@@ -225,11 +233,8 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 if (siblings[i + 1].GetFirstToken().ContainsDirectives)
                     return null;
 
-                if (siblings[i].DescendantNodesAndSelf().Any(
-                    node => ResetsAutoCalcFields(node, call.Variable, semanticModel, cancellationToken)))
-                {
+                if (MayResetAutoCalcFields(siblings[i], call.Variable, semanticModel, cancellationToken))
                     return null;
-                }
 
                 if (siblings[i] is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } } statement
                     && IsSetAutoCalcFields(memberAccess, call.Variable, semanticModel, cancellationToken))
@@ -241,6 +246,11 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
         return null;
     }
+
+    private static bool MayResetAutoCalcFields(StatementSyntax statement, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        statement.DescendantNodesAndSelf().Any(
+            node => ResetsAutoCalcFields(node, variable, semanticModel, cancellationToken));
 
     /// <summary>
     /// Whether <paramref name="node"/> may reset the variable's list of automatically calculated fields:
