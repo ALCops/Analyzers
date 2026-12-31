@@ -20,7 +20,11 @@ namespace ALCops.ApplicationCop.Test
 
         [Test]
         [TestCase("FieldOmittedPage")]
+        [TestCase("FieldOmittedPageNamespaced")]
+        [TestCase("FieldOnOtherTablePageNamedVariable")]
+        [TestCase("FieldOnRequestPageRecSelf")]
         [TestCase("ObsoleteStateNo")]
+        [TestCase("OtherTableFieldOnPageNamedVariable")]
         [TestCase("TableExtension")]
         [TestCase("TableExtensionBaseDrillDownPageId")]
         [TestCase("TableExtensionBaseLookupPageId")]
@@ -51,7 +55,14 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("AllowInCustomizationsOnTable")]
         [TestCase("AllowInCustomizationsOnTableExtension")]
         [TestCase("DisabledField")]
+        [TestCase("FieldOnOtherTablePageWithoutOwnPageNamedVariable")]
         [TestCase("FieldOnPage")]
+        [TestCase("FieldOnPageBareSelf")]
+        [TestCase("FieldOnPageBareSelfInPageExtension")]
+        [TestCase("FieldOnPageNamedVariable")]
+        [TestCase("FieldOnPageNamedVariableInPageExtension")]
+        [TestCase("FieldOnPageNamespacedNamedVariable")]
+        [TestCase("FieldOnPageNamespacedRecSelf")]
         [TestCase("FieldTypeNotSupported")]
         [TestCase("FlowFilterField")]
         [TestCase("ObsoleteStatePending")]
@@ -60,7 +71,7 @@ namespace ALCops.ApplicationCop.Test
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["TableExtension", "AllowInCustomizationsOnTableExtension"],
+                ["TableExtension", "AllowInCustomizationsOnTableExtension", "FieldOnPageBareSelfInPageExtension", "FieldOnPageNamedVariableInPageExtension"],
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
