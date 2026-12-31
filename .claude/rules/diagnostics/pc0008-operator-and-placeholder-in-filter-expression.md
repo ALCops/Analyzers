@@ -21,6 +21,7 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 | Matched on the built-in method name, not on the `Table` class | `Query.SetFilter` has the same signature (column, filter, values) as the record method. The receiver is never read, so every receiver form binds the same way. |
 | The second argument must be typed `String` | The filter parameter of the record and query method is a `String`. The second argument of `FieldRef.SetFilter` is a substitution value (`Joker`), where an operator and a placeholder are plain data. |
 | Only a literal filter expression is read | A label, constant or concatenation would need value tracking. |
+| The literal is read without its trivia (`ToString()`, not `GetText()`) | `SyntaxNode.GetText()` writes leading and trailing trivia, so the delimiters and text of a neighbouring comment would count as filter operators and placeholders. |
 | Obsolete code is reported (no `IsObsolete()` check) | The published rule page documents the rule as not ignoring obsolete code: the filter is wrong at runtime either way. |
 
 ### Receiver-form verdicts
@@ -46,6 +47,7 @@ The CodeFix replaces only the argument list and keeps the receiver as written; a
 | Namespaced, fully qualified variable | ok | `Namespaced` | ok, `Namespaced` |
 | `FieldRef`, literal passed as substitution value | fixed, no longer reported | `FieldRefValueArgument` (`NoDiagnostic/`) | n/a |
 | `FieldRef`, literal passed as filter expression | known limitation | `FieldRefFilterArgument` (`NoDiagnostic/`) | n/a |
+| Valid literal next to a comment with filter characters or a placeholder | fixed, no longer reported | `CommentBesideLiteral` (`NoDiagnostic/`) | n/a |
 | User-defined `SetFilter` (named, bare, `this`) | by design, not reported | `UserDefinedProcedure`, `UserDefinedProcedureThisSelf` (`NoDiagnostic/`) | n/a |
 
 ## Deliberate non-reports

@@ -52,7 +52,7 @@ public sealed class OperatorAndPlaceholderInFilterExpression : DiagnosticAnalyze
         if (value.Syntax is not LiteralExpressionSyntax literal)
             return;
 
-        string filterText = literal.GetText().ToString();
+        string filterText = literal.ToString();
         if (string.IsNullOrEmpty(filterText))
             return;
 

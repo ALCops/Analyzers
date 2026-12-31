@@ -77,6 +77,7 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("SetFilter")]
+        [TestCase("CommentBesideLiteral")]
         [TestCase("FieldRefFilterArgument")]
         [TestCase("FieldRefValueArgument")]
         [TestCase("UserDefinedProcedure")]
