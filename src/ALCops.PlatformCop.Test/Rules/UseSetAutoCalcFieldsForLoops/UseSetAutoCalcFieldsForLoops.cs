@@ -1,4 +1,5 @@
 using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.PlatformCop.Test;
@@ -68,6 +69,25 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("IfFindSetRepeatUntil")]
     [TestCase("IfFindSetBeginRepeatUntil")]
     [TestCase("ThisQualifiedGlobalVariable")]
+    [TestCase("UnblockedThenBranch")]
+    [TestCase("UnblockedThenBranchBeforeElse")]
+    [TestCase("UnblockedThenBranchJoinsElse")]
+    [TestCase("ReporterShape")]
+    [TestCase("CommentAbove")]
+    [TestCase("TrailingComment")]
+    [TestCase("CalcFieldsLastInLoop")]
+    [TestCase("SameLineBeforeNextStatement")]
+    [TestCase("SameLineAfterPreviousStatement")]
+    [TestCase("ExistingCallAppend")]
+    [TestCase("ExistingCallInOuterBlock")]
+    [TestCase("ExistingCallCleared")]
+    [TestCase("ExistingCallSameField")]
+    [TestCase("ExistingCallOtherVariable")]
+    [TestCase("ExistingCallInBranch")]
+    [TestCase("ExistingCallQuotedField")]
+    [TestCase("ExistingCallWithDirective")]
+    [TestCase("ExistingCallInsideConditionalDirective")]
+    [TestCase("TwoCalcFieldsFixOne")]
     public async Task HasFix(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -92,8 +112,76 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     }
 
     [Test]
-    [TestCase("UnblockedThenBranch")]
-    [TestCase("UnblockedThenBranchBeforeElse")]
+    [TestCase("ReporterShape")]
+    [TestCase("TwoCalcFieldsSameLoop")]
+    [TestCase("TwoLoops")]
+    [TestCase("ExistingCallTwoCalcFields")]
+    [TestCase("ExistingCallTwoLoops")]
+    [TestCase("NestedLoops")]
+    [TestCase("CalcFieldsBeforeInnerLoop")]
+    [TestCase("EmbeddedTargetTwoCalcFields")]
+    public async Task HasFixAll(string testCase)
+    {
+        var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+            .ConfigureAwait(false);
+
+        var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+            .ConfigureAwait(false);
+
+        var fixture = RoslynFixtureFactory.Create<UseSetAutoCalcFieldsForLoopsCodeFixProvider>(
+            new CodeFixTestFixtureConfig
+            {
+                AdditionalAnalyzers = [_analyzer]
+            });
+
+        fixture.TestFixAll(
+            currentCode,
+            expectedCode,
+            DiagnosticIds.UseSetAutoCalcFieldsForLoops,
+            codeFixIndex: 0,
+            equivalenceKey: nameof(UseSetAutoCalcFieldsForLoopsCodeFixProvider));
+    }
+
+    [Test]
+    [TestCase("ReporterShape")]
+    [TestCase("TwoCalcFieldsSameLoop")]
+    [TestCase("TwoLoops")]
+    [TestCase("ExistingCallTwoCalcFields")]
+    [TestCase("ExistingCallTwoLoops")]
+    [TestCase("NestedLoops")]
+    [TestCase("CalcFieldsBeforeInnerLoop")]
+    [TestCase("EmbeddedTargetTwoCalcFields")]
+    public async Task HasFixAllInProject(string testCase)
+    {
+        var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+            .ConfigureAwait(false);
+
+        var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+            .ConfigureAwait(false);
+
+        var fixture = RoslynFixtureFactory.Create<UseSetAutoCalcFieldsForLoopsCodeFixProvider>(
+            new CodeFixTestFixtureConfig
+            {
+                AdditionalAnalyzers = [_analyzer]
+            });
+
+        fixture.TestFixAll(
+            currentCode,
+            expectedCode,
+            DiagnosticIds.UseSetAutoCalcFieldsForLoops,
+            codeFixIndex: 0,
+            equivalenceKey: nameof(UseSetAutoCalcFieldsForLoopsCodeFixProvider),
+            scope: FixAllScope.Project);
+    }
+
+    [Test]
+    [TestCase("IfNotCleanDirectiveAroundCalcFields")]
+    [TestCase("IfCleanDirectiveAroundCalcFields")]
+    [TestCase("PragmaAroundCalcFields")]
+    [TestCase("RegionAroundCalcFields")]
+    [TestCase("ConditionalDirectiveBeforeTarget")]
+    [TestCase("CalcFieldsAsLoopBody")]
+    [TestCase("CalcFieldsResultAssigned")]
     public async Task NoFix(string testCase)
     {
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
@@ -105,8 +193,6 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 AdditionalAnalyzers = [_analyzer]
             });
 
-        // The insertion target is an unblocked then-branch: no statement list to
-        // insert into, so no CodeFix must be offered (issue #398).
         fixture.NoCodeFix(code, DiagnosticDescriptors.UseSetAutoCalcFieldsForLoops);
     }
 }

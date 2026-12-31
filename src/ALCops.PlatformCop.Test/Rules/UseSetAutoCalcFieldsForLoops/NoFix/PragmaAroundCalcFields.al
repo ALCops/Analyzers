@@ -1,16 +1,17 @@
 codeunit 50100 MyCodeunit
 {
-    procedure MyProcedure(Process: Boolean)
+    procedure MyProcedure()
     var
         MyTable: Record MyTable;
+        Total: Integer;
     begin
-        if Process then
-            if MyTable.FindSet() then
-                repeat
-                    [|MyTable.CalcFields(MyFlowField)|];
-                until MyTable.Next() = 0
-        else
-            exit;
+        if MyTable.FindSet() then
+            repeat
+#pragma warning disable AA0001
+                [|MyTable.CalcFields(MyFlowField)|];
+#pragma warning restore AA0001
+                Total += MyTable.MyFlowField;
+            until MyTable.Next() = 0;
     end;
 }
 
