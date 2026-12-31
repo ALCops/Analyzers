@@ -67,6 +67,12 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ReportDataItemBareSelf")]
         [TestCase("ReportDataItemBareSelfWithoutParentheses")]
         [TestCase("XmlPortTableElementNamed")]
+        [TestCase("ReportRec")]
+        [TestCase("ReportBareSelf")]
+        [TestCase("XmlPortRec")]
+        [TestCase("XmlPortBareSelf")]
+        [TestCase("ReportExtensionDataItemNamed")]
+        [TestCase("ReportExtensionDataItemBareSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -76,7 +82,7 @@ namespace ALCops.ApplicationCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["BareCallInTableExtension", "RecSelfCallInTableExtension", "ReportExtensionRequestPageNamedVariable"],
+                ["BareCallInTableExtension", "RecSelfCallInTableExtension", "ReportExtensionRequestPageNamedVariable", "ReportExtensionDataItemNamed", "ReportExtensionDataItemBareSelf"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -184,6 +190,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("RequestPageBareSelf")]
         [TestCase("RequestPageExistingPermissions")]
         [TestCase("XmlPortRequestPageRec")]
+        [TestCase("ReportRec")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
