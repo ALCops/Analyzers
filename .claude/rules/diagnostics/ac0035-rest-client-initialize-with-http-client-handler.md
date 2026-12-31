@@ -71,7 +71,7 @@ The axis is the call to a procedure of the same object that receives the tracked
 ## Known issues
 
 - A same-named codeunit 2360 from another module would count as the default handler (id and name match only); accepted.
-- A client declared in the `var` section of a request page is never checked, also on a reportextension or xmlport request page: `AnalyzeObject` collects globals from the members of the top-level object only, while `CollectMethods` descends into request pages. Locals of request page procedures and triggers are checked. Collecting those globals too would widen the reported set.
+- A client declared in the `var` section of a request page is never checked, also on a reportextension or xmlport request page: `AnalyzeObject` collects globals from the members of the top-level object only, while `CollectMethods` descends into request pages. Locals of request page procedures and triggers are checked. Collecting those globals too would widen the reported set. Tracked in [#813](https://github.com/ALCops/Analyzers/issues/813).
 - A call that fails to bind (for example a root passed where an `Integer` is expected) makes the root unknown, so a default initialization reachable only through that call is not reported; the compiler error is the signal there.
 
 ## SDK facts
