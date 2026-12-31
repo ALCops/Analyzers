@@ -21,7 +21,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, `ExitStatement` an
 | BigInteger to an Integer key in `Record.Get` is PC0022 (Warning), not PC0013 (Error) | Whether the value fits is only known at runtime, like unbounded text to `Code[10]`. PC0013 is for mismatches that are certain from the declarations, such as `Text[100]` to `Code[10]`. The compiler takes the same position: it has an implicit BigInteger to Integer conversion, and reports the narrowing as a Warning (AL0662, AL0663) in property expressions. |
 | Numeric narrowing is limited to `Record.Get` | Microsoft widens table fields from Integer to BigInteger while the keys they refer to stay Integer, so these lookups are where the narrowing appears without the developer choosing it. Covering every numeric assignment was rejected as a much larger rule. |
 | The type check runs before the length comparison | An Integer field has no text length, so the length path skips it. |
-| A parenthesized value is reported like the bare value, also inside a concatenation | Parentheses do not shorten a value. AA0139 does not look through them, so this is wider than Microsoft's rule. |
+| A parenthesized value is reported like the bare value, also inside a concatenation; a parenthesized filter string or length argument (`CopyStr(MyText, 1, (10))`) is read like the bare one | Parentheses change neither a value nor its length. AA0139 does not look through them, so this is wider than Microsoft's rule. |
 
 ### Receiver-form verdicts
 
@@ -76,6 +76,7 @@ Values that fit stay silent through `Rec`, bare self and `this`: `RecordAccessFi
 
 - A range check around the call does not silence the numeric report, because the rule does no flow analysis. Assigning to an Integer variable after the check does.
 - A concatenation with an unbounded `Text` (`'A' + MyText`) is not reported (`GetMethodConcatenationWithUnboundedText`): unbounded counts as `int.MaxValue`, and the addition overflows to a negative length. The calculation is copied from AA0139, which has the same defect. Correcting it would widen the reported set and is undecided.
+
 ## SDK facts
 
 - `BigInteger` to `Integer` classifies as `ConversionKind.ImplicitNumericToSmaller` (verified against SDK 12.0.13.24028 in `../nav-sdk-source`, `Conversions.cs`, `ImplicitNumericToSmallerConversions`).
@@ -83,6 +84,7 @@ Values that fit stay silent through `Rec`, bare self and `this`: `RecordAccessFi
 - AL0662 and AL0663 are reported for property expressions only; they are absent at SDK 17.0.33.55542 and present at 18.0.41.39415 (`ErrorCode.cs`, `BoundPropertyExpressionFactory.cs`).
 - AA0139 sizes `IncStr`, `DelChr`, `DelStr`, `ConvertStr`, `LowerCase` and `UpperCase` as the declared length of their first argument (`Rule139DoNotAssignToStringWithSmallerCapacity.cs` in `../nav-sdk-source`); this rule copies that table.
 - `ITableTypeSymbol.PrimaryKey` is null when the compiler finds neither a declared key nor a field that can form one, such as `fields { }` (AL0366); the analyzer still runs on such a document (verified against SDK 12.0.13.24028, `TableTypeSymbol.GetPrimaryKey`).
+- A conversion around the length-carrying argument of a text built-in marks a text argument (`LowerCase(MyText)`), an Integer length has none. The length calculation therefore strips parentheses only: stripping conversions too would let a nested call such as `LowerCase(MyFunc(MyCode))` be sized by the inner call's arguments (`CalculateBuiltInMethodResultLength`).
 - `FieldRef.SetFilter(String, Value, ...)` shares its name with the `Table` and `Query` built-ins but takes no field (verified against SDK 12.0.13.24028, `FieldRefClassTypeSymbol.cs`).
 - Parentheses bind as an `IParenthesizedExpression` that passes on the type and constant value of its operand (verified against SDK 12.0.13.24028, `Binder.BindParenthesizedExpression`).
 - A literal with the `L` suffix is typed BigInteger whatever its value, and its constant value is a boxed `long` (verified against SDK 12.0.13.24028, `Lexer.cs`, `NavTypeExtensions.cs`, `Binder.BindLiteralConstant`).
@@ -102,6 +104,7 @@ Values that fit stay silent through `Rec`, bare self and `this`: `RecordAccessFi
 | Not registered for `Get` | The arguments are key values, so none of them names the field whose length `MaxStrLen` needs, and a truncated key silently looks up another record. Reading the length from the primary key was rejected for that second reason. |
 | The value's direct container decides the shape, not the nearest ancestor of a kind | `Found := MyTable.Get(Value)` has an assignment above the value that is not its target. |
 | `MaxStrLen` gets the field with the receiver as written, or the first argument unchanged when it already names its record | Keeps the author's receiver form. Trivia is stripped from the copy only, so comments and directives are neither lost nor duplicated. |
+| The method name is unquoted before it is compared | `MyTable."Validate"(...)` is reported, so it needs the fix as well; the identifier's `ValueText` keeps the quotes. |
 
 ## CodeFix: PossibleOverflowAssigningAppendMaxLengthToLabelCodeFix
 
