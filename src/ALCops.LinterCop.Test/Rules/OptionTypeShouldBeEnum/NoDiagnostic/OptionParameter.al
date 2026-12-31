@@ -1,15 +1,14 @@
-//TODO: Test with an codeunit from a dependency extension so the ."GetLocation().IsInSource" returns false
 codeunit 50100 MyCodeunit
 {
     var
-        ModeGlobal: Option "None","Allow deletion",Match; // Should not raise a diagnostic
+        [|ModeGlobal|]: Option "None","Allow deletion",Match;
 
     procedure MyProcedure()
     var
-        ReservationManagement: Codeunit "Reservation Management";
-        ModeLocal: Option "None","Allow deletion",Match; // Should not raise a diagnostic
+        MyHelper: Codeunit "Dep Codeunit";
+        [|ModeLocal|]: Option "None","Allow deletion",Match;
     begin
-        ReservationManagement.SetItemTrackingHandling(ModeLocal);
-        ReservationManagement.SetItemTrackingHandling(ModeGlobal);
+        MyHelper.SetMode(ModeLocal);
+        MyHelper.SetMode(ModeGlobal);
     end;
 }

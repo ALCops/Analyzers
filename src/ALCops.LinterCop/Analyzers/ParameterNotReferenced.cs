@@ -52,7 +52,7 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         // A body with binding errors loses references under invalid nodes, so keep the name result.
         if (candidates.Count > 0
             && context.SemanticModel.GetOperation(methodSyntax.Body, context.CancellationToken) is IOperation { IsInvalid: false } body)
-            new ParameterReferenceWalker(candidates).Visit(body);
+            new ParameterReferenceWalker(candidates, context.SemanticModel, context.CancellationToken).Visit(body);
         else
             candidates.Clear();
 
@@ -95,7 +95,10 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         return candidates;
     }
 
-    private sealed class ParameterReferenceWalker(HashSet<IParameterSymbol> unconfirmed) : OperationWalker
+    private sealed class ParameterReferenceWalker(
+        HashSet<IParameterSymbol> unconfirmed,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken) : OperationWalker
     {
         public override void Visit(IOperation operation)
         {
@@ -105,6 +108,25 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
 
         public override void VisitParameterReferenceExpression(IParameterReferenceExpression operation) =>
             unconfirmed.Remove(operation.Parameter);
+
+        // The implicit Rec receiver of a bare record call carries the whole object as its syntax, so only
+        // the receiver of a member access (OtherPage.MyProtectedVar) is visited. It is bound from syntax
+        // because IGlobalReferenceExpression has no Instance on the oldest supported SDK.
+        public override void VisitGlobalReferenceExpression(IGlobalReferenceExpression operation)
+        {
+            if (operation.Syntax is not MemberAccessExpressionSyntax memberAccess)
+                return;
+
+            if (semanticModel.GetOperation(memberAccess.Expression, cancellationToken) is { } receiver)
+                Visit(receiver);
+            else
+                ConfirmByIdentifiers(memberAccess.Expression);
+        }
+
+        // Enum::Status names the type, never a parameter; a parameter in Status::Open binds as a parameter.
+        public override void VisitEnumTypeAccess(IOperation operation)
+        {
+        }
 
         // The SDK walker does not descend into these member accesses; visit their receiver.
         public override void VisitTestPartAccess(ITestPartAccess operation) => Visit(operation.Instance);
@@ -122,16 +144,25 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         public override void VisitXmlPortNodeAccess(IXmlPortNodeAccess operation) => Visit(operation.Instance);
 
         // Nor into is/as and conditional expressions, which the netstandard SDK cannot name;
-        // inside them (and the leaves) a candidate is confirmed by name, as before binding.
-        public override void DefaultVisit(IOperation operation)
+        // inside them (and the leaves) the identifiers are bound one by one.
+        public override void DefaultVisit(IOperation operation) => ConfirmByIdentifiers(operation.Syntax);
+
+        private void ConfirmByIdentifiers(SyntaxNode? syntax)
         {
-            foreach (SyntaxNode node in operation.Syntax?.DescendantNodesAndSelf() ?? [])
+            foreach (SyntaxNode node in syntax?.DescendantNodesAndSelf() ?? [])
             {
                 if (node is not IdentifierNameSyntax identifier)
                     continue;
 
                 string name = identifier.Unquoted();
-                unconfirmed.RemoveWhere(parameter => SemanticFacts.NameEqualityComparer.Equals(parameter.Name, name));
+                IParameterSymbol? candidate = unconfirmed.FirstOrDefault(parameter => SemanticFacts.NameEqualityComparer.Equals(parameter.Name, name));
+                if (candidate is null)
+                    continue;
+
+                // An identifier that does not bind may still be the parameter, so its name decides.
+                ISymbol? symbol = semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol;
+                if (symbol is null || symbol.Equals(candidate))
+                    unconfirmed.Remove(candidate);
             }
         }
     }
