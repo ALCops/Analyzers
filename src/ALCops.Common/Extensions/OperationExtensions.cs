@@ -141,6 +141,10 @@ public static class OperationSafeExtensions
 
         var containingType = containingSymbol?.ContainingType;
 
+        // The SDK models a field as a type, so the containing type of a field trigger is the field, not its table.
+        if (containingType is IFieldSymbol field)
+            containingType = field.ContainingType;
+
         if (containingType is IRecordTypeSymbol selfRecord)
         {
             recordType = selfRecord;
