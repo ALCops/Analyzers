@@ -47,18 +47,21 @@ public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixPro
 
     private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        if (!TryGetArgumentList(syntaxRoot.FindNode(span), out var argumentList))
+        if (syntaxRoot.FindNode(span) is not LiteralExpressionSyntax filterLiteral
+            || !TryGetArgumentList(filterLiteral, out var argumentList))
+        {
             return;
+        }
 
-        ctx.RegisterCodeFix(CreateCodeAction(syntaxRoot, argumentList, document, generateFixAll: true), ctx.Diagnostics[0]);
+        ctx.RegisterCodeFix(CreateCodeAction(syntaxRoot, argumentList, filterLiteral, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
 
-    private static OperatorAndPlaceholderInFilterExpressionCodeAction CreateCodeAction(SyntaxNode syntaxRoot, ArgumentListSyntax argumentList, Document document, bool generateFixAll)
+    private static OperatorAndPlaceholderInFilterExpressionCodeAction CreateCodeAction(SyntaxNode syntaxRoot, ArgumentListSyntax argumentList, LiteralExpressionSyntax filterLiteral, Document document, bool generateFixAll)
     {
         return new OperatorAndPlaceholderInFilterExpressionCodeAction(
             PlatformCopAnalyzers.OperatorAndPlaceholderInFilterExpressionCodeAction,
             _ => Task.FromResult(document.WithSyntaxRoot(
-                syntaxRoot.ReplaceNode(argumentList, WrapFilterExpressionInStrSubstNo(argumentList)))),
+                syntaxRoot.ReplaceNode(argumentList, WrapFilterExpressionInStrSubstNo(argumentList, filterLiteral)))),
             nameof(OperatorAndPlaceholderInFilterExpressionCodeFix),
             generateFixAll);
     }
@@ -67,12 +70,16 @@ public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixPro
     /// Finds the argument list of <c>SetFilter(Field, FilterLiteral, Value1 [, Value2...])</c>. Only the arguments are
     /// inspected: the analyzer already bound the method, and its receiver can take any form.
     /// </summary>
-    private static bool TryGetArgumentList(SyntaxNode node, [NotNullWhen(true)] out ArgumentListSyntax? argumentList)
+    private static bool TryGetArgumentList(LiteralExpressionSyntax filterLiteral, [NotNullWhen(true)] out ArgumentListSyntax? argumentList)
     {
-        argumentList = node.Parent as ArgumentListSyntax;
+        SyntaxNode filterExpression = filterLiteral;
+        while (filterExpression.Parent is ParenthesizedExpressionSyntax parenthesized)
+            filterExpression = parenthesized;
+
+        argumentList = filterExpression.Parent as ArgumentListSyntax;
 
         // Without a value there is nothing for StrSubstNo to substitute.
-        if (argumentList is null || argumentList.Arguments.Count < 3 || argumentList.Arguments[1] != node)
+        if (argumentList is null || argumentList.Arguments.Count < 3 || argumentList.Arguments[1] != filterExpression)
             return false;
 
         // The closing parenthesis of StrSubstNo could end up in one branch of a conditional directive.
@@ -82,16 +89,17 @@ public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixPro
 
     // SetFilter(Field, FilterLiteral, Value1, ...) becomes SetFilter(Field, StrSubstNo(FilterLiteral, Value1, ...)).
     // The original separators move along with the arguments, so comments and line breaks stay where they are.
-    private static ArgumentListSyntax WrapFilterExpressionInStrSubstNo(ArgumentListSyntax argumentList)
+    // Parentheses around the literal end up around the StrSubstNo call.
+    private static ArgumentListSyntax WrapFilterExpressionInStrSubstNo(ArgumentListSyntax argumentList, LiteralExpressionSyntax filterLiteral)
     {
         var arguments = argumentList.Arguments;
-        var filterLiteral = arguments[1];
+        var filterExpression = arguments[1];
         var lastArgument = arguments[arguments.Count - 1];
 
         var strSubstNoArguments = arguments.RemoveAt(0);
         strSubstNoArguments = strSubstNoArguments.Replace(
             strSubstNoArguments[0],
-            strSubstNoArguments[0].WithLeadingTrivia(SyntaxFactory.TriviaList()));
+            filterLiteral.WithLeadingTrivia(SyntaxFactory.TriviaList()));
         strSubstNoArguments = strSubstNoArguments.Replace(
             strSubstNoArguments[strSubstNoArguments.Count - 1],
             strSubstNoArguments[strSubstNoArguments.Count - 1].WithTrailingTrivia(SyntaxFactory.TriviaList()));
@@ -100,13 +108,17 @@ public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixPro
                 SyntaxFactory.IdentifierName(StrSubstNoMethodName),
                 SyntaxFactory.ArgumentList(strSubstNoArguments))
             .WithLeadingTrivia(filterLiteral.GetLeadingTrivia())
-            .WithTrailingTrivia(lastArgument.GetTrailingTrivia());
+            .WithTrailingTrivia(SyntaxFactory.TriviaList());
+
+        var newFilterExpression = filterExpression.ReplaceNode(filterLiteral, strSubstNoInvocation);
+        newFilterExpression = newFilterExpression.WithTrailingTrivia(
+            newFilterExpression.GetTrailingTrivia().AddRange(lastArgument.GetTrailingTrivia()));
 
         var setFilterArguments = arguments;
         while (setFilterArguments.Count > 2)
             setFilterArguments = setFilterArguments.RemoveAt(setFilterArguments.Count - 1);
 
         return argumentList.WithArguments(
-            setFilterArguments.Replace(setFilterArguments[1], strSubstNoInvocation));
+            setFilterArguments.Replace(setFilterArguments[1], newFilterExpression));
     }
 }

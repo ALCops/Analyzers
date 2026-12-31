@@ -49,7 +49,11 @@ public sealed class OperatorAndPlaceholderInFilterExpression : DiagnosticAnalyze
         if (value.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.String)
             return;
 
-        if (value.Syntax is not LiteralExpressionSyntax literal)
+        SyntaxNode filterExpression = value.Syntax;
+        while (filterExpression is ParenthesizedExpressionSyntax parenthesized)
+            filterExpression = parenthesized.Expression;
+
+        if (filterExpression is not LiteralExpressionSyntax literal)
             return;
 
         string filterText = literal.ToString();
