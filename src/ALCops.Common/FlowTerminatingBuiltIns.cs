@@ -21,10 +21,12 @@ public static class FlowTerminatingBuiltIns
     /// </summary>
     /// <remarks>
     /// Valid calls must match the exact built-in class and method pair: <c>Dialog.Error</c>,
-    /// <c>Table.FieldError</c>, or <c>FieldRef.FieldError</c>. Invalid calls are accepted only for
-    /// the corresponding built-in receiver types the binder synthesizes while one of these calls is
-    /// incomplete. This prevents analyzer flicker while preserving the distinction from user-defined
-    /// methods with the same name.
+    /// <c>Table.FieldError</c>, or <c>FieldRef.FieldError</c>. Invalid calls are accepted only when
+    /// the binder's error method sits on the matching <c>Dialog</c>, <c>Record</c> or <c>FieldRef</c>
+    /// receiver type or, for a call without a receiver such as a bare <c>FieldError</c> in a table or
+    /// tableextension, on the matching built-in class. This prevents analyzer flicker while a call is
+    /// incomplete and keeps user-defined methods with the same name out, except for an incomplete call
+    /// in a table that overloads <c>FieldError</c> itself: the binder merges those candidates.
     /// </remarks>
     /// <remarks>
     /// Collectible <c>Error(ErrorInfo)</c> calls can return when invoked in an
