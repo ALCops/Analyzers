@@ -1,9 +1,9 @@
-namespace MyNs;
+namespace MyPublisher.MyExtension.MyAppDomain;
 
 interface IParent
 {
 }
 
-interface IChild extends [|myns|].[|iparent|]
+interface IChild extends MyPublisher.[|myextension|].MyAppDomain.[|iparent|]
 {
 }

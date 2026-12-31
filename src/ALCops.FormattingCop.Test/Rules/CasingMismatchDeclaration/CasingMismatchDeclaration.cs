@@ -119,6 +119,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueInTableExtension")]
         [TestCase("ExtendsInterface")]
         [TestCase("NamespacedExtendsInterface")]
+        [TestCase("NamespacedExtendsInterfaceAcrossLines")]
+        [TestCase("NamespacedExtendsInterfaceQuotedPart")]
         [TestCase("ExtendsQuotedInterface")]
         [TestCase("ExtendsMultipleInterfaces")]
         [TestCase("NamespacedExtendsTableExtension")]
@@ -135,7 +137,7 @@ namespace ALCops.FormattingCop.Test
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ExtendsInterface", "NamespacedExtendsInterface", "ExtendsQuotedInterface", "ExtendsMultipleInterfaces"],
+                ["ExtendsInterface", "NamespacedExtendsInterface", "NamespacedExtendsInterfaceAcrossLines", "NamespacedExtendsInterfaceQuotedPart", "ExtendsQuotedInterface", "ExtendsMultipleInterfaces"],
                 testCase,
                 "14.0",
                 "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
@@ -385,6 +387,45 @@ namespace ALCops.FormattingCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("ExtendsSameNamedInterfaces")]
+        public async Task NoDiagnosticWithDependencyProject(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
+                });
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("ExtendsUnresolvedNamespace")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
         }
 
         [Test]

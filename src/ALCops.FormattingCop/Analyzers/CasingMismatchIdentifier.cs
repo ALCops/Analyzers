@@ -782,13 +782,34 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
             var matches = extendedInterfaces
                 .Where(candidate => candidate.Name.IsSameName(name)
-                    && (qualifiedName is null
-                        || candidate.GetContainingNamespaceQualifiedNameWithReflection().IsSameName(qualifiedName.Left.ToString())))
+                    && (qualifiedName is null || IsNamespaceOf(candidate, qualifiedName.Left)))
                 .ToArray();
 
             if (matches.Length == 1 && GetQualifiedNameParts(matches[0]) is string[] nameParts)
                 CompareNameParts(ctx, reference, nameParts);
         }
+    }
+
+    // Compares part by part: the text of the qualifier can hold quotes, line breaks and comments.
+    private static bool IsNamespaceOf(ISymbol symbol, NameSyntax qualifier)
+    {
+        var namespaceParts = GetNamespaceParts(symbol);
+        var current = qualifier;
+
+        for (var index = namespaceParts.Length - 1; index > 0; index--)
+        {
+            if (current is not QualifiedNameSyntax qualified || !IsSamePart(qualified.Right, namespaceParts[index]))
+                return false;
+
+            current = qualified.Left;
+        }
+
+        return namespaceParts.Length > 0
+            && current is IdentifierNameSyntax first
+            && IsSamePart(first, namespaceParts[0]);
+
+        static bool IsSamePart(SimpleNameSyntax part, string declared) =>
+            part.Identifier.ValueText?.UnquoteIdentifier().IsSameName(declared) == true;
     }
 
     // Right-aligned: the reference's parts are matched against the tail of the declared

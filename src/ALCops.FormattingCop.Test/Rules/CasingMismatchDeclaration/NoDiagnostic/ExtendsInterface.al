@@ -1,4 +1,4 @@
-namespace MyNs;
+namespace MyPublisher.MyExtension.MyAppDomain;
 
 interface IFirst
 {
@@ -12,10 +12,10 @@ interface IUnqualifiedChild extends [|IFirst|]
 {
 }
 
-interface IQualifiedChild extends [|MyNs|].[|IFirst|]
+interface IQualifiedChild extends [|MyPublisher|].[|MyExtension|].[|MyAppDomain|].[|IFirst|]
 {
 }
 
-interface IChildOfTwo extends [|IFirst|], [|MyNs|].[|"My Second"|]
+interface IChildOfTwo extends [|IFirst|], [|MyPublisher|].[|MyExtension|].[|MyAppDomain|].[|"My Second"|]
 {
 }

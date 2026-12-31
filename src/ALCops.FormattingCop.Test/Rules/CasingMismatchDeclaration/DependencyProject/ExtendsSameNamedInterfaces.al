@@ -1,0 +1,5 @@
+namespace OtherNs;
+
+interface IFoo
+{
+}
