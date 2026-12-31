@@ -1,5 +1,7 @@
 using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
 namespace ALCops.PlatformCop.Test
@@ -81,7 +83,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ActiveIfAroundLastField")]
         [TestCase("ActiveIfBeforeFirstField")]
         [TestCase("CommentBeforeFirstField")]
+        [TestCase("ControlNameInInactiveBranch")]
         [TestCase("ControlNameUsedByNamedVariable")]
+        [TestCase("EmptyRepeater")]
         [TestCase("ExistingIdImplicitRec")]
         [TestCase("ExistingIdNamespacedBareSelf")]
         [TestCase("ExistingIdNamespacedRecSelf")]
@@ -123,6 +127,8 @@ namespace ALCops.PlatformCop.Test
         }
 
         [Test]
+        [TestCase("ControlNameInInactiveBranch")]
+        [TestCase("ControlNameInInactiveBranchQuoted")]
         [TestCase("ControlNameInOtherCasing")]
         [TestCase("ControlNameUsedByNamedVariable")]
         [TestCase("TwoRepeaters")]
@@ -141,6 +147,24 @@ namespace ALCops.PlatformCop.Test
                 });
 
             fixture.NoCodeFix(code, DiagnosticDescriptors.MandatoryFieldMissingOnApiPage);
+        }
+
+        // The page misses both fields, but the name 'id' is taken: the fix may only be attached to the other diagnostic.
+        [TestCase("ControlNameUsedByNamedVariable", "SystemId", false)]
+        [TestCase("ControlNameUsedByNamedVariable", "SystemModifiedAt", true)]
+        [TestCase("ControlNameInInactiveBranch", "SystemId", false)]
+        [TestCase("ControlNameInInactiveBranch", "SystemModifiedAt", true)]
+        public async Task FixIsOfferedPerDiagnostic(string testCase, string fieldName, bool offered)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var recorder = new OfferRecorder();
+            await recorder.RecordAsync(currentCode).ConfigureAwait(false);
+
+            Assert.That(recorder.Offers, Has.Count.EqualTo(2));
+            Assert.That(recorder.Offers.Single(o => o.Message.Contains($"'Rec.{fieldName}'", StringComparison.Ordinal)).Offered,
+                Is.EqualTo(offered));
         }
 
         [Test]
@@ -189,6 +213,36 @@ namespace ALCops.PlatformCop.Test
                 DiagnosticIds.MandatoryFieldMissingOnApiPage,
                 equivalenceKey: nameof(MandatoryFieldMissingOnApiPageCodeFix),
                 scope: FixAllScope.Project);
+        }
+
+        /// <summary>
+        /// The code fix fixtures hand all diagnostics of the page to the provider at once and do not show which one a fix
+        /// was registered for. This fixture hands them over one by one.
+        /// </summary>
+        private sealed class OfferRecorder : CodeFixTestFixture
+        {
+            public List<(string Message, bool Offered)> Offers { get; } = [];
+
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override CodeFixProvider CreateProvider() => new MandatoryFieldMissingOnApiPageCodeFix();
+
+            public async Task RecordAsync(string markupCode)
+            {
+                var document = CreateDocumentFromCode(new CodeMarkup(markupCode).Code);
+                var compilation = await document.Project.GetCompilationAsync().ConfigureAwait(false);
+                var diagnostics = await compilation!
+                    .WithAnalyzers([_analyzer], new AnalyzerOptions([]))
+                    .GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
+
+                foreach (var diagnostic in diagnostics)
+                {
+                    bool offered = false;
+                    var context = new CodeFixContext(document, diagnostic, (_, _) => offered = true, CancellationToken.None);
+                    await CreateProvider().RegisterCodeFixesAsync(context).ConfigureAwait(false);
+                    Offers.Add((diagnostic.GetMessage(), offered));
+                }
+            }
         }
     }
 }
