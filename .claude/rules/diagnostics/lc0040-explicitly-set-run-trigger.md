@@ -64,5 +64,6 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 
 - `this` and `this.Rec` fixtures are gated on runtime 14.0.
 - Fixtures with a tableextension, pageextension or reportextension of a same-module object are gated on 13.0; the tableextension `this` fixture falls under the 14.0 gate.
+- `ModifyAllTwoPairs` and `ModifyAllTwoPairsRunTriggerTrue` are gated on SDK 30.0.43, the first build with the multi-pair `ModifyAll` overloads (earlier 30.0 prereleases lack them), so they run only on the 30.x legs.
 - The `InDocumentWithErrors` tests use fixtures that do not compile, and assert `NoException` first because the marker assertions do not surface an analyzer exception.
 - `ReportsMethodNameOnly` asserts the message and the exact location text. Markers match on intersection, so `HasDiagnostic` alone passes when the whole call is reported.

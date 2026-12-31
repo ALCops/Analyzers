@@ -67,8 +67,15 @@ namespace ALCops.LinterCop.Test
         [TestCase("ModifyThisSelfInTableExtension")]
         [TestCase("ModifyXmlPortElementNamed")]
         [TestCase("ModifyXmlPortRequestPageRec")]
+        [TestCase("ModifyAllTwoPairs")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ModifyAllTwoPairs"],
+                testCase,
+                "30.0.43",
+                "ModifyAll with several field/value pairs requires runtime version 30.0.");
+
             SkipTestIfVersionIsTooLow(
                 ["InsertThisSelf", "ModifyThisSelfInTableExtension", "ModifyPageThisRec", "ModifyRequestPageThisRec"],
                 testCase,
@@ -113,8 +120,15 @@ namespace ALCops.LinterCop.Test
         [TestCase("StaticBuiltInInTable")]
         [TestCase("ThisSelfRunTriggerTrue")]
         [TestCase("UserProcedureNamedInsert")]
+        [TestCase("ModifyAllTwoPairsRunTriggerTrue")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ModifyAllTwoPairsRunTriggerTrue"],
+                testCase,
+                "30.0.43",
+                "ModifyAll with several field/value pairs requires runtime version 30.0.");
+
             SkipTestIfVersionIsTooLow(
                 ["ThisSelfRunTriggerTrue"],
                 testCase,
