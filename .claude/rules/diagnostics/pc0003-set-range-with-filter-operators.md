@@ -56,6 +56,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 - `FieldRef.SetRange` and `Query.SetRange`: the rule covers record receivers only, although both types have a `SetFilter` too.
 - User procedures named `SetRange`.
 - Values that are not a literal at the call (variables, labels, concatenations): the text is not known there.
+- Literals whose only filter syntax is `?`, `@` or `=` (`SetRange(Name, 'A?C')`, `SetRange(Name, '@john')`): these characters are common in ordinary data such as questions and e-mail addresses, so the checked set trades recall for precision.
 - Obsolete code (`IsObsolete()`).
 
 ## Known issues
@@ -76,6 +77,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 | Replace only the method name node, not the invocation | The receiver, the arguments and every comment and directive around them stay as written, and all receiver forms share one path. Rebuilding the member access would drop comments next to the dot and the name |
 | `WithTriviaFrom` on the new name | In a bare call the name is the first token of the statement and carries its indentation, comments and directives |
 | `FindNode` with `getInnermostNodeForTie` | Without a semicolon (before `else` or `end`) the call and its statement have the same span, and the default returns the statement |
-| No action for a call with a from and a to value (`SetRange(Field, 'A..B', 'C')`), single fix and Fix All alike | `SetFilter` reads the third argument as the value for `%1`, so the upper bound would silently disappear, and a from value that is not text may not compile. A second argument that is a literal containing `%1` is not a from value: the third argument is then its substitution value and the rename is what the developer meant |
+| No action for a call with a from and a to value (`SetRange(Field, 'A..B', 'C')`), single fix and Fix All alike | `SetFilter` reads the third argument as the value for `%1`, so the upper bound would silently disappear, and a from value that is not text may not compile. With `'<>%1'` as the second argument the third one is its substitution value, and the rename is what the developer meant |
+| No action when the literal has a placeholder without a value (`SetRange(Field, '<>%1')`, `SetRange(Field, '%1\|%2', 'A')`) | The rename would produce a `SetFilter` call with an unfilled placeholder, and only the developer knows the missing value |
 | No action when the node is not a call with a plain or member-access name | An action that changes nothing is worse than none |
 | `WellKnownFixAllProviders.BatchFixer` | Each diagnostic replaces its own name node; no shared ancestor |
