@@ -71,6 +71,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SetFilterPlaceholderAfterUnmeasurableValue")]
         [TestCase("SetFilterParenthesizedFilter")]
         [TestCase("GetMethodParenthesizedLengthArgument")]
+        [TestCase("GetMethodLengthFromCall")]
+        [TestCase("GetMethodParenthesizedLengthFromCall")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

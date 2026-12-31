@@ -457,14 +457,14 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 }
                 break;
             case var _ when kind == EnumProvider.OperationKind.InvocationExpression:
-                invocation = (IInvocationExpression)operation;
-                IMethodSymbol targetMethod = invocation.TargetMethod;
+                // Kept apart from the outer call: the fallback below sizes the outer call, not the call that computes its length
+                IInvocationExpression lengthInvocation = (IInvocationExpression)operation;
+                IMethodSymbol targetMethod = lengthInvocation.TargetMethod;
                 if (targetMethod is not null && SemanticFacts.IsSameName(targetMethod.Name, "maxstrlen") && targetMethod.ContainingSymbol?.Kind == EnumProvider.SymbolKind.Class)
                 {
-                    ImmutableArray<IArgument> arguments = invocation.Arguments;
+                    ImmutableArray<IArgument> arguments = lengthInvocation.Arguments;
                     if (arguments.Length == 1)
                     {
-                        arguments = invocation.Arguments;
                         IOperation operand = arguments[0].Value;
                         if (operand.Kind == EnumProvider.OperationKind.ConversionExpression)
                             operand = ((IConversionExpression)operand).Operand;
