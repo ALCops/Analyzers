@@ -28,10 +28,37 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 | `DescendKinds` and the member descent are copied from `RequiredInterfaceImplementation` instead of shared through Common | Two call sites do not yet justify a Common helper; extracting one is a follow-up that touches both analyzers. |
 | Warning, enabled by default, `Category.Design`, no settings, no CodeFix, no version gate | Same impact class as AC0033; the right handler codeunit cannot be generated; every SDK member used exists at ns2.0 / AL 12.0 (`../nav-sdk-source` at the 12.0 tag). |
 
+### Receiver-form verdicts
+
+The axis is the call to a procedure of the same object that receives the tracked variable. Fixtures named `PassedNeverInitialized*` and `GlobalThis*` are in `HasDiagnostic/` (reported only when the call is followed and the callee's parameter is matched); `PassedToSetup*` are their `NoDiagnostic/` counterparts, where the callee initializes with a handler.
+
+| Form and context | Verdict | Fixture |
+|---|---|---|
+| Bare, `Rec`, `this` in a table | ok | `PassedNeverInitializedBareSelf`, `...RecSelf`, `...ThisSelf`; `PassedToSetup*` pairs |
+| Bare, `Rec`, `this` in a tableextension, procedure declared in the extension | ok | `PassedNeverInitializedBareSelfInTableExtension`, `...RecSelfInTableExtension`, `...ThisSelfInTableExtension`; `PassedToSetup*` pairs |
+| Bare, `Rec`, `this` in a tableextension, procedure declared in the target table | by design, not followed (another object) | `NoDiagnostic/PassedToTargetTableBareSelfInTableExtension`, `...RecSelfInTableExtension`, `...ThisSelfInTableExtension` |
+| Bare, `this` in a codeunit | ok | `LocalPassedToSameObjectProcedureNeverInitialized`, `ThisReceiverProcedureCall` |
+| Bare, `this` on a page, pageextension, request page, own procedure | ok | `PassedNeverInitializedPageBareSelf`, `...PageThisSelf`, `...PageExtensionBareSelf`, `...PageExtensionThisSelf`, `...RequestPageBareSelf`, `...RequestPageThisSelf`; `PassedToSetup*` pairs |
+| Request page calling a procedure of its report | ok | `PassedNeverInitializedRequestPageToReportProcedure` |
+| Bare, `this` in a report | ok | `PassedNeverInitializedReportBareSelf`, `...ReportThisSelf`; `PassedToSetup*` pairs |
+| Bare in a report data item trigger, report procedure | ok | `PassedNeverInitializedReportDataItemBareSelf`; `PassedToSetup*` pair |
+| Bare in a reportextension and on its request page | ok | `PassedNeverInitializedReportExtensionBareSelf`, `...ReportExtensionRequestPageBareSelf` |
+| Bare in an xmlport and on its request page | ok | `PassedNeverInitializedXmlPortBareSelf`, `...XmlPortRequestPageBareSelf` |
+| `this` in a reportextension, xmlport | same path, not pinned | none |
+| `Rec`, `this.Rec`, implicit `Rec` on a page; `Rec` on a request page: procedure of the source table | by design, not followed (another object) | `NoDiagnostic/PassedToPageRec`, `PassedToPageThisRec`, `PassedToPageRecBareSelf`, `PassedToRequestPageRec` |
+| `Rec` in a `TableNo` codeunit `OnRun` | by design, not followed (another object) | `NoDiagnostic/PassedToOnRunRec` |
+| Procedure of a data item's or xmlport table element's record | by design, not followed; same path as a named variable of another object | `NoDiagnostic/PassedToOtherObjectProcedure` |
+| `CurrPage.Proc(...)`, `CurrReport.Proc(...)` | n/a: do not compile for an own procedure (AL0161; `CurrPage` on a request page AL0118) | none |
+| Property-style setter `Proc := RestClient`: bare, `this.`, `Rec.` | ok | `PassedNeverInitializedPropertySyntaxBareSelf`, `...PropertySyntaxThisSelf`, `...PropertySyntaxRecSelf`; `PassedToSetup*` pairs |
+| Property-style setter on another object | by design, not followed | `NoDiagnostic/PassedToOtherObjectPropertySyntax` |
+| `RestClient.Initialize := Handler` | n/a: does not compile with the overloads of `Initialize` (AL0129) | none |
+| Namespaced own object: `Rec` and a fully qualified variable of the object's own type | ok | `PassedNeverInitializedNamespacedRecSelf`, `...NamespacedNamedVariable`; `PassedToSetup*` pairs |
+| `this.<Global>` as receiver, argument and assignment target | ok | `GlobalThisBareInitialize`, `GlobalThisUsedWithoutInitialization`, `GlobalThisPassedNeverInitialized`, `GlobalThisCreateWithoutHandlerAssigned`, `NoDiagnostic/GlobalThisInitializedWithHandler` |
+
 ## Deliberate non-reports
 
 - Parameters and return values of type `Codeunit "Rest Client"` (not roots).
-- A root passed to `Clear` or any other built-in, to another object, an interface method or an event publisher (unknown).
+- A root passed to `Clear` or any other built-in, to another object (including the source table of a page or request page, the `TableNo` table of a codeunit and the target table of a tableextension), an interface method or an event publisher (unknown).
 - `Codeunit::"Rest Client"` object references without a variable.
 - `array[n] of Codeunit "Rest Client"`, `List of [...]` and interface-typed variables: the variable type is not the codeunit symbol.
 - A declared but never used root without an `Initialize`/`Create` call.
@@ -51,5 +78,5 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 
 ## Test notes
 
-- `ThisReceiverProcedureCall` is gated on 14.0 (the `this` keyword).
+- Every fixture that uses `this` is gated on 14.0; every tableextension, pageextension and reportextension fixture is gated on 13.0, because its target is declared in the same file. A `this` fixture in an extension carries both gates.
 - Fixtures declare their own System Application stubs with the real ids (2350 `"Rest Client"`, 2360 `"Http Client Handler"`, 2358 `"Http Authentication Anonymous"`); no stub implements both interfaces, so `Initialize`/`Create` overloads resolve unambiguously. A user procedure named `Run` collides with the built-in codeunit `Run` (AL0440).
