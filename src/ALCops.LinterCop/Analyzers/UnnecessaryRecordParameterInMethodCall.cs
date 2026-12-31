@@ -30,7 +30,8 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
         if (invocation.TargetMethod.IsEvent)
             return;
 
-        if (invocation.Instance is not null)
+        // `this.MyProcedure(...)` calls a procedure of the containing object, like the bare call.
+        if (invocation.Instance is not null && !IsThisReference(invocation.Instance))
         {
             AnalyzeExternalCall(ctx, invocation);
             return;
@@ -54,15 +55,18 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
         if (invocation.TargetMethod.MethodKind == EnumProvider.MethodKind.BuiltInMethod)
             return;
 
-        var instanceSymbol = invocation.Instance.GetSymbolSafe();
+        var instanceSymbol = ResolveSymbol(invocation.Instance);
         if (instanceSymbol is null)
             return;
 
+        var isCalledOnCurrentRecord = IsCurrentRecord(invocation.Instance);
+
         foreach (var argument in invocation.Arguments)
         {
-            var argumentSymbol = ResolveArgumentSymbol(argument);
+            var argumentValue = argument.Value.UnwrapConversions();
 
-            if (argumentSymbol is not null && instanceSymbol.Equals(argumentSymbol))
+            if ((ResolveSymbol(argumentValue) is { } argumentSymbol && instanceSymbol.Equals(argumentSymbol))
+                || (isCalledOnCurrentRecord && IsCurrentRecord(argumentValue)))
             {
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.UnnecessaryRecordParameterInMethodCall,
@@ -74,8 +78,8 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
 
     /// <summary>
     /// Handles the case where a method is called inside a table, page, or their extensions
-    /// and the implicit <c>Rec</c> is passed as an argument:
-    /// <c>MyProcedure(Rec)</c>
+    /// and the current record is passed as an argument:
+    /// <c>MyProcedure(Rec)</c>, <c>this.MyProcedure(Rec)</c>, or <c>MyProcedure(this)</c> in a table.
     /// For pages and page extensions, only local methods are flagged. Public/internal methods
     /// that accept the source record are considered intentional API design for decoupling.
     /// For tables and table extensions, all methods are flagged because the table IS the record.
@@ -98,29 +102,48 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
 
         foreach (var argument in invocation.Arguments)
         {
-            var argumentSymbol = ResolveArgumentSymbol(argument);
-
-            if (argumentSymbol is not null
-                && argumentSymbol.Kind == EnumProvider.SymbolKind.GlobalVariable
-                && argumentSymbol.IsSynthesized
-                && SemanticFacts.IsSameName(argumentSymbol.Name, "Rec"))
+            if (IsCurrentRecord(argument.Value.UnwrapConversions()))
             {
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.UnnecessaryRecordParameterInMethodCall,
                     argument.Syntax.GetLocation(),
-                    argumentSymbol.Name));
+                    "Rec"));
             }
         }
     }
 
     /// <summary>
-    /// Resolves the symbol from an argument value, unwrapping through
-    /// <c>IConversionExpression</c> when the SDK wraps the operand.
-    /// Uses <see cref="OperationSafeExtensions.GetSymbolSafe"/> to guard against
-    /// SDK bugs with <c>BoundApplicationObjectAccess</c>.
+    /// Resolves the symbol an operand refers to. The SDK's symbol lookup has no case for an xmlport
+    /// table element, so its node symbol is read from the operation itself.
     /// </summary>
-    private static ISymbol? ResolveArgumentSymbol(IArgument argument) =>
-        argument.Value.GetSymbolSafe() ?? argument.Value.UnwrapConversions().GetSymbolSafe();
+    private static ISymbol? ResolveSymbol(IOperation operation) =>
+        operation is IXmlPortNodeAccess xmlPortNodeAccess
+            ? xmlPortNodeAccess.XmlPortNodeSymbol
+            : operation.GetSymbolSafe();
+
+    /// <summary>
+    /// Checks whether the operand is the current record of the containing object: the synthesized global
+    /// <c>Rec</c>, or <c>this</c> in a table or table extension. Elsewhere <c>this</c> is the object itself
+    /// and has no record type. <c>xRec</c> is synthesized too, hence the name check.
+    /// </summary>
+    private static bool IsCurrentRecord(IOperation operation)
+    {
+        if (IsThisReference(operation))
+            return operation.Type?.NavTypeKind == EnumProvider.NavTypeKind.Record;
+
+        return operation.GetSymbolSafe() is { IsSynthesized: true } symbol
+            && symbol.Kind == EnumProvider.SymbolKind.GlobalVariable
+            && SemanticFacts.IsSameName(symbol.Name, "Rec");
+    }
+
+    /// <summary>
+    /// Checks for the <c>this</c> keyword. The kind resolves to <c>default</c> on SDKs that predate it.
+    /// </summary>
+    private static bool IsThisReference(IOperation operation)
+    {
+        var thisReferenceKind = EnumProvider.OperationKind.ThisReference;
+        return thisReferenceKind != default && operation.Kind == thisReferenceKind;
+    }
 
     /// <summary>
     /// Checks whether the syntax node is a table, page, or one of their extensions
