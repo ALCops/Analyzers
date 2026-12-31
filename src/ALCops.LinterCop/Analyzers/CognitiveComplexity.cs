@@ -339,7 +339,7 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
             }
 
             visited.Clear();
-            if (IsPathTo(recursion, invokedDeclaration, currentMethod, visited))
+            if (IsPathTo(recursion, invokedDeclaration, currentMethod, visited, context.CancellationToken))
             {
                 increment++;
                 RaiseIncrementDiagnostic(context, GetKeywordLocation(target, target.SpanStart), "RecursionCycle", 0, isIncrementDiagnosticsEnabled);
@@ -349,7 +349,7 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         return increment;
     }
 
-    private static bool IsPathTo(CognitiveComplexityRecursionGraphService recursion, MethodDeclarationSyntax from, MethodDeclarationSyntax target, HashSet<MethodDeclarationSyntax> visited)
+    private static bool IsPathTo(CognitiveComplexityRecursionGraphService recursion, MethodDeclarationSyntax from, MethodDeclarationSyntax target, HashSet<MethodDeclarationSyntax> visited, CancellationToken cancellationToken)
     {
         if (from == target)
             return true;
@@ -359,7 +359,10 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
 
         foreach (var next in recursion.GetInvokedMethods(from))
         {
-            if (IsPathTo(recursion, next, target, visited))
+            // Every step can bind the body of a procedure that no search has reached yet.
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (IsPathTo(recursion, next, target, visited, cancellationToken))
                 return true;
         }
 
