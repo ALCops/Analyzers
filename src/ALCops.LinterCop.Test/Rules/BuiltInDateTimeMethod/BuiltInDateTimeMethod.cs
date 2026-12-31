@@ -150,6 +150,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("FieldRecSelf")]
         [TestCase("FieldThisSelf")]
         [TestCase("InactiveConditionalDirectiveAroundStatement")]
+        [TestCase("LineCommentBeforeLastArgument")]
         [TestCase("LineCommentInsideCall")]
         [TestCase("ParenthesizedExpression")]
         [TestCase("PragmaAroundStatement")]
@@ -189,6 +190,7 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CommentsBeforeLastArgument")]
         [TestCase("CommentsOnOwnLine")]
         [TestCase("NestedCalls")]
         [TestCase("OneDocument")]

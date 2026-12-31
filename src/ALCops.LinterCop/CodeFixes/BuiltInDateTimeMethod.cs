@@ -148,16 +148,8 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
             replacementMethodName);
 
         var commentsBeforeOperand = GetComments(invocation, TextSpan.FromBounds(invocation.Span.Start, operand.Span.Start));
-        var commentsAfterOperand = GetComments(invocation, TextSpan.FromBounds(operand.Span.End, invocation.Span.End));
-
-        // The syntax differ of SDK 14.0 to 15.x throws when a changed text starts or ends with a line break
-        // that the replaced text lacks, so the moved comments start on the current line and end with a space.
-        if (!commentsAfterOperand.IsEmpty)
-        {
-            commentsAfterOperand = commentsAfterOperand.Insert(0, SyntaxFactory.Space);
-            if (commentsAfterOperand[^1].ToFullString().EndsWith('\n'))
-                commentsAfterOperand = commentsAfterOperand.Add(SyntaxFactory.Space);
-        }
+        var commentsAfterOperand = TrimAfterLastComment(
+            GetComments(invocation, TextSpan.FromBounds(operand.Span.End, invocation.Span.End)));
 
         return SyntaxFactory.InvocationExpression(memberAccess)
             .WithLeadingTrivia(invocation.GetLeadingTrivia().AddRange(commentsBeforeOperand))
@@ -181,6 +173,33 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
             .Where(trivia => span.Contains(trivia.Span))
             .SkipWhile(trivia => !IsComment(trivia))
             .ToImmutableArray();
+
+    // Drops the line breaks and indentation of the removed tokens, except the one line break a line comment needs.
+    // The syntax differ of SDK 14.0 to 15.x throws when a changed text starts or ends with a line break that the
+    // replaced text lacks, so the result starts with a space and ends with the indentation of the last removed token.
+    private static ImmutableArray<SyntaxTrivia> TrimAfterLastComment(ImmutableArray<SyntaxTrivia> trivia)
+    {
+        if (trivia.IsEmpty)
+            return trivia;
+
+        var lastComment = trivia.Last(IsComment);
+        var trimmed = trivia
+            .Take(trivia.LastIndexOf(lastComment) + 1)
+            .Prepend(SyntaxFactory.Space);
+
+        if (lastComment.Kind == EnumProvider.SyntaxKind.LineCommentTrivia
+            || lastComment.Kind == EnumProvider.SyntaxKind.SingleLineDocumentationCommentTrivia)
+        {
+            if (!EndsWithLineBreak(lastComment))
+                trimmed = trimmed.Append(trivia.Last(EndsWithLineBreak));
+
+            trimmed = trimmed.Append(IsComment(trivia[^1]) || EndsWithLineBreak(trivia[^1]) ? SyntaxFactory.Space : trivia[^1]);
+        }
+
+        return trimmed.ToImmutableArray();
+    }
+
+    private static bool EndsWithLineBreak(SyntaxTrivia trivia) => trivia.ToFullString().EndsWith('\n');
 
     private static bool IsComment(SyntaxTrivia trivia) =>
         trivia.Kind == EnumProvider.SyntaxKind.CommentTrivia

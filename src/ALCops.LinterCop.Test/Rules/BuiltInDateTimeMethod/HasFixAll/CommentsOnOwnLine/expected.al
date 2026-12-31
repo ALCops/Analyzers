@@ -11,10 +11,8 @@ codeunit 50100 MyCodeunit
             MyDate.Day() /// Day
  ;
         MyInteger := /* Operand */
-            MyDate.Day() /* Day */
- ;
+            MyDate.Day() /* Day */;
         MyInteger := /** Operand */
-            MyDate.Day() /** Day */
- ;
+            MyDate.Day() /** Day */;
     end;
 }
