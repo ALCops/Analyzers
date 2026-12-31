@@ -18,8 +18,8 @@ Registers `SyntaxNodeAction` on `SyntaxKind.OptionDataType` (fields, parameters,
 |---|---|
 | A variable passed to a call that another module owns is not reported | The dependency's signature dictates the type. Reporting it pushes developers to a bare integer (`SetItemTrackingHandling(1)`), which is worse than the option. |
 | The call is bound and the module of the called procedure is compared, instead of looking the receiver's name up among the object's variables | Only named variables, and `Rec` in `OnRun`, have such an entry. A bound call covers every receiver form, honours scoping and casing, and does not depend on where in a statement the call stands. |
-| For a built-in method the module of the receiver's type decides | Every built-in belongs to the platform, so its own module says nothing. `DepRecord.SetRange(Mode, Mode)` filters a field whose type the dependency dictates; `MyRecord.SetRange(Mode, Mode)` does not. |
-| One semantic model per option variable, created at the first call that names it | The model keeps the bodies it has bound, so the calls of one variable share the work, and a variable that is never an argument binds nothing. An object with many option variables binds the same bodies once per variable; accepted, because on the Base Application the rule still got faster than the syntax-only name lookup (22.6 s against 30.8 s). |
+| For a built-in method the module of the receiver's type decides | Every built-in belongs to the platform, so its own module says nothing. `DepRecord.SetRange(Mode, Mode)` filters a field whose type the dependency dictates; `MyRecord.SetRange(Mode, Mode)` does not. A platform type (`Dialog`, `FieldRef`, `JsonObject`) has no module and dictates no option: the variable can become an enum freely, so it stays reported. |
+| One semantic model per option variable, created at the first call that names it | The model keeps the bodies it has bound, so the calls of one variable share the work, and a variable that is never an argument binds nothing. An object with many option variables binds the same bodies once per variable; accepted, because only the variables that a call names bind at all. |
 | Module identity, not `Location.IsInSource` | The objects of a project-referenced app in a multi-project workspace are source symbols, but they are not the developer's to change in this app. |
 | Extension objects are covered | A variable or parameter in an extension object is the developer's own; a procedure that a tableextension adds to a dependency's table belongs to the extension's module, so its callers are reported. |
 
@@ -62,13 +62,16 @@ The receiver matters only for the variable exception. "Dependency" is a call on 
 - Parameters of an event subscriber: the publisher dictates the type.
 - A FlowField whose `CalcFormula` reads an option field.
 - Variables passed to a procedure of another module, or to a built-in method called on an object of another module (Design decisions). One such call is enough, whatever else the variable is used for.
-- Variables passed to a built-in method on a value of a platform type (`Window.Update(1, Mode)` on a `Dialog`): the receiver is not the developer's object either. A static built-in (`Message`, `Format`, `Dialog.Message`) has no receiver, so its arguments stay reported.
+
+Still reported: a variable passed to a built-in method or setter of a platform type (`Window.Update(1, Mode)`, `MyJsonObject.Add('mode', Mode)`, `MyFieldRef.Value := Mode`; the `PlatformType*` fixtures) and to a static built-in (`Message`, `Format`; `StaticBuiltInArgument`).
 
 ## Known issues
 
 - An option parameter or return value that is only passed on to a dependency is reported: the exception covers variables. The developer owns that signature, so an enum with a conversion at the call is possible.
 - An option variable that is assigned to or from an option field of a dependency (`Mode := DepRecord.Mode`) is reported: only calls are looked at.
 - `DepRecord.SetRange(MyField, Mode)` is not reported when `MyField` is added by the developer's own tableextension: the receiver decides, not the field.
+- An option passed to a dependency through a ternary (`Dep.SetMode(Flag ? Mode : OtherMode)`) is reported: the argument must be the variable itself, `Mode::Value` or either in parentheses.
+- A `protected var` or a report global that only an extension object of the same module passes to a dependency is reported: only the declaring object is scanned for calls.
 
 ## SDK facts
 
