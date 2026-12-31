@@ -90,6 +90,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("AssignmentFromFlowFilter")]
         [TestCase("ForLoopVariable")]
         [TestCase("ForeachLoopVariable")]
+        [TestCase("VarArgumentWrite")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

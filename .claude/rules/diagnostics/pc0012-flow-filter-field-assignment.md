@@ -51,6 +51,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`; main type `FlowFil
 | Query | n/a, a query column cannot be assigned; a record variable takes the named variable path | |
 | Index write, named variable, `Rec`, bare self, `this` | fixed | `TextIndexNamedVariable`, `TextIndexRecSelf`, `TextIndexBareSelf`, `TextIndexThisSelf` |
 | `for` and `foreach` loop variable | known limitation, see Known issues | `ForLoopVariable`, `ForeachLoopVariable` (full names, `NoDiagnostic/`) |
+| `var` argument of a built-in or a procedure | known limitation, see Known issues | `VarArgumentWrite` (full name, `NoDiagnostic/`) |
 
 ## Deliberate non-reports
 
@@ -62,6 +63,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`; main type `FlowFil
 - A FlowFilter used as a `for` loop variable (`for Rec."My Filter" := 1 to 10 do`) compiles and is not reported, for any receiver: the statement holds the field access in `IForLoopStatement.LoopVariable`, without a nested assignment statement.
 - A FlowFilter used as a `foreach` iteration variable (`foreach "My Filter" in MyCodeList do`) is not reported either: the field access sits in `IForEachLoopStatement.IterationVariable`. Only the bare form exists, because a receiver there is a syntax error (AL0104).
 - `Rec.Validate("My Filter", X)` is not reported, because the rule registers assignments only. Whether it should be is undecided, so no fixture pins it.
+- A FlowFilter written through a `var` argument, of a built-in (`Evaluate(Rec."My Filter", MyText)`) or of a procedure, is not reported for the same reason: the write is not an assignment statement on the field.
 
 ## SDK facts
 
