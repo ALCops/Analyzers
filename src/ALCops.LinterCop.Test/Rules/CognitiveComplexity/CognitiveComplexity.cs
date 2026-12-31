@@ -37,6 +37,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("RecursionBareSelfInTableExtension")]
         [TestCase("RecursionThisSelf")]
         [TestCase("RecursionThisSelfInTableExtension")]
+        [TestCase("RecursionWithoutParenthesesAsReceiver")]
+        [TestCase("RecursionIndirectWithoutParenthesesAsReceiver")]
         [TestCase("RecursionNamedVariable")]
         [TestCase("RecursionNamedVariableInTableExtension")]
         [TestCase("RecursionRecSelfPropertySyntax")]

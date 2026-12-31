@@ -320,7 +320,7 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
                 target = node;
             else if (node is MemberAccessExpressionSyntax && node.Parent is not InvocationExpressionSyntax)
                 target = node;
-            else if (node is IdentifierNameSyntax && node.Parent is not InvocationExpressionSyntax && node.Parent is not MemberAccessExpressionSyntax)
+            else if (node is IdentifierNameSyntax && node.Parent is not InvocationExpressionSyntax && !(node.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == node))
                 target = node;
 
             if (target is null)
