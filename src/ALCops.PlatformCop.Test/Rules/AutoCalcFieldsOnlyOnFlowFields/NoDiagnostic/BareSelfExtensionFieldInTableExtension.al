@@ -7,12 +7,13 @@ tableextension 50100 MyTableExt extends MyTable
         {
             FieldClass = FlowField;
         }
+        field(50102; MyExtBlobField; Blob) { }
     }
 
     procedure MyProcedure()
     begin
-        SetAutoCalcFields([|MyExtFlowField|]);
-        SetAutoCalcFields([|Rec.MyExtFlowField|]);
+        SetAutoCalcFields([|MyExtFlowField|], [|MyExtBlobField|]);
+        SetAutoCalcFields([|Rec.MyExtFlowField|], [|Rec.MyExtBlobField|]);
     end;
 }
 

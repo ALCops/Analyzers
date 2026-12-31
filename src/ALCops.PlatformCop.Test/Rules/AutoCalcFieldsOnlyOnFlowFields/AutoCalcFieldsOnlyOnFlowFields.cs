@@ -39,6 +39,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("RequestPageRec")]
         [TestCase("RequestPageBareSelf")]
         [TestCase("RequestPageThisRec")]
+        [TestCase("XmlPortRequestPageRec")]
+        [TestCase("XmlPortRequestPageBareSelf")]
+        [TestCase("XmlPortBodyRequestPageRec")]
+        [TestCase("ReportBodyRequestPageRec")]
+        [TestCase("ReportExtensionRequestPageNamedVariable")]
         [TestCase("ReportDataItemNamed")]
         [TestCase("ReportDataItemBareSelf")]
         [TestCase("ReportExtensionDataItemNamed")]
@@ -71,6 +76,7 @@ namespace ALCops.PlatformCop.Test
                     "PageExtensionBareSelf",
                     "ReportExtensionDataItemNamed",
                     "ReportExtensionDataItemBareSelf",
+                    "ReportExtensionRequestPageNamedVariable",
                 ],
                 testCase,
                 "13.0",
@@ -103,6 +109,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("RequestPageRec")]
         [TestCase("RequestPageBareSelf")]
         [TestCase("RequestPageThisRec")]
+        [TestCase("XmlPortRequestPageRec")]
+        [TestCase("XmlPortRequestPageBareSelf")]
+        [TestCase("XmlPortBodyRequestPageRec")]
+        [TestCase("ReportBodyRequestPageRec")]
+        [TestCase("ReportExtensionRequestPageNamedVariable")]
         [TestCase("ReportDataItemNamed")]
         [TestCase("ReportDataItemBareSelf")]
         [TestCase("ReportExtensionDataItemNamed")]
@@ -135,6 +146,7 @@ namespace ALCops.PlatformCop.Test
                     "PageExtensionBareSelf",
                     "ReportExtensionDataItemNamed",
                     "ReportExtensionDataItemBareSelf",
+                    "ReportExtensionRequestPageNamedVariable",
                 ],
                 testCase,
                 "13.0",

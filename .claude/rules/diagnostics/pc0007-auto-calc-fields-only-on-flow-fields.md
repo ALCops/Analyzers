@@ -31,7 +31,7 @@ Every fixture name below exists under both `HasDiagnostic` (a normal field) and 
 |---|---|---|
 | Named variable, qualified argument | ok | `SetAutoCalcFields` |
 | Named variable, bare argument | ok | `NamedVariableBareArgument` |
-| Named variable, bare argument that is also a field of the calling table | ok, the receiver's field decides | `NamedVariableBareArgumentSameNameInOwnTable` |
+| Named variable, bare argument that is also a field of the calling table | ok, the receiver's field decides | `NamedVariableBareArgumentSameNameInOwnTable` (FlowField only) |
 | Named variable, namespaced fully qualified type | ok | `NamespacedNamedVariable` |
 | Array element, record returned by a procedure | ok | `ArrayElement`; `HasDiagnostic/ReturnValueBareArgument` |
 | `Rec`, bare self, `this` in a table | ok | `RecSelf`, `BareSelf`, `ThisSelf` |
@@ -41,10 +41,11 @@ Every fixture name below exists under both `HasDiagnostic` (a normal field) and 
 | `Rec`, bare self, `this.Rec` on a page | ok | `PageRec`, `PageBareSelf`, `PageThisRec` |
 | `Rec` and bare self on a pageextension | ok; `this.Rec` does not compile (AL0847) | `PageExtensionRec`, `PageExtensionBareSelf` |
 | `Rec`, bare self, `this.Rec` on a report request page | ok | `RequestPageRec`, `RequestPageBareSelf`, `RequestPageThisRec` |
-| Xmlport request page, and the report or xmlport body using the request page's `Rec` | same path, not pinned | |
+| `Rec` and bare self on an xmlport request page | ok | `XmlPortRequestPageRec`, `XmlPortRequestPageBareSelf` |
+| Report or xmlport body using the request page's `Rec` | ok | `ReportBodyRequestPageRec`, `XmlPortBodyRequestPageRec` |
 | Report data item trigger, named and bare | ok | `ReportDataItemNamed`, `ReportDataItemBareSelf` |
 | Reportextension trigger on a data item of the target, named and bare | ok | `ReportExtensionDataItemNamed`, `ReportExtensionDataItemBareSelf` |
-| Reportextension request page | n/a for `Rec` and bare (AL0161, AL0118); a named variable takes the named variable path | |
+| Named variable on a reportextension request page | ok; `Rec` and bare self do not compile (AL0161, AL0118) | `ReportExtensionRequestPageNamedVariable` |
 | Query data item | n/a, a query data item has no triggers | |
 | Xmlport table element, named | ok; a bare call does not compile (AL0118) | `XmlPortElementNamed` |
 | Assignment syntax (`MyTable.SetAutoCalcFields := MyTable.MyField`) | ok | `HasDiagnostic/PropertySyntax` |
