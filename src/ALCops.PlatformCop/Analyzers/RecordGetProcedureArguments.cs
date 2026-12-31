@@ -167,8 +167,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsFieldBasedOptionAccess(IArgument argument)
     {
-        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: IFieldAccess fieldAccess })
+        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: { } instance } ||
+            instance.UnwrapConversions() is not IFieldAccess fieldAccess)
+        {
             return false;
+        }
 
 #if NETSTANDARD2_1
         var fieldType = fieldAccess.FieldSymbol.OriginalDefinition.GetTypeSymbol();
@@ -184,11 +187,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsOptionMemberAccessOnMatchingPrimaryKeyField(IArgument argument, IFieldSymbol primaryKeyField, ITableTypeSymbol table)
     {
-        if (argument.Value.UnwrapConversions() is not IOptionAccess optionAccess)
+        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: { } instance } ||
+            instance.UnwrapConversions() is not IFieldAccess fieldAccess)
+        {
             return false;
-
-        if (optionAccess.Instance is not IFieldAccess fieldAccess)
-            return false;
+        }
 
         // Verify the field access is on the same table as the .Get() invocation
         if (fieldAccess.FieldSymbol.GetContainingObjectTypeSymbol() is not ITableTypeSymbol fieldTable ||
