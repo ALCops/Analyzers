@@ -37,7 +37,7 @@ The receiver axis is the source expression of a page field control: it decides w
 | `this.Rec."Field"` | ok, `ThisSelf` | n/a, does not compile (AL0847) | not covered, not pinned |
 | Named record variable of the source table | ok, `NamedVariable` | ok, `NamedVariableInPageExtension` | not covered, `NamedVariableInRequestPage`; report extension: `NamedVariableInRequestPageExtension` |
 | Named record variable of another table | ok, `NamedVariableOtherTable` | ok, `NamedVariableOtherTableInPageExtension` | not covered, not pinned |
-| Named record variable, no `SourceTable` | ok, `NamedVariableWithoutSourceTable` | same path, not pinned | not covered, same fixtures as the named variable row |
+| Named record variable, no `SourceTable` | ok, `NamedVariableWithoutSourceTable` | same path, not pinned | not covered, not pinned |
 | Report data item | n/a | n/a | not covered, `DataItemInRequestPage` |
 | Namespaced, fully qualified | ok, `NamespacedRecSelf` (`SourceTable`), `NamespacedNamedVariable` (`SourceTable` and variable type) | same path, not pinned | not covered, not pinned |
 
@@ -52,7 +52,7 @@ Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport eleme
 
 ## Known issues
 
-- Request pages and request page extensions are not covered: only `Page` and `PageExtension` are registered, and no reason for leaving request pages out is recorded (Microsoft's AA0218 covers them). The `NoDiagnostic` request page fixtures pin the current behaviour, not a decision; covering request page extensions also needs a Common change (see SDK facts).
+- Request pages and request page extensions are not covered: only `Page` and `PageExtension` are registered, and no reason for leaving request pages out is recorded (Microsoft's AA0218 does register request pages, but it only reports a control when neither the control nor its table field has a ToolTip; it reports neither a ToolTip that belongs on the table field nor a duplicate, so it closes neither gap). The `NoDiagnostic` request page fixtures pin the current behaviour, not a decision; covering request page extensions also needs a Common change (see SDK facts).
 - AC0029 compares the ToolTip text only: a page ToolTip whose `Locked`, `Comment` or `MaxLength` differs from the table field's still counts as a duplicate, although removing it changes translation behaviour.
 - Read in the source, not yet pinned by fixtures: a ToolTip overridden with `modify` in a tableextension is not considered (AC0029 may call a page ToolTip a duplicate of a base text the extension replaced; AC0028 may report a field whose only ToolTip comes from `modify`); obsolescence is checked on the page or page extension only, not on the field or the control; `ToolTipML` on a table field is not recognised as a ToolTip.
 - Fields shown through a record variable are reported like `Rec` fields, also on a page without a `SourceTable`. Microsoft documents the inheritance for controls that reference a table field, without naming the receiver, and AA0218 accepts the table field's ToolTip for any receiver; whether the client shows it for a record variable has not been verified.
