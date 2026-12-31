@@ -49,7 +49,7 @@ public sealed class SetRangeWithFilterOperatorsCodeFix : CodeFixProvider
         if (syntaxRoot.FindNode(span, getInnermostNodeForTie: true) is not InvocationExpressionSyntax invocation)
             return;
 
-        if (IsFromToCall(invocation))
+        if (!IsValidAsSetFilter(invocation))
             return;
 
         IdentifierNameSyntax? methodName = invocation.Expression switch
@@ -66,15 +66,30 @@ public sealed class SetRangeWithFilterOperatorsCodeFix : CodeFixProvider
     }
 
     /// <summary>
-    /// A third argument is the upper bound of the range, but SetFilter reads it as the value for %1. Unless the second
-    /// argument is a literal that contains %1, renaming the method would drop the upper bound without an error.
+    /// SetFilter reads every argument after the filter as the value of a placeholder. The rename is only safe when the
+    /// highest placeholder in the filter literal matches the number of those arguments: with fewer placeholders the upper
+    /// bound of a from/to call would be dropped without an error, with more a placeholder would have no value.
     /// </summary>
-    private static bool IsFromToCall(InvocationExpressionSyntax invocation)
+    private static bool IsValidAsSetFilter(InvocationExpressionSyntax invocation)
     {
         var arguments = invocation.ArgumentList.Arguments;
 
-        return arguments.Count > 2 &&
-            !(arguments[1] is LiteralExpressionSyntax literal && Regex.IsMatch(literal.ToString(), @"%1(?!\d)"));
+        return arguments.Count >= 2 && GetHighestPlaceholder(arguments[1]) == arguments.Count - 2;
+    }
+
+    private static int GetHighestPlaceholder(CodeExpressionSyntax filter)
+    {
+        if (filter is not LiteralExpressionSyntax)
+            return 0;
+
+        int highest = 0;
+        foreach (Match match in Regex.Matches(filter.ToString(), "%([0-9]+)"))
+        {
+            int number = int.TryParse(match.Groups[1].Value, out int parsed) ? parsed : int.MaxValue;
+            highest = Math.Max(highest, number);
+        }
+
+        return highest;
     }
 
     private static SetRangeWithFilterOperatorsCodeAction CreateCodeAction(IdentifierNameSyntax methodName, Document document, bool generateFixAll)

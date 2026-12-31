@@ -159,6 +159,8 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("FromToCall")]
         [TestCase("FromToCallWithVariableFrom")]
+        [TestCase("PlaceholderWithoutValue")]
+        [TestCase("SecondPlaceholderWithoutValue")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
