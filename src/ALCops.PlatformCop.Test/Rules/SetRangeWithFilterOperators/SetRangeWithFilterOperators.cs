@@ -1,4 +1,5 @@
 using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.PlatformCop.Test
@@ -25,13 +26,52 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SetRangeRecSelf")]
         [TestCase("SetRangeBareSelf")]
         [TestCase("SetRangeThisSelf")]
+        [TestCase("SetRangeRecSelfInTableExtension")]
+        [TestCase("SetRangeBareSelfInTableExtension")]
+        [TestCase("SetRangeThisSelfInTableExtension")]
+        [TestCase("SetRangeTableNoOnRunRec")]
+        [TestCase("SetRangeTableNoOnRunBare")]
+        [TestCase("SetRangePageRec")]
+        [TestCase("SetRangePageBare")]
+        [TestCase("SetRangePageThisRec")]
+        [TestCase("SetRangePageExtensionRec")]
+        [TestCase("SetRangePageExtensionBare")]
+        [TestCase("SetRangeRequestPageRec")]
+        [TestCase("SetRangeRequestPageBare")]
+        [TestCase("SetRangeRequestPageThisRec")]
+        [TestCase("SetRangeDataItemNamed")]
+        [TestCase("SetRangeDataItemBare")]
+        [TestCase("SetRangeDataItemNestedBare")]
+        [TestCase("SetRangeDataItemInReportExtension")]
+        [TestCase("SetRangeRequestPageNamedVariableInReportExtension")]
+        [TestCase("SetRangeXmlPortElementNamed")]
+        [TestCase("SetRangeXmlPortRequestPageRec")]
+        [TestCase("SetRangeNamespacedNamedVariable")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["SetRangeThisSelf"],
+                [
+                    "SetRangeThisSelf",
+                    "SetRangeThisSelfInTableExtension",
+                    "SetRangePageThisRec",
+                    "SetRangeRequestPageThisRec",
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "SetRangeRecSelfInTableExtension",
+                    "SetRangeBareSelfInTableExtension",
+                    "SetRangePageExtensionRec",
+                    "SetRangePageExtensionBare",
+                    "SetRangeDataItemInReportExtension",
+                    "SetRangeRequestPageNamedVariableInReportExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -42,6 +82,10 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("SetFilterWithFilterOperator")]
         [TestCase("SetRangeWithoutFilterOperator")]
+        [TestCase("SetRangeFieldRefVariable")]
+        [TestCase("SetRangeQueryVariable")]
+        [TestCase("UserProcedureNamedSetRange")]
+        [TestCase("SetRangeBareSelfWithoutFilterOperator")]
         public async Task NoDiagnostic(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
@@ -53,8 +97,48 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("ReplaceSetRangeWithSetFilter")]
         [TestCase("ReplaceSetRangeWithSetFilterUsingRec")]
+        [TestCase("BareSelf")]
+        [TestCase("ThisSelf")]
+        [TestCase("BareSelfInTableExtension")]
+        [TestCase("RecSelfInTableExtension")]
+        [TestCase("ThisSelfInTableExtension")]
+        [TestCase("TableNoOnRunBare")]
+        [TestCase("TableNoOnRunRec")]
+        [TestCase("PageBare")]
+        [TestCase("PageRec")]
+        [TestCase("PageThisRec")]
+        [TestCase("DataItemBare")]
+        [TestCase("DataItemNamed")]
+        [TestCase("XmlPortElementNamed")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("BareSelfWithoutSemicolon")]
+        [TestCase("NamedVariableWithoutSemicolon")]
+        [TestCase("NamedVariableWithInnerComment")]
+        [TestCase("BareSelfInActiveIfDirective")]
+        [TestCase("BareSelfAfterInactiveIfDirective")]
+        [TestCase("BareSelfInPragmaDirective")]
+        [TestCase("BareSelfInRegionDirective")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "ThisSelf",
+                    "ThisSelfInTableExtension",
+                    "PageThisRec",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "BareSelfInTableExtension",
+                    "RecSelfInTableExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
 
@@ -68,6 +152,54 @@ namespace ALCops.PlatformCop.Test
                 });
 
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.SetRangeWithFilterOperators);
+        }
+
+        [Test]
+        [TestCase("ReceiverForms")]
+        public async Task HasFixAll(string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<SetRangeWithFilterOperatorsCodeFix>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.SetRangeWithFilterOperators,
+                equivalenceKey: nameof(SetRangeWithFilterOperatorsCodeFix),
+                scope: FixAllScope.Document);
+        }
+
+        [Test]
+        [TestCase("ReceiverFormsInTwoDocuments")]
+        public async Task HasFixAllInProject(string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<SetRangeWithFilterOperatorsCodeFix>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.SetRangeWithFilterOperators,
+                equivalenceKey: nameof(SetRangeWithFilterOperatorsCodeFix),
+                scope: FixAllScope.Project);
         }
     }
 }
