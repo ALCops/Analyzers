@@ -24,6 +24,21 @@ Registers `RegisterSymbolAction` on `Page`, `Query`, `Table`, `Field`, `Action`,
 | Apps with the `GenerateCaptions` or `AllTranslationItems` feature are still reported | `PageBaseMetadataEmitter.WriteAction` then emits both the `RunObject` caption key and a `Caption` that `ObjectMetadataEmitter.EnsurePresenceOfAllLabelProperties` synthesizes from the action's name. The compiler does not tell which of the two the client shows, so the rule does not assume the inherited one. `AllTranslationItems` only has this effect together with a translation file feature, which `ShouldGenerateAllTranslationItems` includes. The test reads `CompilationOptions.CompilerFeatures`, the same source the emitter uses, not the manifest. |
 | Promoted `SplitButton` groups are checked only when they contain repeater-scoped actionrefs | That is the only case in which the runtime displays the group caption. |
 
+### Receiver-form verdicts
+
+The receiver axis is the source expression of a page field control: it decides which table field the control inherits its caption from. Each fixture exists in `HasDiagnostic/` (the bound field has no caption) and in `NoDiagnostic/` (it has one). In the named-variable fixtures on a page with a `SourceTable`, the source table's field has the opposite caption state, so resolving the wrong table fails the test. AC0011 has no CodeFix.
+
+| Form | Page | Page extension | Request page |
+|---|---|---|---|
+| `Rec."Field"` | ok, `FieldCaptionRecSelf` | ok, `FieldCaptionRecSelfInPageExtension` | ok, `FieldCaptionRecSelfInRequestPage` |
+| Bare `"Field"` (implicit with) | ok, `FieldCaptionBareSelf` | ok, `FieldCaptionBareSelfInPageExtension` | ok, `FieldCaptionBareSelfInRequestPage` |
+| Named record variable | ok, `FieldCaptionNamedVariable` | ok, `FieldCaptionNamedVariableInPageExtension` | ok, `FieldCaptionNamedVariableInRequestPage` |
+| Named record variable, page without `SourceTable` | accepted like the other forms, see Known issues, `FieldCaptionNamedVariableWithoutSourceTable` | same path, not pinned | same path, not pinned |
+| Report data item | n/a | n/a | ok, below SDK 18.0 see Known issues, `FieldCaptionDataItemInRequestPage` |
+| Namespaced, fully qualified | ok, `FieldCaptionNamespacedRecSelf` (`SourceTable`), `FieldCaptionNamespacedNamedVariable` (variable type) | same path, not pinned | same path, not pinned |
+
+`this` does not apply: in a page it is the page, not the record. Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport elements have no control with a source expression.
+
 ## Deliberate non-reports
 
 - `ShowCaption = false` suppresses the check: an explicitly hidden caption needs no value.
@@ -38,10 +53,13 @@ Registers `RegisterSymbolAction` on `Page`, `Query`, `Table`, `Field`, `Action`,
 
 ## Known issues
 
+- A field of a record variable on a page without a `SourceTable` is accepted when the table field has a caption, although the compiler does not register a dynamic caption for that control (see SDK facts). The same holds for a report data item field on a request page without a `SourceTable`, compiled with an SDK below 18.0. Whether the client then shows the field caption has not been verified, so the rule stays silent, as Microsoft's AA0225 does.
 - The runtime 15.0 gate also accepts the inherited caption in an app compiled with a 15.0.17 to 15.0.19 prerelease SDK, which does not write the caption key yet, so that action is not reported. Accepted: those prereleases are superseded and no GA SDK is affected.
 
 ## SDK facts
 
+- `SourceControlSymbol.RelatedFieldSymbol` is the `FieldSymbol` of the bound source expression whenever that is a `BoundFieldAccess`, whatever its receiver. A method call or a computed expression gives null, so those controls need their own caption.
+- `PageEmitHelper.ProcessFieldControl` emits `RegisterDynamicCaptionExpression` for a control with a `CaptionClass`, for a field access on a page whose `RelatedTable` is set (any receiver, not only `Rec`; a page extension uses its target's table), and, from SDK 18.0 on, for a report data item field. The first two conditions are the same at 12.0.
 - `PageBaseMetadataEmitter.WriteRunObjectTranslationKey` writes `RunObjectCaptionTranslationKey` for an `ActionKind.Action` with a page or report `RunObject`, without looking at the target's obsolete state. The key first appears in SDK 15.0.20 (prerelease); it is absent at 14.3.20 and in the 15.0.17 to 15.0.19 prereleases, and present in every 15.0 GA release.
 - For a source action, `GetProperty(RunObject).Value` is the bound object symbol; for an action from a referenced app it is not guaranteed to be one, so the cast must stay null-safe.
 - A target that declares only `CaptionML` still has a `Caption` translation entry for that key to point to: `ObjectMetadataEmitter.WriteSecondLevelTranslationKey` builds the key from the target symbol and `PropertyKind.Caption`, not from a declared property, and the XLIFF writers (`TextDataVisitor`, `LabelWriterVisitor`) map `CaptionML` to `Caption` through `PropertyKindExtensions.MLToLabelPropertyKind`.
