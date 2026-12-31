@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.RegularExpressions;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -48,6 +49,9 @@ public sealed class SetRangeWithFilterOperatorsCodeFix : CodeFixProvider
         if (syntaxRoot.FindNode(span, getInnermostNodeForTie: true) is not InvocationExpressionSyntax invocation)
             return;
 
+        if (IsFromToCall(invocation))
+            return;
+
         IdentifierNameSyntax? methodName = invocation.Expression switch
         {
             MemberAccessExpressionSyntax memberAccess => memberAccess.Name,
@@ -59,6 +63,18 @@ public sealed class SetRangeWithFilterOperatorsCodeFix : CodeFixProvider
             return;
 
         ctx.RegisterCodeFix(CreateCodeAction(methodName, document, generateFixAll: true), ctx.Diagnostics[0]);
+    }
+
+    /// <summary>
+    /// A third argument is the upper bound of the range, but SetFilter reads it as the value for %1. Unless the second
+    /// argument is a literal that contains %1, renaming the method would drop the upper bound without an error.
+    /// </summary>
+    private static bool IsFromToCall(InvocationExpressionSyntax invocation)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+
+        return arguments.Count > 2 &&
+            !(arguments[1] is LiteralExpressionSyntax literal && Regex.IsMatch(literal.ToString(), @"%1(?!\d)"));
     }
 
     private static SetRangeWithFilterOperatorsCodeAction CreateCodeAction(IdentifierNameSyntax methodName, Document document, bool generateFixAll)

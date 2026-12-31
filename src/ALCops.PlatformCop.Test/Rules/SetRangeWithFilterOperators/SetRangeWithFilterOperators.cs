@@ -23,6 +23,7 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("SetRangeWithFilterOperator")]
+        [TestCase("SetRangeFilterOperatorInFromAndTo")]
         [TestCase("SetRangeRecSelf")]
         [TestCase("SetRangeBareSelf")]
         [TestCase("SetRangeThisSelf")]
@@ -97,6 +98,7 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("ReplaceSetRangeWithSetFilter")]
         [TestCase("ReplaceSetRangeWithSetFilterUsingRec")]
+        [TestCase("SingleValue")]
         [TestCase("BareSelf")]
         [TestCase("ThisSelf")]
         [TestCase("BareSelfInTableExtension")]
@@ -155,7 +157,28 @@ namespace ALCops.PlatformCop.Test
         }
 
         [Test]
+        [TestCase("FromToCall")]
+        [TestCase("FromToCallWithVariableFrom")]
+        public async Task NoFix(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            // NoCodeFix creates the diagnostic at the marker itself, so check first that the rule reports the call.
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.SetRangeWithFilterOperators);
+
+            var fixture = RoslynFixtureFactory.Create<SetRangeWithFilterOperatorsCodeFix>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.NoCodeFix(code, DiagnosticDescriptors.SetRangeWithFilterOperators);
+        }
+
+        [Test]
         [TestCase("ReceiverForms")]
+        [TestCase("FromToCallUnchanged")]
         public async Task HasFixAll(string testCase)
         {
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
