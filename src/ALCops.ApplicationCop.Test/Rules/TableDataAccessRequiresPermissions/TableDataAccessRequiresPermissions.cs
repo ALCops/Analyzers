@@ -56,6 +56,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("RequestPageNamedVariable")]
         [TestCase("RequestPageRec")]
         [TestCase("RequestPageThisRec")]
+        [TestCase("RequestPageSourceTableTemporary")]
         [TestCase("RequestPageBareSelf")]
         [TestCase("RequestPageBareSelfWithoutParentheses")]
         [TestCase("XmlPortRequestPageRec")]
