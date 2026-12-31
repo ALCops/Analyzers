@@ -61,7 +61,26 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("GetNamespacedNamedVariable")]
     [TestCase("GetWithoutParentheses")]
     [TestCase("OptionArgumentCrossTableSelf")]
+    [TestCase("OptionArgumentOtherFieldTableNoOnRunRec")]
+    [TestCase("OptionArgumentOtherFieldTableNoOnRunBare")]
+    [TestCase("OptionArgumentOtherFieldPageRec")]
+    [TestCase("OptionArgumentOtherFieldPageBare")]
+    [TestCase("OptionArgumentOtherFieldPageThisRec")]
+    [TestCase("OptionArgumentOtherFieldPageExtensionRec")]
+    [TestCase("OptionArgumentOtherFieldPageExtensionBare")]
+    [TestCase("OptionArgumentOtherFieldRequestPageRec")]
+    [TestCase("OptionArgumentOtherFieldRequestPageBare")]
+    [TestCase("OptionArgumentOtherFieldRequestPageThisRec")]
+    [TestCase("OptionArgumentOtherFieldXmlPortRequestPageRec")]
+    [TestCase("OptionArgumentOtherFieldRequestPageNamedVariableInReportExtension")]
+    [TestCase("OptionArgumentOtherFieldDataItemNamed")]
+    [TestCase("OptionArgumentOtherFieldDataItemBare")]
+    [TestCase("OptionArgumentOtherFieldDataItemNestedBare")]
+    [TestCase("OptionArgumentOtherFieldDataItemInReportExtension")]
+    [TestCase("OptionArgumentOtherFieldXmlPortElementNamed")]
+    [TestCase("OptionArgumentOtherFieldNamespacedNamedVariable")]
     [TestCase("OptionArgumentOtherFieldParenthesized")]
+    [TestCase("OptionArgumentOtherFieldParenthesizedInstance")]
     [TestCase("OptionArgumentOtherFieldRecSelf")]
     [TestCase("OptionArgumentOtherFieldRecSelfInTableExtension")]
     [TestCase("OptionArgumentOtherFieldBareSelf")]
@@ -81,6 +100,8 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
                 "GetRequestPageThisRec",
                 "OptionArgumentOtherFieldThisSelf",
                 "OptionArgumentOtherFieldThisSelfInTableExtension",
+                "OptionArgumentOtherFieldPageThisRec",
+                "OptionArgumentOtherFieldRequestPageThisRec",
             ],
             testCase,
             "14.0",
@@ -98,6 +119,10 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
                 "OptionArgumentOtherFieldBareSelfInTableExtension",
                 "OptionArgumentExtensionFieldRecSelf",
                 "OptionArgumentExtensionFieldBareSelf",
+                "OptionArgumentOtherFieldPageExtensionRec",
+                "OptionArgumentOtherFieldPageExtensionBare",
+                "OptionArgumentOtherFieldRequestPageNamedVariableInReportExtension",
+                "OptionArgumentOtherFieldDataItemInReportExtension",
             ],
             testCase,
             "13.0",
@@ -167,6 +192,7 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("UserProcedureNamedGet")]
     [TestCase("OptionArgumentOtherVariable")]
     [TestCase("OptionArgumentParenthesized")]
+    [TestCase("OptionArgumentParenthesizedInstance")]
     [TestCase("OptionArgumentSelfForNamedVariable")]
     [TestCase("OptionArgumentSelfForNamedVariableInTableExtension")]
     [TestCase("GetImplicitPrimaryKey")]
