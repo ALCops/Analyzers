@@ -1,4 +1,5 @@
 using ALCops.ApplicationCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.ApplicationCop.Test
@@ -232,8 +233,41 @@ namespace ALCops.ApplicationCop.Test
                 $"ALCops: Add all missing permissions to '{objectName}'");
         }
 
-        // NoCodeFix synthesises a diagnostic when the analyzer reports none; the HasDiagnostic cases
-        // ReportExtensionRequestPageNamedVariable and BareCallInTableExtension prove both are reported.
+        [Test]
+        [TestCase("RequestPageAndTable")]
+        [TestCase("TableReadsTwoTablesExistingPermissions")]
+        public async Task HasFixAll(string testCase) =>
+            await TestFixAll(testCase, FixAllScope.Document).ConfigureAwait(false);
+
+        [Test]
+        [TestCase("AcrossDocuments")]
+        public async Task HasFixAllInProject(string testCase) =>
+            await TestFixAll(testCase, FixAllScope.Project).ConfigureAwait(false);
+
+        private async Task TestFixAll(string testCase, FixAllScope scope)
+        {
+            var currentCode = await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(
+                Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<TableDataAccessRequiresPermissionsCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.TableDataAccessRequiresPermissions,
+                equivalenceKey: nameof(TableDataAccessRequiresPermissionsCodeFixProvider),
+                scope: scope);
+        }
+
         [Test]
         [TestCase("BareSelfCallInTableExtension")]
         [TestCase("RequestPageInReportExtension")]
@@ -251,6 +285,21 @@ namespace ALCops.ApplicationCop.Test
                 });
 
             fixture.NoCodeFix(code, DiagnosticDescriptors.TableDataAccessRequiresPermissions);
+        }
+
+        // NoCodeFix synthesises a diagnostic at the marker when the analyzer reports none, so a NoFix
+        // fixture would also pass when AC0031 never fires. This proves the bail-out is what is tested.
+        [Test]
+        [TestCase("BareSelfCallInTableExtension")]
+        [TestCase("RequestPageInReportExtension")]
+        public async Task NoFixStillReported(string testCase)
+        {
+            RequireMinimumVersion("13.0", "No support for extensions when the target itself is declared in the same module");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.TableDataAccessRequiresPermissions);
         }
     }
 }
