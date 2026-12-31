@@ -121,6 +121,17 @@ namespace ALCops.FormattingCop.Test
         [TestCase("NamespacedExtendsInterface")]
         [TestCase("ExtendsQuotedInterface")]
         [TestCase("ExtendsMultipleInterfaces")]
+        [TestCase("NamespacedExtendsTableExtension")]
+        [TestCase("NamespacedExtendsPageExtension")]
+        [TestCase("NamespacedExtendsReportExtension")]
+        [TestCase("NamespacedExtendsEnumExtension")]
+        [TestCase("NamespacedExtendsPermissionSetExtension")]
+        [TestCase("NamespacedTableData")]
+        [TestCase("NamespacedIncludedPermissionSets")]
+        [TestCase("NamespacedRunObject")]
+        [TestCase("NamespacedXmlPortTableElement")]
+        [TestCase("NamespacedQueryDataItem")]
+        [TestCase("NamespacedCalcFormulaCount")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -190,7 +201,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "NamespacedExtendsTableExtension", "NamespacedExtendsPageExtension", "NamespacedExtendsReportExtension", "NamespacedExtendsEnumExtension", "NamespacedExtendsPermissionSetExtension", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
