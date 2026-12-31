@@ -86,6 +86,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ControlNameInInactiveBranch")]
         [TestCase("ControlNameUsedByNamedVariable")]
         [TestCase("EmptyRepeater")]
+        [TestCase("EmptyRepeaterIndentedWithTabs")]
+        [TestCase("EmptyRepeaterIndentedWithTwoSpaces")]
+        [TestCase("EmptyRepeaterOnOneLine")]
+        [TestCase("EmptyRepeaterOnOneLineIndentedWithTabs")]
+        [TestCase("EmptyRepeaterWithProperty")]
         [TestCase("ExistingIdImplicitRec")]
         [TestCase("ExistingIdNamespacedBareSelf")]
         [TestCase("ExistingIdNamespacedRecSelf")]
@@ -93,6 +98,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ExistingIdThisQualified")]
         [TestCase("InactiveIfAroundLastField")]
         [TestCase("InactiveIfBeforeFirstField")]
+        [TestCase("IndentedWithTabs")]
         [TestCase("MissingFields")]
         [TestCase("MissingSystemId")]
         [TestCase("MissingSystemModifiedAt")]
@@ -100,6 +106,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PragmaBeforeFirstField")]
         [TestCase("RegionAroundLastField")]
         [TestCase("RegionBeforeFirstField")]
+        [TestCase("RepeaterOnOneLine")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -130,7 +137,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ControlNameInInactiveBranch")]
         [TestCase("ControlNameInInactiveBranchQuoted")]
         [TestCase("ControlNameInOtherCasing")]
+        [TestCase("ControlNameUsedByAction")]
+        [TestCase("ControlNameUsedByGroupInInactiveBranch")]
         [TestCase("ControlNameUsedByNamedVariable")]
+        [TestCase("ControlNameUsedByProcedure")]
+        [TestCase("ControlNameUsedByProcedureInInactiveBranch")]
         [TestCase("TwoRepeaters")]
         public async Task NoFix(string testCase)
         {
