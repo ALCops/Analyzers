@@ -58,16 +58,9 @@ public static class InterfaceTypeSymbolHelper
     /// </summary>
     public static ImmutableArray<IInterfaceTypeSymbol> GetExtendedInterfaces(IInterfaceTypeSymbol interfaceSymbol)
     {
-        try
-        {
-            return _extendedInterfacesProperty.Value?.GetValue(interfaceSymbol) is ImmutableArray<IInterfaceTypeSymbol> { IsDefault: false } extendedInterfaces
-                ? extendedInterfaces
-                : ImmutableArray<IInterfaceTypeSymbol>.Empty;
-        }
-        catch (Exception)
-        {
-            return ImmutableArray<IInterfaceTypeSymbol>.Empty;
-        }
+        return _extendedInterfacesProperty.Value?.GetValue(interfaceSymbol) is ImmutableArray<IInterfaceTypeSymbol> { IsDefault: false } extendedInterfaces
+            ? extendedInterfaces
+            : ImmutableArray<IInterfaceTypeSymbol>.Empty;
     }
 }
 #endif
