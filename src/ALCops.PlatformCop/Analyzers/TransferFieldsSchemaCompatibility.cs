@@ -294,13 +294,14 @@ public sealed class TransferFieldsSchemaCompatibility : DiagnosticAnalyzer
         // A directive between two fields is leading trivia of the field that follows it, so the restore that
         // closes the previous field's span is found here too. Before the field the last directive decides;
         // inside the field any disable counts. As in the compiler, a directive without IDs applies to every
-        // ID and a directive in an inactive #if branch has no effect.
+        // ID, and a directive in an inactive #if branch or with an unrecognized keyword has no effect. The
+        // parser represents such a keyword as a missing disable token with an empty ID list.
         var fieldStart = fieldSyntax.SpanStart;
         var isDisabled = false;
 
         foreach (var pragma in fieldSyntax.GetDirectives().OfType<PragmaWarningDirectiveTriviaSyntax>())
         {
-            if (!pragma.IsActive)
+            if (!pragma.IsActive || pragma.DisableOrRestoreKeyword.IsMissing)
                 continue;
 
             var appliesToDiagnostic = pragma.ErrorCodes.Count == 0 || pragma.ErrorCodes

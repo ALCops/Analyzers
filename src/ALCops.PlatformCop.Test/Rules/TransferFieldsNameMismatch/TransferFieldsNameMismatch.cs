@@ -97,6 +97,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("Invocation_SourceTableObsoleteStatePending")]
         [TestCase("Invocation_PragmaRestoredBeforeField")]
         [TestCase("Invocation_PragmaDisableInInactiveBranch")]
+        [TestCase("Invocation_PragmaMalformed")]
         [TestCase("Invocation_PragmaRestoreWithoutId")]
         [TestCase("InvocationInObsoleteProcedure")]
         [TestCase("TableExt_Multiple_SameBase")]
