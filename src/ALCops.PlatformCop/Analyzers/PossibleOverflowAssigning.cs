@@ -15,6 +15,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
     // Diagnostic property that tells the CopyStr code fix the overflow is numeric, so there is no text to truncate
     internal const string NumericNarrowingProperty = "NumericNarrowing";
 
+    // Diagnostic property that tells the CopyStr code fix the value is a key value of Get, so no argument names its target field
+    internal const string KeyValueProperty = "KeyValue";
+
     private const string GetMethodName = "Get";
     private const string SetFilterMethodName = "SetFilter";
     private const string ValidateMethodName = "Validate";
@@ -57,7 +60,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (sourceOperand?.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.Label)
             return;
 
-        if (sourceOperand.GetSymbol() is not IVariableSymbol variableSymbol)
+        if (sourceOperand.GetSymbolSafe() is not IVariableSymbol variableSymbol)
             return;
 
         if (variableSymbol.Type.GetTypeSymbol() is not ILabelTypeSymbol labelTypeSymbol)
@@ -112,15 +115,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             _ => null
         };
 
-        return value is null ? null : UnwrapConversion(value);
-    }
-
-    private static IOperation UnwrapConversion(IOperation operation)
-    {
-        while (operation is IConversionExpression conv && conv.Operand is not null)
-            operation = conv.Operand;
-
-        return operation;
+        return value?.UnwrapConversions();
     }
 
     private static ITypeSymbol? TryGetTargetTypeSymbol(OperationAnalysisContext ctx)
@@ -174,10 +169,11 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (invocation.Arguments.Length < 3)
             return;
 
-        if (!TryUnwrapConversion(invocation.Arguments[0].Value, out var fieldOp))
+        // FieldRef.SetFilter takes no field argument: its first argument is the filter expression itself
+        if (invocation.Instance?.Type.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.FieldRef)
             return;
 
-        if (fieldOp.Type is not ITypeSymbol fieldType)
+        if (invocation.Arguments[0].Value.UnwrapConversions().Type is not ITypeSymbol fieldType)
             return;
 
         if (fieldType.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.Text)
@@ -199,11 +195,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
 
             var arg = invocation.Arguments[argumentIndex];
 
-            if (!TryUnwrapConversion(arg.Value, out var argOperand))
-                continue;
-
-            int expressionLength = this.CalculateMaxExpressionLength(argOperand, ref isError);
-            if (isError)
+            // A value without a known length must not silence the placeholders after it
+            bool isArgumentError = false;
+            int expressionLength = this.CalculateMaxExpressionLength(arg.Value.UnwrapConversions(), ref isArgumentError);
+            if (isArgumentError)
                 continue;
 
             if (expressionLength > typeLength)
@@ -229,10 +224,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             return;
         }
 
-        if (!TryUnwrapConversion(invocation.Arguments[0].Value, out var fieldOp))
-            return;
-
-        if (fieldOp.Type is not ITypeSymbol fieldType)
+        if (invocation.Arguments[0].Value.UnwrapConversions().Type is not ITypeSymbol fieldType)
             return;
 
         bool isError = false;
@@ -240,9 +232,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (isError || typeLength == int.MaxValue)
             return;
 
-        if (!TryUnwrapConversion(invocation.Arguments[1].Value, out var argOp))
-            return;
-
+        var argOp = invocation.Arguments[1].Value.UnwrapConversions();
         int expressionLength = this.CalculateMaxExpressionLength(argOp, ref isError);
         if (isError)
             return;
@@ -274,6 +264,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             return;
 
         if (invocation.GetReceiverTableType(ctx.ContainingSymbol, out _) is not ITableTypeSymbol table)
+            return;
+
+        // Null when the compiler cannot build a key, such as for a table without fields in a document with errors
+        if (table.PrimaryKey is null)
             return;
 
         if (invocation.Arguments.Length < table.PrimaryKey.Fields.Length)
@@ -333,6 +327,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.PossibleOverflowAssigning,
                     invocation.Arguments[index].Syntax.GetLocation(),
+                    ImmutableDictionary<string, string>.Empty.Add(KeyValueProperty, "true"),
 #if NETSTANDARD2_1
                     $"{argumentType.ToDisplayStringWithReflection()}{lengthSuffix}",
                     fieldType.ToDisplayStringWithReflection()));
@@ -345,7 +340,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
     }
 
     private static bool IsConstantWithinIntegerRange(IOperation operation) =>
-        UnwrapConversion(operation).ConstantValue is { HasValue: true, Value: long and >= int.MinValue and <= int.MaxValue };
+        operation.UnwrapConversions().ConstantValue is { HasValue: true, Value: long and >= int.MinValue and <= int.MaxValue };
 
     private int CalculateMaxExpressionLength(IOperation expression, ref bool isError)
     {
@@ -354,6 +349,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
             isError = true;
             return 0;
         }
+
+        if (expression is IParenthesizedExpression parenthesized)
+            return this.CalculateMaxExpressionLength(parenthesized.Operand, ref isError);
 
         var kind = expression.Kind;
         switch (kind)
@@ -432,12 +430,21 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         return type.HasLength ? new int?(type.Length) : new int?();
     }
 
-    private static int CalculateBuiltInMethodResultLength(
+    private int CalculateBuiltInMethodResultLength(
       IInvocationExpression invocation,
       int lengthArgPos,
       ref bool isError)
     {
         IOperation operation = invocation.Arguments[lengthArgPos].Value;
+
+        // The first argument is the text itself; a nested call is as long as its own calculation says
+        if (lengthArgPos == 0 && operation.UnwrapConversions() is IInvocationExpression textInvocation)
+            return this.CalculateMaxExpressionLength(textInvocation, ref isError);
+
+        // Only parentheses are stripped: TryGetLength reads the declared length of a text argument from its conversion
+        while (operation is IParenthesizedExpression parenthesized)
+            operation = parenthesized.Operand;
+
         var kind = operation.Kind;
         switch (kind)
         {
@@ -459,14 +466,14 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 }
                 break;
             case var _ when kind == EnumProvider.OperationKind.InvocationExpression:
-                invocation = (IInvocationExpression)operation;
-                IMethodSymbol targetMethod = invocation.TargetMethod;
+                // Kept apart from the outer call: the fallback below sizes the outer call, not the Integer call that computes its length
+                IInvocationExpression lengthInvocation = (IInvocationExpression)operation;
+                IMethodSymbol targetMethod = lengthInvocation.TargetMethod;
                 if (targetMethod is not null && SemanticFacts.IsSameName(targetMethod.Name, "maxstrlen") && targetMethod.ContainingSymbol?.Kind == EnumProvider.SymbolKind.Class)
                 {
-                    ImmutableArray<IArgument> arguments = invocation.Arguments;
+                    ImmutableArray<IArgument> arguments = lengthInvocation.Arguments;
                     if (arguments.Length == 1)
                     {
-                        arguments = invocation.Arguments;
                         IOperation operand = arguments[0].Value;
                         if (operand.Kind == EnumProvider.OperationKind.ConversionExpression)
                             operand = ((IConversionExpression)operand).Operand;
@@ -517,15 +524,6 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         return !isError ? num : -1;
     }
 
-    private static bool TryUnwrapConversion(IOperation op, out IOperation operand)
-    {
-        operand = op;
-        while (operand is IConversionExpression ce && ce.Operand is not null)
-            operand = ce.Operand;
-
-        return operand is not null;
-    }
-
     private static string GetDisplayString(IArgument argument, IInvocationExpression operation)
     {
 #if NETSTANDARD2_1
@@ -538,6 +536,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
     private List<int> GetArgumentIndexes(IOperation operand)
     {
         List<int> results = new List<int>();
+        operand = operand.UnwrapConversions();
 
         if (operand.Syntax.Kind != EnumProvider.SyntaxKind.LiteralExpression)
             return results;
