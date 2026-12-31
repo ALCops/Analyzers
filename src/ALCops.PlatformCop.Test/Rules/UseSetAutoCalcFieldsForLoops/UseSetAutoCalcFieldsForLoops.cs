@@ -30,6 +30,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoop")]
     [TestCase("NestedLoopInConditional")]
     [TestCase("ThisQualifiedGlobalVariable")]
+    [TestCase("BareSelfInTableExtensionFieldTrigger")]
     [TestCase("NamedVariableInTable")]
     [TestCase("NamedVariableInTableExtension")]
     [TestCase("NamedVariableInPage")]
@@ -94,6 +95,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
         SkipTestIfVersionIsTooLow(
             [
                 "BareSelfInTableExtension",
+                "BareSelfInTableExtensionFieldTrigger",
                 "NamedVariableInPageExtension",
                 "NamedVariableInTableExtension",
                 "PageExtensionRec",
@@ -124,6 +126,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("TemporaryVariable")]
     [TestCase("TemporaryTableType")]
     [TestCase("ReportTemporaryTableType")]
+    [TestCase("TemporaryXmlPortElement")]
+    [TestCase("TemporaryDataItemBare")]
     [TestCase("ThisQualifiedGlobalLoopLocalCalcFields")]
     [TestCase("DataItemLocalNamedLikeDataItem")]
     [TestCase("SelfFormsInLoopOverOtherRecord")]
@@ -217,6 +221,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("CommentsOnSharedLine")]
     [TestCase("CommentInsideAfterPreviousStatement")]
     [TestCase("TwoCalcFieldsFixOne")]
+    [TestCase("BareSelfInFieldTrigger")]
+    [TestCase("BareSelfTableProcedureNamedLikeBuiltIn")]
     [TestCase("RecSelf")]
     [TestCase("BareSelf")]
     [TestCase("ThisSelf")]
@@ -404,6 +410,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 AdditionalAnalyzers = [_analyzer]
             });
 
+        // NoCodeFix also passes when the analyzer reports nothing.
+        _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.UseSetAutoCalcFieldsForLoops);
         fixture.NoCodeFix(code, DiagnosticDescriptors.UseSetAutoCalcFieldsForLoops);
     }
 }
