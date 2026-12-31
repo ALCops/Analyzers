@@ -174,6 +174,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (invocation.Arguments.Length < 3)
             return;
 
+        // FieldRef.SetFilter takes no field argument: its first argument is the filter expression itself
+        if (invocation.Instance?.Type.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.FieldRef)
+            return;
+
         if (!TryUnwrapConversion(invocation.Arguments[0].Value, out var fieldOp))
             return;
 
