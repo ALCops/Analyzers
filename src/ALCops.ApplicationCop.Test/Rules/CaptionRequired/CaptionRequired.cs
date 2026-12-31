@@ -15,12 +15,16 @@ namespace ALCops.ApplicationCop.Test
         private static readonly string[] AnalysisViewTestCases = ["PageAnalysisView"];
         private static readonly string[] SameModuleExtensionTestCases =
         [
+            "FieldCaptionAddedDataItemInReportExtension",
             "FieldCaptionBareSelfInPageExtension",
+            "FieldCaptionDataItemInReportExtension",
             "FieldCaptionNamedVariableInPageExtension",
+            "FieldCaptionNamedVariableInReportExtension",
             "FieldCaptionRecSelfInPageExtension",
             "HeadlinePartPageExtension",
             "RunObjectPageCaptionInPageExtension"
         ];
+        private static readonly string[] ThisSelfReferenceTestCases = ["FieldCaptionThisRecSelf", "FieldCaptionThisRecSelfInRequestPage"];
         private static readonly string[] RunObjectCaptionTestCases =
         [
             "RunObjectPageCaption",
@@ -47,12 +51,15 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("ActionWithoutRunObject")]
         [TestCase("EnumObject")]
+        [TestCase("FieldCaptionAddedDataItemInReportExtension")]
         [TestCase("FieldCaptionBareSelf")]
         [TestCase("FieldCaptionBareSelfInPageExtension")]
         [TestCase("FieldCaptionBareSelfInRequestPage")]
+        [TestCase("FieldCaptionDataItemInReportExtension")]
         [TestCase("FieldCaptionDataItemInRequestPage")]
         [TestCase("FieldCaptionNamedVariable")]
         [TestCase("FieldCaptionNamedVariableInPageExtension")]
+        [TestCase("FieldCaptionNamedVariableInReportExtension")]
         [TestCase("FieldCaptionNamedVariableInRequestPage")]
         [TestCase("FieldCaptionNamedVariableWithoutSourceTable")]
         [TestCase("FieldCaptionNamespacedNamedVariable")]
@@ -60,6 +67,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("FieldCaptionRecSelf")]
         [TestCase("FieldCaptionRecSelfInPageExtension")]
         [TestCase("FieldCaptionRecSelfInRequestPage")]
+        [TestCase("FieldCaptionThisRecSelf")]
+        [TestCase("FieldCaptionThisRecSelfInRequestPage")]
         [TestCase("HeadlinePartPage")]
         [TestCase("PageObject")]
         [TestCase("PageAnalysisView")]
@@ -81,7 +90,14 @@ namespace ALCops.ApplicationCop.Test
                 SameModuleExtensionTestCases,
                 testCase,
                 "13.0",
-                "No support for page extensions when the target itself is already declared in the same module."
+                "No support for extensions when the target itself is declared in the same module."
+            );
+
+            SkipTestIfVersionIsTooLow(
+                ThisSelfReferenceTestCases,
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2)."
             );
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
@@ -94,12 +110,15 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("ApiPage")]
         [TestCase("EnumObject")]
+        [TestCase("FieldCaptionAddedDataItemInReportExtension")]
         [TestCase("FieldCaptionBareSelf")]
         [TestCase("FieldCaptionBareSelfInPageExtension")]
         [TestCase("FieldCaptionBareSelfInRequestPage")]
+        [TestCase("FieldCaptionDataItemInReportExtension")]
         [TestCase("FieldCaptionDataItemInRequestPage")]
         [TestCase("FieldCaptionNamedVariable")]
         [TestCase("FieldCaptionNamedVariableInPageExtension")]
+        [TestCase("FieldCaptionNamedVariableInReportExtension")]
         [TestCase("FieldCaptionNamedVariableInRequestPage")]
         [TestCase("FieldCaptionNamedVariableWithoutSourceTable")]
         [TestCase("FieldCaptionNamespacedNamedVariable")]
@@ -107,6 +126,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("FieldCaptionRecSelf")]
         [TestCase("FieldCaptionRecSelfInPageExtension")]
         [TestCase("FieldCaptionRecSelfInRequestPage")]
+        [TestCase("FieldCaptionThisRecSelf")]
+        [TestCase("FieldCaptionThisRecSelfInRequestPage")]
         [TestCase("HeadlinePartPage")]
         [TestCase("HeadlinePartPageExtension")]
         [TestCase("PageObject")]
@@ -131,7 +152,14 @@ namespace ALCops.ApplicationCop.Test
                 SameModuleExtensionTestCases,
                 testCase,
                 "13.0",
-                "No support for page extensions when the target itself is already declared in the same module."
+                "No support for extensions when the target itself is declared in the same module."
+            );
+
+            SkipTestIfVersionIsTooLow(
+                ThisSelfReferenceTestCases,
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2)."
             );
 
             SkipTestIfVersionIsTooLow(
