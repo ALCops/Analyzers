@@ -441,7 +441,7 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 if (!isBuiltIn && argument.Parameter is { IsVar: false, ParameterType: IRecordTypeSymbol })
                     continue;
 
-                var name = GetVariableNameFromOperation(argument.Value);
+                var name = GetLocalVariableName(argument.Value);
                 if (name is not null && _flowState.TryGetValue(name, out var flags))
                     flags.ResetFlags();
             }
@@ -449,20 +449,14 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
 
         #endregion
 
-        private static string? GetVariableNameFromOperation(IOperation? value)
+        /// <summary>
+        /// Name of the local variable an argument references, or null. Resolved by binding: a bare identifier
+        /// that spells the local's name can be a field, in a <c>with</c> block or as a field argument.
+        /// </summary>
+        private static string? GetLocalVariableName(IOperation? value)
         {
-            if (value is IConversionExpression conversion)
-            {
-                if (conversion.Syntax is IdentifierNameSyntax convIdent)
-                    return convIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-                value = conversion.Operand;
-            }
-
-            if (value?.Syntax is IdentifierNameSyntax directIdent)
-                return directIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-            return null;
+            var symbol = value?.UnwrapConversions().GetSymbolSafe();
+            return symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ? symbol.Name : null;
         }
     }
 }
