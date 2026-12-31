@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
 namespace ALCops.LinterCop.Test
@@ -31,13 +34,53 @@ namespace ALCops.LinterCop.Test
         [TestCase("InsertRecSelf")]
         [TestCase("InsertBareSelf")]
         [TestCase("InsertThisSelf")]
+        [TestCase("InsertBareSelfWithoutParentheses")]
+        [TestCase("ModifyAllBareSelf")]
+        [TestCase("ModifyBareSelf")]
+        [TestCase("ModifyBareSelfInTableExtension")]
+        [TestCase("ModifyBareSelfWithoutParentheses")]
+        [TestCase("ModifyDataItemBare")]
+        [TestCase("ModifyDataItemInReportExtension")]
+        [TestCase("ModifyDataItemNamed")]
+        [TestCase("ModifyDataItemNestedBare")]
+        [TestCase("ModifyNamespacedNamedVariable")]
+        [TestCase("ModifyPageBare")]
+        [TestCase("ModifyPageBareWithoutParentheses")]
+        [TestCase("ModifyPageExtensionBare")]
+        [TestCase("ModifyPageExtensionRec")]
+        [TestCase("ModifyPageRec")]
+        [TestCase("ModifyPageThisRec")]
+        [TestCase("ModifyRecSelfInTableExtension")]
+        [TestCase("ModifyRequestPageBare")]
+        [TestCase("ModifyRequestPageNamedVariableInReportExtension")]
+        [TestCase("ModifyRequestPageRec")]
+        [TestCase("ModifyRequestPageThisRec")]
+        [TestCase("ModifyTableNoOnRunBare")]
+        [TestCase("ModifyTableNoOnRunBareWithoutParentheses")]
+        [TestCase("ModifyTableNoOnRunRec")]
+        [TestCase("ModifyThisSelfInTableExtension")]
+        [TestCase("ModifyXmlPortElementNamed")]
+        [TestCase("ModifyXmlPortRequestPageRec")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["InsertThisSelf"],
+                ["InsertThisSelf", "ModifyThisSelfInTableExtension", "ModifyPageThisRec", "ModifyRequestPageThisRec"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "ModifyBareSelfInTableExtension",
+                    "ModifyDataItemInReportExtension",
+                    "ModifyPageExtensionBare",
+                    "ModifyPageExtensionRec",
+                    "ModifyRecSelfInTableExtension",
+                    "ModifyRequestPageNamedVariableInReportExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -56,12 +99,64 @@ namespace ALCops.LinterCop.Test
         [TestCase("ModifyAllRunTriggerTrue")]
         [TestCase("ModifyRunTriggerFalse")]
         [TestCase("ModifyRunTriggerTrue")]
+        [TestCase("BareSelfRunTriggerTrue")]
+        [TestCase("ListInsertInTable")]
+        [TestCase("ObsoleteProcedure")]
+        [TestCase("RecSelfRunTriggerTrue")]
+        [TestCase("RecordRefVariable")]
+        [TestCase("StaticBuiltInInTable")]
+        [TestCase("ThisSelfRunTriggerTrue")]
+        [TestCase("UserProcedureNamedInsert")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelfRunTriggerTrue"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.ExplicitlySetRunTrigger);
+        }
+
+        // Markers match on intersection, so only the location text proves that the name alone is reported.
+        [Test]
+        [TestCase("ModifyWithoutParentheses", "Modify")]
+        [TestCase("ModifyBareSelf", "Modify")]
+        [TestCase("ModifyBareSelfWithoutParentheses", "Modify")]
+        [TestCase("ModifyAllBareSelf", "ModifyAll")]
+        [TestCase("ModifyPageBare", "Modify")]
+        [TestCase("ModifyTableNoOnRunBare", "Modify")]
+        [TestCase("ModifyDataItemBare", "Modify")]
+        public async Task ReportsMethodNameOnly(string testCase, string methodName)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var diagnostic = new DiagnosticFixture().GetDiagnostics(new CodeMarkup(code).Code).Single();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(diagnostic.GetMessage(), Does.StartWith($"The method call '{methodName}' "));
+                Assert.That(
+                    diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan),
+                    Is.EqualTo(methodName));
+            }
+        }
+
+        private sealed class DiagnosticFixture : AnalyzerTestFixture
+        {
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override DiagnosticAnalyzer CreateAnalyzer() => new Analyzers.ExplicitlySetRunTrigger();
+
+            public ImmutableArray<Diagnostic> GetDiagnostics(string code) =>
+                CreateDocumentFromCode(code).Project
+                    .GetCompilationAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult()!
+                    .WithAnalyzers(ImmutableArray.Create(CreateAnalyzer()), cancellationToken: CancellationToken.None)
+                    .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
         }
     }
 }
