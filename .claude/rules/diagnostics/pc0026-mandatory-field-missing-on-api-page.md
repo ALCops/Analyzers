@@ -62,7 +62,7 @@ Not pinned:
 ## Known issues
 
 - The analyzer compares control names ordinally, because the API property names are exact, while the CodeFix compares them case-insensitively, because AL names are. A control named `ID` therefore reports, and no fix is offered (`NoFix/ControlNameInOtherCasing`): a second `id` would duplicate the control name.
-- A control named `id` or `lastModifiedDateTime` inside an inactive `#if` branch does not exist in the syntax tree, so the page reports in that configuration and the fix inserts a control that duplicates it when the symbol is defined.
+- A control named `id` or `lastModifiedDateTime` inside an inactive `#if` branch does not exist in the syntax tree, so the page reports in that configuration. That is correct for the configuration; the fix is withheld (see CodeFix).
 
 ## SDK facts
 
@@ -73,6 +73,8 @@ Not pinned:
 
 - The `this` fixtures are gated on runtime 14.0 (`SkipTestIfVersionIsTooLow`) in `HasDiagnostic`, `NoDiagnostic` and `HasFix`. No other gates are needed.
 - Both missing fields report at the page name, so the `HasFixAll` fixtures split that name over two adjacent markers to match the diagnostic count.
+- `FixIsOfferedPerDiagnostic` hands the diagnostics of a page to the provider one by one, because `TestCodeFix` passes them together and does not show which one the action was registered for.
+- A `group` inside a `repeater` does not compile (AL0376), so the repeater without a direct field is pinned as an empty one (`HasFix/EmptyRepeater`).
 - The fix's formatter indents `#region`/`#endregion` lines inside the inserted text, so the region fixtures indent them; `#if` and `#pragma` lines stay at column 0.
 
 ## CodeFix: MandatoryFieldMissingOnApiPageCodeFix
@@ -81,7 +83,9 @@ Not pinned:
 |---|---|
 | A mandatory control is inserted only when no control in `FlattenedControls` has its name (`SemanticFacts.IsSameName`) | A control with the name either exposes the field, in any spelling and also outside the repeater, or shows something else, such as a field of another record variable. A second control with the same name does not compile, and rewriting the existing one would change what the API returns |
 | The fix is not offered when nothing can be inserted, instead of returning an unchanged document | The author has to rename or repoint the existing control, so a quick fix that does nothing would mislead |
+| The analyzer passes the control name in the diagnostic properties (`ControlName`), and the action is registered only for the diagnostics whose control it inserts | A page can carry one diagnostic per mandatory field at the same span. Without the link, a page whose `id` name is taken offered on the `SystemId` diagnostic a fix that only adds `lastModifiedDateTime` |
+| A control name that occurs in the page's disabled text (`(<name>;`, any casing, spacing or quoting) counts as taken | The inserted control would duplicate it once the preprocessor symbol is defined. The match is textual, so it also hits commented-out code in that branch; the only cost is that no fix is offered |
 | Insert only when the page has exactly one repeater, appended after its last control | With zero or several repeaters the right target is ambiguous; not offering the fix is safer than guessing |
-| Only the indentation and end-of-line of the first field are copied | The rest of its leading trivia, comments and directives, belongs to that field; copying it duplicated them |
+| Only the indentation and end-of-line of the first field are copied | The rest of its leading trivia, comments and directives, belongs to that field; copying it duplicated them. An empty repeater has no field to copy from: the new controls are indented one level deeper than its closing brace and use the document's line break, because elastic trivia left the closing brace on the last control's line |
 | Directives between the last control and the next token stay before the inserted controls | They close a block around the last control (`#endif`, `#endregion`, `#pragma warning restore`); inserting before them would put the mandatory fields inside that block |
 | New controls are written as `field(<control>; Rec.<Field>) { }`, existing controls keep the author's spelling | The canonical form for API pages |

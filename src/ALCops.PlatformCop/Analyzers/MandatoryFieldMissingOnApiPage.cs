@@ -63,6 +63,7 @@ public sealed class MandatoryFieldMissingOnApiPage : DiagnosticAnalyzer
             ctx.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.MandatoryFieldMissingOnApiPage,
                 pageTypeSymbol.GetLocation(),
+                ImmutableDictionary<string, string>.Empty.Add("ControlName", mf.Value),
                 mf.Key,
                 mf.Value));
         }
