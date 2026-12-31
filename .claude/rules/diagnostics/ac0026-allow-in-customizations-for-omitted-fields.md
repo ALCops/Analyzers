@@ -51,7 +51,8 @@ Request pages are not indexed, because a page customization extends a page, neve
 
 - Obsolete tables and extensions, and objects that already set `AllowInCustomizations` at table/tableextension level.
 - Fields outside the user ID range, local or protected fields, FlowFilters, disabled or obsolete fields, and unsupported types (`Blob`, `Media`, `MediaSet`, `RecordId`, `TableFilter`).
-- Fields of a table that is no page's `SourceTable`, even when a page of another table shows one through a record variable (`FieldOnOtherTablePageWithoutOwnPageNamedVariable`). Only pages and page extensions of the current app are considered. The exception is a table-extension field whose base table declares `LookupPageId` or `DrillDownPageId`.
+- Fields of a table that is no page's `SourceTable`, even when a page of another table shows one through a record variable (`FieldOnOtherTablePageWithoutOwnPageNamedVariable`).
+- Fields placed only by a `pagecustomization`: customizations are not indexed, because they are profile-specific and are exactly what the property governs, so such a field is still reported; not pinned by a fixture. Only pages and page extensions of the current app are considered. The exception is a table-extension field whose base table declares `LookupPageId` or `DrillDownPageId`.
 
 ## Known issues
 
