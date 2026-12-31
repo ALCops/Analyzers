@@ -22,7 +22,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `UseRet
 
 ### Receiver-form verdicts
 
-Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call both `Get()` and `FindFirst` without parentheses, except `FindFirstBareSelfWithoutParentheses`, which calls only `FindFirst`.
+Fixtures are in `HasDiagnostic/` unless noted. The tableextension, `OnRun`, page, request page, report, xmlport and namespaced fixtures each call both `Get()` and `FindFirst` without parentheses; the table and plain named-variable fixtures cover one call shape each.
 
 | Form and context | Verdict | Fixture |
 |---|---|---|
@@ -50,7 +50,7 @@ Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call b
 | Xmlport table element, named | ok | `GetXmlPortTableElementNamed` |
 | Xmlport table element, bare | n/a: does not compile (AL0118) | none |
 | Assignment syntax `Find := '-'`: named, bare self, `this` | known limitation, not reported | `NoDiagnostic/`: `FindAssignmentSyntaxNotReported`, `FindAssignmentSyntaxThisSelfNotReported` |
-| Return value consumed, per form | by design, silent | `NoDiagnostic/`: `GetMethod`, `GetBareSelf`, `GetBareSelfInTableExtension`, `GetThisSelf`, `GetOnRunBareSelf`, `GetPageBareSelf`, `GetReportDataItemBareSelf` |
+| Return value consumed: named variable, `Rec`, bare, `this`, data item | by design, silent | `NoDiagnostic/`: `GetMethod`, `GetRecSelfConsumed`, `GetBareSelf`, `GetBareSelfInTableExtension`, `GetThisSelf`, `GetOnRunBareSelf`, `GetPageBareSelf`, `GetReportDataItemBareSelf`, `GetReportDataItemNamedConsumed` |
 
 ## Deliberate non-reports
 
@@ -63,8 +63,8 @@ Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call b
 
 ## Known issues
 
-- False positive, fix pending: `asserterror Customer.Get('MISSING');` is reported although the read is meant to raise the error, and consuming the result would break the test. The call under `asserterror` is an ordinary `ExpressionStatement` nested in the `AssertErrorStatement`, and the rule looks only at the direct parent. `HasDiagnostic/GetInAssertError` pins the current behaviour; the fix moves it to `NoDiagnostic/`.
-- False negative, fix pending: a read with one argument written as an assignment (`MyTable.Find := '-';`, also `Get` and `GetBySystemId`) discards its result but is not reported. The syntax of that call is the `AssignmentStatementSyntax` itself, so its parent is never an `ExpressionStatement` (`symbol-resolution.md`, Property-style setter calls). The two `NoDiagnostic/FindAssignmentSyntax*NotReported` fixtures pin the current behaviour; the fix moves them to `HasDiagnostic/`.
+- False positive ([#810](https://github.com/ALCops/Analyzers/issues/810)): `asserterror Customer.Get('MISSING');` is reported although the read is meant to raise the error, and consuming the result would break the test. The call under `asserterror` is an ordinary `ExpressionStatement` nested in the `AssertErrorStatement`, and the rule looks only at the direct parent. `HasDiagnostic/GetInAssertError` pins this.
+- False negative ([#810](https://github.com/ALCops/Analyzers/issues/810)): a read with one argument written as an assignment (`MyTable.Find := '-';`, also `Get` and `GetBySystemId`) discards its result but is not reported. The syntax of that call is the `AssignmentStatementSyntax` itself, so its parent is never an `ExpressionStatement` (`symbol-resolution.md`, Property-style setter calls). The two `NoDiagnostic/FindAssignmentSyntax*NotReported` fixtures pin this.
 
 ## SDK facts
 
