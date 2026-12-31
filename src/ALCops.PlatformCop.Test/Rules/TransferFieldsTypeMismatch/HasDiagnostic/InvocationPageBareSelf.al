@@ -1,0 +1,29 @@
+page 50100 MyPage
+{
+    SourceTable = MyTableA;
+
+    trigger OnAfterGetRecord()
+    var
+        FromRec: Record MyTableB;
+    begin
+        [|TransferFields(FromRec)|];
+    end;
+}
+
+table 50100 MyTableA
+{
+    fields
+    {
+        field(1; "Primary Key"; Code[20]) { }
+        [|field(2; MyField; Integer) { }|]
+    }
+}
+
+table 50101 MyTableB
+{
+    fields
+    {
+        field(1; "Primary Key"; Code[20]) { }
+        [|field(2; MyField; Boolean) { }|]
+    }
+}
