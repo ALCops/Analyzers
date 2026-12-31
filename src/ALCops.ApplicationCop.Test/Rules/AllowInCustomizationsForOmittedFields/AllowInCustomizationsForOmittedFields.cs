@@ -20,7 +20,12 @@ namespace ALCops.ApplicationCop.Test
 
         [Test]
         [TestCase("FieldOmittedPage")]
+        [TestCase("FieldOmittedPageNamespaced")]
+        [TestCase("FieldOnOtherTablePageNamedVariable")]
+        [TestCase("FieldOnRequestPageNamedVariableInReportExtension")]
+        [TestCase("FieldOnRequestPageRecSelf")]
         [TestCase("ObsoleteStateNo")]
+        [TestCase("OtherTableFieldOnPageNamedVariable")]
         [TestCase("TableExtension")]
         [TestCase("TableExtensionBaseDrillDownPageId")]
         [TestCase("TableExtensionBaseLookupPageId")]
@@ -32,6 +37,12 @@ namespace ALCops.ApplicationCop.Test
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                ["FieldOnRequestPageNamedVariableInReportExtension"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             SkipTestIfVersionIsTooLow(
                 ["TableExtensionBaseTableHasAllowInCustomizations"],
@@ -51,7 +62,15 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("AllowInCustomizationsOnTable")]
         [TestCase("AllowInCustomizationsOnTableExtension")]
         [TestCase("DisabledField")]
+        [TestCase("FieldOnOtherTablePageWithoutOwnPageNamedVariable")]
         [TestCase("FieldOnPage")]
+        [TestCase("FieldOnPageBareSelf")]
+        [TestCase("FieldOnPageBareSelfInPageExtension")]
+        [TestCase("FieldOnPageNamedVariable")]
+        [TestCase("FieldOnPageNamedVariableInPageExtension")]
+        [TestCase("FieldOnPageNamespacedNamedVariable")]
+        [TestCase("FieldOnPageNamespacedRecSelf")]
+        [TestCase("FieldOnPageThisRecSelf")]
         [TestCase("FieldTypeNotSupported")]
         [TestCase("FlowFilterField")]
         [TestCase("ObsoleteStatePending")]
@@ -60,7 +79,7 @@ namespace ALCops.ApplicationCop.Test
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["TableExtension", "AllowInCustomizationsOnTableExtension"],
+                ["TableExtension", "AllowInCustomizationsOnTableExtension", "FieldOnPageBareSelfInPageExtension", "FieldOnPageNamedVariableInPageExtension"],
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
@@ -70,6 +89,12 @@ namespace ALCops.ApplicationCop.Test
                 testCase,
                 "16.0",
                 "AllowInCustomizations on table/tableextension level is not supported before AL 16.0");
+
+            SkipTestIfVersionIsTooLow(
+                ["FieldOnPageThisRecSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
