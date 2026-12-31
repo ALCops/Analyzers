@@ -95,6 +95,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("InvocationWithVarParam")]
         [TestCase("InvocationWithTableExtension")]
         [TestCase("Invocation_SourceTableObsoleteStatePending")]
+        [TestCase("Invocation_PragmaRestoredBeforeField")]
+        [TestCase("InvocationInObsoleteProcedure")]
         [TestCase("TableExt_Multiple_SameBase")]
         [TestCase("TableExtension")]
         [TestCase("TableExt_NamespaceCasingMismatch")]
@@ -136,7 +138,7 @@ namespace ALCops.PlatformCop.Test
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["CuratedPair_OwnExtensionField", "InvocationWithTableExtension", "InvocationBareSelfInTableExtension", "InvocationRecSelfInTableExtension", "InvocationPageExtensionRec", "InvocationPageExtensionBareSelf", "InvocationReportExtensionRequestPageNamedVariable", "InvocationReportExtensionDataItemNamed", "InvocationReportExtensionDataItemBareSelf", "InvocationSourceRecInTableExtension", "InvocationSourcePageExtensionRec", "TableExt_Multiple_SameBase", "TableExtension", "TableExtensionTypeWithLength", "TableExt_NamespaceCasingMismatch"],
+                ["CuratedPair_OwnExtensionField", "InvocationWithTableExtension", "InvocationBareSelfInTableExtension", "InvocationRecSelfInTableExtension", "InvocationPageExtensionRec", "InvocationPageExtensionBareSelf", "InvocationReportExtensionRequestPageNamedVariable", "InvocationReportExtensionDataItemNamed", "InvocationReportExtensionDataItemBareSelf", "InvocationSourceRecInTableExtension", "InvocationSourcePageExtensionRec", "TableExt_Multiple_SameBase", "TableExtension", "TableExt_NamespaceCasingMismatch"],
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
@@ -160,10 +162,12 @@ namespace ALCops.PlatformCop.Test
         [TestCase("CuratedPair_MicrosoftNamespace")]
         [TestCase("Invocation_ObsoleteStateRemoved")]
         [TestCase("Invocation_Pragma")]
+        [TestCase("Invocation_PragmaRestoredBeforeField")]
         [TestCase("Invocation_SourceTableObsoleteStateRemoved")]
         [TestCase("Invocation_TargetTableObsoleteStateRemoved")]
         [TestCase("InvocationSkipFieldsNotMatchingType")]
         [TestCase("InvocationWithInitPrimaryKeyFieldsIsFalse")]
+        [TestCase("InvocationWithInitPrimaryKeyFieldsNonConstant")]
         [TestCase("InvocationWithTableExtension")]
         [TestCase("TableExt_ObsoleteStateRemoved")]
         [TestCase("TableExt_Paired_Extension_Pragma")]
