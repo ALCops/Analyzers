@@ -42,6 +42,47 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `UsePart
 | Severity Info; version gate `Spring2021OrGreater` (runtime 6.0, BC17); full netstandard2.1 support | Loop frequency and row count are unknowable statically, so the finding stays a suggestion. `SetLoadFields` arrived with runtime 6.0 |
 | Complement to CodeCop AA0242: fires only when `SetLoadFields` is entirely absent on the path | AA0242 covers a present `SetLoadFields` that misses accessed fields |
 
+### Receiver-form verdicts
+
+"ok" and "fixed" both mean the form is handled and the named fixture pins it: the diagnostic is reported at the marker, and in the code fix columns `SetLoadFields` is inserted with the receiver form of the read. "By design" means the rule does not report the form, pinned by a `NoDiagnostic/` fixture. "Known limitation" is an unreported true positive, pinned the same way. "n/a" means the form does not compile, or no diagnostic exists to fix. "LoopRead" prefixes every analyzer fixture unless the full name is given.
+
+| Form and context | Analyzer | Fixture | Code fix | Fixture |
+|---|---|---|---|---|
+| Local record variable in a codeunit | ok | `LocalRecordFindSet` (full name) | ok | `SingleField` |
+| Local variable in a table, tableextension | ok | `NamedVariableInTable`, `NamedVariableInTableExtension` | see Not pinned | |
+| Local variable in a page, pageextension, request page | ok | `NamedVariableInPage`, `NamedVariableInPageExtension`, `NamedVariableInRequestPage` | see Not pinned | |
+| Local variable in a data item trigger, report and reportextension | ok | `NamedVariableInDataItem`, `NamedVariableInReportExtensionDataItem` | see Not pinned | |
+| Local variable in an xmlport element trigger | ok | `NamedVariableInXmlPortElement` | see Not pinned | |
+| Namespaced fully qualified variable | ok | `NamespacedTableReference` (full name) | see Not pinned | |
+| Bare call in a `with` block on a local variable | ok | `WithBlockBare` | fixed | `WithBlockBare` |
+| `Rec` in a `TableNo` codeunit `OnRun` | ok | `TableNoOnRunRecRead` (full name) | ok | `OnRunRec` |
+| Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare` | fixed | `OnRunRecBare`, `OnRunRecBareEmbedded`, `OnRunRecBareNested` (Fix All) |
+| `Rec` and bare calls mixed in `OnRun` | ok | `OnRunRecMixedForms` | fixed | `OnRunRecMixedForms`, `OnRunRecBareBothBranchesWrapped` (Fix All) |
+| `Rec` and bare call in `OnRun`, fully qualified `TableNo` | ok | `OnRunRecNamespaced` | fixed (bare) | `OnRunRecNamespaced` |
+| Read without parentheses in `OnRun` (`FindSet;`) | ok | `OnRunRecBareWithoutParentheses` | by design, no fix | `OnRunRecBareWithoutParentheses` (`NoFix/`) |
+| `Rec`, bare self, `this` in a table | by design | `RecSelf`, `BareSelf`, `ThisSelf` | n/a | |
+| `Rec`, bare self, `this` in a tableextension | by design | `RecSelfInTableExtension`, `BareSelfInTableExtension`, `ThisSelfInTableExtension` | n/a | |
+| `Rec`, bare call, `this.Rec` on a page | by design | `PageRec`, `PageRecBare`, `PageRecBareBesideLocalNamedRec`, `PageThisRec` | n/a | |
+| `Rec`, bare call on a pageextension | by design | `PageExtensionRec`, `PageExtensionRecBare` | n/a | |
+| `this.Rec` on a pageextension | n/a (AL0847) | | n/a | |
+| `Rec`, bare call, `this.Rec` on a report request page | by design | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec` | n/a | |
+| `Rec` in the report body, on an xmlport request page | by design | `ReportBodyRec`, `XmlPortRequestPageRec` | n/a | |
+| `Rec`, bare call on a reportextension request page | n/a (AL0161, AL0118) | | n/a | |
+| Data item, named and bare | by design | `DataItemNamed`, `DataItemBare`, `DataItemBareBesideLocalNamedLikeDataItem` | n/a | |
+| Data item added by a reportextension, named and bare | by design | `ReportExtensionDataItemNamed`, `ReportExtensionDataItemBare` | n/a | |
+| Query data item | n/a (a query has no data item triggers) | | n/a | |
+| Xmlport table element, named | by design | `XmlPortElement` | n/a | |
+| Xmlport table element, bare call | n/a (AL0118) | | n/a | |
+| Global variable, `this.<Global>`, parameter | by design | `GlobalVariable`, `ThisQualifiedGlobalRead`, `ParameterVariable` (full names) | n/a | |
+| Element of a local record array | known limitation | `ArrayElement` | n/a | |
+
+Bare calls in `OnRun` also suppress like named ones: `OnRunRecBareSetLoadFields`, `OnRunRecBareModifyInLoop`, `OnRunRecBareModifyWithoutParenthesesInLoop`, `OnRunRecBareTableProcedureInLoop`, `OnRunRecBareSetterPropertySyntaxInLoop`, `OnRunRecBareRecPassedInLoop` (`NoDiagnostic/`).
+
+**Not pinned:**
+
+- Analyzer: a local variable in a reportextension or xmlport request page trigger.
+- Code fix: a local variable outside a codeunit, and a namespaced variable. The fix copies the receiver as written and does not look at the containing object, so these take the path of `SingleField`.
+
 ## Deliberate non-reports
 
 - Every single-record read (`Get`, `GetBySystemId`, `Find`, `FindFirst`, `FindLast`, and `FindSet` without a `Next` loop): no gain, and a cache loss when repeated.
@@ -51,10 +92,12 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `UsePart
 - Report and query dataitem loops: the runtime drives them, there is no `Next` in the code (and dataitems are not locals).
 - Global variables, parameters, temporary records, non-SQL table types (CDS, Exchange, ...), setup and reference tables.
 - Variables written, passed on, assigned from or returned on the path (`FindSet` loop with `Modify`, `exit(Rec)` inside the loop).
-- `Rec`, `this` and bare self forms inside tables and tableextensions: object-scope globals, never in the local map.
+- `Rec`, `this` and bare self forms inside tables, tableextensions, pages, pageextensions and request pages: the current record is object-scope state, never in the local map. The `Rec` of a `TableNo` codeunit `OnRun` is a local and is reported.
+- Data items and xmlport table elements, named or bare: object-scope records.
 
 ## Known issues
 
+- A read on an element of a local record array (`Records[1].FindSet()`) is not reported: the receiver is an array element access without a symbol, and pairing the read with its `Next` would need the identity of the index expression.
 - Small loops that run very often (a few rows per call) lose the NST cache just like repeated single reads; the row count cannot be known statically, so they are still reported. Setup and reference tables are excluded as the common case.
 - Single pass over loops, no fixed point: a `Next` in a `while`/`for` body confirms reads made before the loop, but state changes late in a loop body do not flow back to its start.
 - A read made before an `if`/`case` and superseded by a newer read in only one branch is dropped at the merge: `Customer.FindFirst(); if Flag then Customer.FindSet(); repeat ... until Customer.Next() = 0;` reports the `FindSet` only, and the loop driven by `FindFirst` on the other path goes unreported. Accepted: the loop is still reported once, and telling "superseded" from "cleared" at the merge is not worth the extra state for this shape.
@@ -65,13 +108,16 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `UsePart
 
 ## SDK facts
 
+- A bare call inside `with X do` binds with `X` as its `Instance`, so a local `X` is tracked there like a named receiver.
+- A table without any field usable as a key does not compile (AL0464), so the primary-key fallback of the fix always yields a field.
 - `V.Next` without parentheses binds as an `IInvocationExpression` (fixture `NextWithoutParentheses`), and `RecordRef.Next` has `MethodKind.BuiltInMethod` (fixtures `LocalRecordRefFindSetLoop`, `RecordRefNextLoopAfterOpen`).
 - `ISymbol.ContainingNamespace` is available at all four SDK reference versions (ns2.0 12.0, net8 16.0, net10 18.0.36 and latest). Referenced modules rebuild their namespace tree from the symbol package (`ReferenceModuleSymbol.BuildNamespaceTree`), so Base App tables referenced from a partner app carry their namespace. A null namespace (pre-namespace runtimes) means the signal is absent, not a false match.
 - `Next` is not a keyword: it is lexed as an `IdentifierToken` (`SyntaxKind.cs` in `../nav-sdk-source` has no `NextKeyword`), which the pre-filter relies on.
 
 ## Test notes
 
-- The `this` fixtures are gated on runtime 14.0 (`SkipTestIfVersionIsTooLow`).
+- Gates (`SkipTestIfVersionIsTooLow`): `this` fixtures 14.0; fixtures that extend a table, page or report of the same file 13.0.
+- The `HasFix` and `NoFix` tests assert the diagnostic at the markers first, because `TestCodeFix` and `NoCodeFix` create it when the analyzer does not report it.
 - HasFix fixtures keep their insertion scenario with the read in loop form; a read embedded in a `while`/`for`/`foreach` body uses the `if FindSet() then repeat` form, because a loop after the enclosing loop sits at the same depth and confirms nothing.
 
 ## CodeFix: UsePartialRecordsForLoopsCodeFixProvider
@@ -92,4 +138,5 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `UsePart
 | Fallback to primary-key fields when no consumed field is found (including all-selector cases) | Establishes the partial-records pattern; PK fields are always loaded |
 | Field and method receivers are matched by symbol identity with the diagnosed variable (`GetSymbolSafe()` then `Equals`), not by name | A `this.<Global>` receiver can share the local's name; name matching put the global's fields into the generated `SetLoadFields` list |
 | The `SetLoadFields` receiver reuses the read's receiver expression (`WithoutTrivia()` plus a leading `SyntaxFactory.ElasticMarker`) instead of rebuilding it from the symbol name | Keeps the source spelling, quotes and casing (`"my table".FindSet()` gets `"my table".SetLoadFields(...)`); the elastic marker lets the CodeAction formatter indent the inserted statement. Same approach as the PC0035 fix |
-| No fix for a read spelled without parentheses (`MyTable.FindSet;`), although the diagnostic is reported | Its syntax is a `MemberAccessExpressionSyntax` and the fix resolves only an `InvocationExpressionSyntax`; CodeCop AA0008 asks for the parentheses anyway (fixture `NoFix/ReadWithoutParentheses`) |
+| A bare read (`FindSet()` in `OnRun` or in a `with` block) gets a bare `SetLoadFields(...)`; the variable is taken from the bound call's `Instance` | Keeps the author's receiver form. The call lands in the same scope as the read (a `with` body is an embedding parent, so the insert never leaves it) and binds to the same record. Two reads of one variable in one statement get one call, in the form of the first read |
+| No fix for a read spelled without parentheses (`MyTable.FindSet;`, `FindSet;`), although the diagnostic is reported | Its syntax is a `MemberAccessExpressionSyntax` or a lone `IdentifierNameSyntax` and the fix resolves only an `InvocationExpressionSyntax`; CodeCop AA0008 asks for the parentheses anyway (fixtures `NoFix/ReadWithoutParentheses`, `NoFix/OnRunRecBareWithoutParentheses`) |
