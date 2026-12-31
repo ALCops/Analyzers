@@ -22,7 +22,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 
 ### Receiver-form verdicts
 
-"Fixed" means the receiver-form audit corrected the form and the code fix rewrites the call. The `HasDiagnostic` fixtures carry the prefix `SetRange` unless named in full.
+"Ok" and "fixed" both mean that the form is handled and the named fixture pins it. The `HasDiagnostic` fixtures carry the prefix `SetRange` unless named in full.
 
 | Form | Analyzer | Fixture | CodeFix | `HasFix` fixture |
 |---|---|---|---|---|
