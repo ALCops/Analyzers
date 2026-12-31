@@ -98,117 +98,104 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
         if (variable.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.Option)
             return;
 
-        bool? HasVariablesNotInSource = null;
-        switch (variable.Kind)
-        {
-            case var _ when variable.Kind == EnumProvider.SymbolKind.LocalVariable:
-                ISymbol? containingSymbol = variable.ContainingSymbol;
-                if (containingSymbol is null)
-                    return;
+        // The body of the method, or the whole object for a global variable
+        ISymbol? scope = variable.Kind == EnumProvider.SymbolKind.LocalVariable
+            ? variable.ContainingSymbol
+            : variable.GetContainingApplicationObjectTypeSymbol();
+        if (scope is null)
+            return;
 
-                var localVariablesName = GetReferencedVariableNames(containingSymbol, variable);
-                var localVariables = ((IMethodSymbol)containingSymbol.OriginalDefinition).LocalVariables;
-                HasVariablesNotInSource = HasReferencedVariablesNotInSource(localVariables, localVariablesName);
-                break;
+        if (IsPassedToOtherModule(variable, scope, ctx))
+            return;
 
-            case var _ when variable.Kind == EnumProvider.SymbolKind.GlobalVariable:
-                IApplicationObjectTypeSymbol? applicationObjectTypeSymbol = variable.GetContainingApplicationObjectTypeSymbol();
-                if (applicationObjectTypeSymbol is null)
-                    return;
-
-                var globalVariablesName = GetReferencedVariableNames(applicationObjectTypeSymbol, variable);
-                var globalVariables = GetGlobalVariablesFromApplicationObject(applicationObjectTypeSymbol);
-                HasVariablesNotInSource = HasReferencedVariablesNotInSource(globalVariables, globalVariablesName);
-                break;
-        }
-
-        if (HasVariablesNotInSource is false)
-        {
-            ctx.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.OptionTypeShouldBeEnum,
-                variable.GetLocation()
-            ));
-        }
+        ctx.ReportDiagnostic(Diagnostic.Create(
+            DiagnosticDescriptors.OptionTypeShouldBeEnum,
+            variable.GetLocation()
+        ));
     }
 
-    private static bool HasReferencedVariablesNotInSource(
-        IEnumerable<IVariableSymbol> variables,
-        HashSet<string>? referencedNames)
+    /// <summary>
+    /// Whether <paramref name="variable"/> is an argument of a call whose signature the developer cannot change,
+    /// because the called procedure or the receiver of the called built-in method belongs to another module.
+    /// </summary>
+    private static bool IsPassedToOtherModule(IVariableSymbol variable, ISymbol scope, SymbolAnalysisContext ctx)
     {
-        if (referencedNames is null)
+        SyntaxNode? scopeSyntax = scope.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken);
+        if (scopeSyntax is null)
             return false;
 
-        // Filter by name first (cheaper operation), then check location
-        return variables
-            .Where(var => referencedNames.Contains(var.OriginalDefinition.Name))
-            .Any(var => !var.Type.GetLocation().IsInSource);
-    }
+        // Uncached by the compilation, and it keeps the bodies it has bound: one model for all calls of this variable.
+        SemanticModel? semanticModel = null;
 
-    private static List<IVariableSymbol> GetGlobalVariablesFromApplicationObject(IApplicationObjectTypeSymbol applicationObjectTypeSymbol)
-    {
-        var variables = new List<IVariableSymbol>();
-
-        foreach (var member in applicationObjectTypeSymbol.GetMembers())
+        foreach (var node in scopeSyntax.DescendantNodes())
         {
-            if (member.Kind == EnumProvider.SymbolKind.GlobalVariable && member is IVariableSymbol globalVar)
+            ctx.CancellationToken.ThrowIfCancellationRequested();
+
+            switch (node)
             {
-                variables.Add(globalVar);
-            }
-            else if (member.Kind == EnumProvider.SymbolKind.Method && member is IMethodSymbol method)
-            {
-                variables.AddRange(method.LocalVariables);
-            }
-        }
-
-        return variables;
-    }
-
-    private static HashSet<string>? GetReferencedVariableNames(ISymbol? containingSymbol, IVariableSymbol variable)
-    {
-        SyntaxNode? syntaxNode = containingSymbol?.DeclaringSyntaxReference?.GetSyntax();
-        if (syntaxNode is null)
-            return null;
-
-        var variableName = variable.Name;
-        var referencedNames = new HashSet<string>();
-
-        // Find all argument lists that reference the variable
-        var argumentLists = syntaxNode.DescendantNodes()
-            .OfType<ArgumentListSyntax>();
-
-        foreach (var argList in argumentLists)
-        {
-            // Check if any argument in this list references our variable
-            bool hasVariableReference = false;
-            foreach (var argument in argList.Arguments)
-            {
-                if ((argument is OptionAccessExpressionSyntax optionAccess &&
-                     optionAccess.Expression.GetIdentifierOrLiteralValue() == variableName) ||
-                    argument.GetIdentifierOrLiteralValue() == variableName)
-                {
-                    hasVariableReference = true;
-                    break;
-                }
-            }
-
-            if (hasVariableReference)
-            {
-                // Get the member access expressions from the containing expression statement
-                foreach (var exprStmt in argList.AncestorsAndSelf().OfType<ExpressionStatementSyntax>())
-                {
-                    foreach (var memberAccess in exprStmt.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+                case InvocationExpressionSyntax invocation:
+                    foreach (var argument in invocation.ArgumentList.Arguments)
                     {
-                        var expressionName = memberAccess.Expression.ToString().UnquoteIdentifier();
-                        if (!string.IsNullOrEmpty(expressionName))
+                        if (!IsNamed(argument, variable))
+                            continue;
+
+                        semanticModel ??= ctx.Compilation.GetSemanticModel(scopeSyntax.SyntaxTree);
+                        if (References(argument, variable, semanticModel, ctx.CancellationToken) &&
+                            semanticModel.GetOperation(invocation, ctx.CancellationToken) is IInvocationExpression operation &&
+                            IsOwnedByOtherModule(operation, variable))
                         {
-                            referencedNames.Add(expressionName);
+                            return true;
                         }
                     }
-                }
+
+                    break;
+
+                // A one-parameter procedure called as `Proc := Value` has no invocation syntax
+                case AssignmentStatementSyntax assignment when IsNamed(assignment.Source, variable):
+                    semanticModel ??= ctx.Compilation.GetSemanticModel(scopeSyntax.SyntaxTree);
+                    if (References(assignment.Source, variable, semanticModel, ctx.CancellationToken) &&
+                        semanticModel.GetSymbolInfo(assignment.Target, ctx.CancellationToken).Symbol is null &&
+                        semanticModel.GetMethodInvokedByAssignmentSyntax(assignment.Target, ctx.CancellationToken) is { } setter &&
+                        setter.ContainingModule != variable.ContainingModule)
+                    {
+                        return true;
+                    }
+
+                    break;
             }
         }
 
-        return referencedNames;
+        return false;
+    }
+
+    private static bool IsOwnedByOtherModule(IInvocationExpression invocation, IVariableSymbol variable)
+    {
+        if (invocation.TargetMethod.MethodKind != EnumProvider.MethodKind.BuiltInMethod)
+            return invocation.TargetMethod.ContainingModule != variable.ContainingModule;
+
+        // Every built-in method belongs to the platform, so what it is called on decides. A bare record method in a
+        // table or tableextension has no instance; a static method (Message, Format) has neither instance nor table.
+        ITypeSymbol? receiver = invocation.Instance?.Type ?? invocation.GetReceiverTableType(variable, out _);
+
+        return receiver is not null && receiver.OriginalDefinition.ContainingModule != variable.ContainingModule;
+    }
+
+    /// <summary>Text pre-filter that keeps calls without the variable from being bound.</summary>
+    private static bool IsNamed(CodeExpressionSyntax expression, IVariableSymbol variable) =>
+        GetVariableName(expression)?.GetIdentifierOrLiteralValue().IsSameName(variable.Name) == true;
+
+    private static bool References(
+        CodeExpressionSyntax expression, IVariableSymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        GetVariableName(expression) is { } name &&
+        semanticModel.GetSymbolInfo(name, cancellationToken).Symbol is { } symbol &&
+        variable.Equals(symbol);
+
+    /// <summary>The identifier of <c>Mode</c>, <c>Mode::Match</c> and <c>this.Mode</c>.</summary>
+    private static IdentifierNameSyntax? GetVariableName(ExpressionSyntax expression)
+    {
+        ExpressionSyntax inner = expression is OptionAccessExpressionSyntax optionAccess ? optionAccess.Expression : expression;
+
+        return (inner is MemberAccessExpressionSyntax memberAccess ? memberAccess.Name : inner) as IdentifierNameSyntax;
     }
     #endregion
 }
