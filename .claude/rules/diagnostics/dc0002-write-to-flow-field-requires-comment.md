@@ -59,6 +59,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 - A block comment (`/* */`) does not count as an explanation, because only line comment trivia is checked.
 - A `//` comment that explains the write but belongs to another token is not seen, so the write is still reported: after `then`, `begin` or `else` on the line above, and inside a multi-line call (`Rec.Validate(MyFlowField, // why`). `HasExplainingComment` reads only the leading trivia of the write's first token and the trailing trivia of the statement's last token, while the lexer attaches an end-of-line comment to the token before it. A comment on its own line directly above the write is seen, also inside an `if`.
 - `Validate(MyFlowField)` without a value is reported like a write, although it assigns nothing and only re-validates the current value: the analyzer inspects the first argument and never the argument count. Whether it should be reported is undecided, so no fixture pins it.
+- A FlowField used as a `for` loop variable (`for Rec.MyFlowField := 1 to 10 do`) compiles and is not reported, for any receiver: the statement binds to an `IForLoopStatement` (`OperationKind.LoopStatement`) that holds the field access in `LoopVariable`, without a nested assignment statement, and the rule registers assignments and invocations only.
 
 ## SDK facts
 
