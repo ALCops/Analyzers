@@ -22,4 +22,18 @@ public static class InterfaceTypeSymbolExtensions
 #else
         => interfaceSymbol.GetAllExtendedInterfaces();
 #endif
+
+    /// <summary>
+    /// Returns the interfaces named in the <c>extends</c> list of this interface: only the entries that
+    /// resolve, in source order, without the interfaces those extend in turn.
+    /// COMPAT(netstandard2.1): Same split as <see cref="GetAllExtendedInterfacesWithReflection"/>; the
+    /// property is absent from the 12.0 SDK and public from 14.0.
+    /// TODO: When netstandard2.1 is dropped, read ExtendedInterfaces directly.
+    /// </summary>
+    public static ImmutableArray<IInterfaceTypeSymbol> GetExtendedInterfacesWithReflection(this IInterfaceTypeSymbol interfaceSymbol)
+#if NETSTANDARD2_1
+        => InterfaceTypeSymbolHelper.GetExtendedInterfaces(interfaceSymbol);
+#else
+        => interfaceSymbol.ExtendedInterfaces;
+#endif
 }

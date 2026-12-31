@@ -117,8 +117,31 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueOnRunRec")]
         [TestCase("OptionAccessFieldValueThisSelf")]
         [TestCase("OptionAccessFieldValueInTableExtension")]
+        [TestCase("ExtendsInterface")]
+        [TestCase("NamespacedExtendsInterface")]
+        [TestCase("NamespacedExtendsInterfaceAcrossLines")]
+        [TestCase("NamespacedExtendsInterfaceQuotedPart")]
+        [TestCase("ExtendsQuotedInterface")]
+        [TestCase("ExtendsMultipleInterfaces")]
+        [TestCase("NamespacedExtendsTableExtension")]
+        [TestCase("NamespacedExtendsPageExtension")]
+        [TestCase("NamespacedExtendsReportExtension")]
+        [TestCase("NamespacedExtendsEnumExtension")]
+        [TestCase("NamespacedExtendsPermissionSetExtension")]
+        [TestCase("NamespacedTableData")]
+        [TestCase("NamespacedIncludedPermissionSets")]
+        [TestCase("NamespacedRunObject")]
+        [TestCase("NamespacedXmlPortTableElement")]
+        [TestCase("NamespacedQueryDataItem")]
+        [TestCase("NamespacedCalcFormulaCount")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface", "NamespacedExtendsInterface", "NamespacedExtendsInterfaceAcrossLines", "NamespacedExtendsInterfaceQuotedPart", "ExtendsQuotedInterface", "ExtendsMultipleInterfaces"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["OptionAccessFieldValueThisSelf"],
                 testCase,
@@ -180,7 +203,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "NamespacedExtendsTableExtension", "NamespacedExtendsPageExtension", "NamespacedExtendsReportExtension", "NamespacedExtendsEnumExtension", "NamespacedExtendsPermissionSetExtension", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -297,8 +320,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueThisSelf")]
         [TestCase("OptionAccessFieldValueInTableExtension")]
         [TestCase("OptionAccessAttributeNamedAfterParameter")]
+        [TestCase("ExtendsInterface")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["OptionAccessFieldValueThisSelf"],
                 testCase,
@@ -360,6 +390,53 @@ namespace ALCops.FormattingCop.Test
         }
 
         [Test]
+        [TestCase("ExtendsSameNamedInterfaces")]
+        [TestCase("ExtendsQualifiedNextToAmbiguousName")]
+        public async Task HasDiagnosticWithDependencyProject(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = await CreateFixtureWithDependencyProject(testCase).ConfigureAwait(false);
+
+            fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("ExtendsDifferentlySpelledInterfaces")]
+        public async Task NoDiagnosticWithDependencyProject(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = await CreateFixtureWithDependencyProject(testCase).ConfigureAwait(false);
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("ExtendsUnresolvedNamespace")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
         [TestCase("GenericTypeArgument")]
         [TestCase("QuotedObjectReference")]
         [TestCase("QualifiedObjectReference")]
@@ -374,8 +451,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessObjectName")]
         [TestCase("OptionAccessNamespacedObjectName")]
         [TestCase("OptionAccessEnumValue")]
+        [TestCase("ExtendsInterface")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["ContinueStatement"],
                 testCase,
@@ -395,6 +479,18 @@ namespace ALCops.FormattingCop.Test
                 });
 
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.CasingMismatch);
+        }
+
+        private async Task<AnalyzerTestFixture> CreateFixtureWithDependencyProject(string testCase)
+        {
+            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            return RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
+                });
         }
     }
 }

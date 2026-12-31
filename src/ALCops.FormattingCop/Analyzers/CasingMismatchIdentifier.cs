@@ -6,6 +6,7 @@ using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Symbols;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 
@@ -56,8 +57,9 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         var triggers = new List<TriggerDeclarationSyntax>();
         var objectReferences = new List<(string? Kind, IdentifierNameSyntax Node)>();
         var qualifiedObjectReferences = new List<(string? TypeName, QualifiedNameSyntax Node)>();
+        var interfaceExtends = new List<CodeExpressionSyntax>();
 
-        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences,
+        WalkNode(ctx, root, identifiers, qualifiedNames, triggers, objectReferences, qualifiedObjectReferences, interfaceExtends,
             skipChildIdentifiers: _skipIdentifierParentKinds.Contains(root.Kind));
 
         ResolveIdentifiers(ctx, semanticModel, identifiers);
@@ -65,6 +67,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         ResolveTriggers(ctx, semanticModel, triggers);
         ResolveObjectReferences(ctx, semanticModel, objectReferences);
         ResolveQualifiedObjectReferences(ctx, semanticModel, qualifiedObjectReferences);
+        ResolveInterfaceExtends(ctx, interfaceExtends);
     }
 
     #region Tree Walk
@@ -82,6 +85,7 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         List<TriggerDeclarationSyntax> triggers,
         List<(string? Kind, IdentifierNameSyntax Node)> objectReferences,
         List<(string? TypeName, QualifiedNameSyntax Node)> qualifiedObjectReferences,
+        List<CodeExpressionSyntax> interfaceExtends,
         bool skipChildIdentifiers)
     {
         var stack = new Stack<(SyntaxNode node, bool skipIds, SyntaxNode? scope)>();
@@ -217,12 +221,19 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
                     continue;
                 }
 
+                // --- Extends list of an interface ---
+
+                if (child is ObjectNameReferenceSyntax { Parent: InterfaceSyntax } extendedInterface)
+                {
+                    interfaceExtends.Add(extendedInterface.Identifier);
+                    continue;
+                }
+
                 // --- Object names in enum data types, implements, usercontrol, extends and permission set lists ---
 
                 if (GetReferencedObjectName(child) is IdentifierNameSyntax objectName)
                 {
-                    // The prefix keeps the parent kind `Interface` (an extends list) apart from the data type `Interface`.
-                    objectReferences.Add(($"parent {child.Parent.Kind}", objectName));
+                    objectReferences.Add((child.Parent.Kind.ToString(), objectName));
                     continue;
                 }
 
@@ -747,6 +758,60 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             foreach (var item in group)
                 CompareNameParts(ctx, item.Node, nameParts);
         }
+    }
+
+    // GetSymbolInfo has no symbol for an entry in the extends list of an interface. The interface symbol has the
+    // interfaces its entries resolved to, but not the unresolved ones, so an entry is matched by name, not by index.
+    // A namespace qualifier is always complete. Interfaces of different apps can share a name: an
+    // unqualified entry is then only compared when they all spell it the same.
+    private static void ResolveInterfaceExtends(SymbolAnalysisContext ctx, List<CodeExpressionSyntax> interfaceExtends)
+    {
+        if (interfaceExtends.Count == 0 || ctx.Symbol is not IInterfaceTypeSymbol interfaceSymbol)
+            return;
+
+        var extendedInterfaces = interfaceSymbol.GetExtendedInterfacesWithReflection();
+
+        foreach (var entry in interfaceExtends)
+        {
+            ctx.CancellationToken.ThrowIfCancellationRequested();
+
+            if (entry is not NameSyntax reference)
+                continue;
+
+            var qualifiedName = reference as QualifiedNameSyntax;
+            var name = (qualifiedName?.Right ?? reference as IdentifierNameSyntax)?.Identifier.ValueText?.UnquoteIdentifier();
+
+            var spellings = extendedInterfaces
+                .Where(candidate => candidate.Name.IsSameName(name)
+                    && (qualifiedName is null || IsNamespaceOf(candidate, qualifiedName.Left)))
+                .Select(candidate => qualifiedName is null ? [candidate.Name] : GetQualifiedNameParts(candidate) ?? [])
+                .ToArray();
+
+            if (spellings.Length > 0 && spellings.All(spelling => spelling.SequenceEqual(spellings[0])))
+                CompareNameParts(ctx, reference, spellings[0]);
+        }
+    }
+
+    // Compares part by part: the text of the qualifier can hold quotes, line breaks and comments.
+    private static bool IsNamespaceOf(ISymbol symbol, NameSyntax qualifier)
+    {
+        var namespaceParts = GetNamespaceParts(symbol);
+        var current = qualifier;
+
+        for (var index = namespaceParts.Length - 1; index > 0; index--)
+        {
+            if (current is not QualifiedNameSyntax qualified || !IsSamePart(qualified.Right, namespaceParts[index]))
+                return false;
+
+            current = qualified.Left;
+        }
+
+        return namespaceParts.Length > 0
+            && current is IdentifierNameSyntax first
+            && IsSamePart(first, namespaceParts[0]);
+
+        static bool IsSamePart(SimpleNameSyntax part, string declared) =>
+            part.Identifier.ValueText?.UnquoteIdentifier().IsSameName(declared) == true;
     }
 
     // Right-aligned: the reference's parts are matched against the tail of the declared
