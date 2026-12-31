@@ -97,13 +97,23 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("IfWithoutFindAroundLoop")]
     [TestCase("IfWithFindOnOtherVariable")]
     [TestCase("StatementBetweenFindAndLoop")]
-    [TestCase("ResetBetweenReadAndLoop")]
     [TestCase("IfConditionFindsInProcedure")]
+    [TestCase("FetchTwoLevelsUp")]
+    [TestCase("FetchBeforeEnclosingBlock")]
+    [TestCase("FetchThroughProcedureInSibling")]
+    [TestCase("FetchInsideBranchOfSibling")]
+    [TestCase("FetchBeforeConditionalFetch")]
+    [TestCase("FetchBeforeProcedureCall")]
+    [TestCase("OuterLoopVariableInInnerLoop")]
     [TestCase("IfFindSetWithoutParentheses")]
     [TestCase("MultiLineArgumentsWithComments")]
     [TestCase("ExistingCallAppendMultiLineArguments")]
     [TestCase("LoopAndCalcFieldsInsideSameIfBlock")]
     [TestCase("BlockCommentBeforeStatement")]
+    [TestCase("BlockCommentBeforeSemicolon")]
+    [TestCase("CommentAfterOpenParenAppended")]
+    [TestCase("CommentsOnSharedLine")]
+    [TestCase("CommentInsideAfterPreviousStatement")]
     [TestCase("TwoCalcFieldsFixOne")]
     public async Task HasFix(string testCase)
     {
@@ -136,8 +146,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallTwoLoops")]
     [TestCase("ExistingCallThenClearTwoCalcFields")]
     [TestCase("CommentsInMergedArguments")]
+    [TestCase("DuplicateFieldCommentKept")]
     [TestCase("NestedLoops")]
-    [TestCase("CalcFieldsBeforeInnerLoop")]
+    [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
     public async Task HasFixAll(string testCase)
     {
@@ -169,8 +180,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallTwoLoops")]
     [TestCase("ExistingCallThenClearTwoCalcFields")]
     [TestCase("CommentsInMergedArguments")]
+    [TestCase("DuplicateFieldCommentKept")]
     [TestCase("NestedLoops")]
-    [TestCase("CalcFieldsBeforeInnerLoop")]
+    [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
     public async Task HasFixAllInProject(string testCase)
     {
@@ -206,6 +218,10 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("CalcFieldsSecondInIfBlock")]
     [TestCase("ExistingCallOutsideIfBlock")]
     [TestCase("ResetAndFindInSameStatement")]
+    [TestCase("ResetBetweenReadAndLoop")]
+    [TestCase("ResetAfterFetchInBlock")]
+    [TestCase("NoFetchInMethod")]
+    [TestCase("ResetInLoopAroundTarget")]
     public async Task NoFix(string testCase)
     {
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))

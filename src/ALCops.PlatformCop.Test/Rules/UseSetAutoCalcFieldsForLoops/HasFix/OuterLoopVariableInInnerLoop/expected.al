@@ -6,11 +6,12 @@ codeunit 50100 MyCodeunit
         OtherTable: Record OtherTable;
     begin
         MyTable.SetAutoCalcFields(MyFlowField);
-        while MyTable.Find('>') do begin
-            OtherTable.SetAutoCalcFields(MyFlowField);
-            repeat
-            until OtherTable.Next() = 0;
-        end;
+        MyTable.FindSet();
+        repeat
+            if OtherTable.FindSet() then
+                repeat
+                until OtherTable.Next() = 0;
+        until MyTable.Next() = 0;
     end;
 }
 

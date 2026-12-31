@@ -5,10 +5,11 @@ codeunit 50100 MyCodeunit
         MyTable: Record MyTable;
         OtherTable: Record OtherTable;
     begin
+        MyTable.SetAutoCalcFields(MyFlowField);
         while MyTable.Find('>') do begin
-            [|MyTable.CalcFields(MyFlowField)|];
+            OtherTable.SetAutoCalcFields(MyFlowField);
+            OtherTable.FindSet();
             repeat
-                [|OtherTable.CalcFields(MyFlowField)|];
             until OtherTable.Next() = 0;
         end;
     end;

@@ -5,12 +5,17 @@ codeunit 50100 MyCodeunit
         MyTable: Record MyTable;
         Total: Integer;
     begin
-        MyTable.Get(1);
-        Clear(MyTable);
         MyTable.SetAutoCalcFields(MyFlowField);
-        Total := 0;
+        MyTable.FindSet();
+        if FindRecords(MyTable) then
+            Total := 1;
         repeat
         until MyTable.Next() = 0;
+    end;
+
+    local procedure FindRecords(var MyTable: Record MyTable): Boolean
+    begin
+        exit(MyTable.FindSet());
     end;
 }
 
