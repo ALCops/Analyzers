@@ -25,8 +25,22 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [Test]
     [TestCase("NamedSimpleAssignmentAndExitCases")]
     [TestCase("NamedBranchAssignmentAndExitCases")]
+    [TestCase("ReturnVariableShadowsFieldBareSelf")]
+    [TestCase("ReturnVariableShadowsFieldBareSelfInTableExtension")]
+    [TestCase("ReturnVariableShadowsFieldPageBareSelf")]
+    [TestCase("ReturnVariableShadowsFieldPageExtensionBareSelf")]
+    [TestCase("ReturnVariableShadowsFieldRequestPageBareSelf")]
+    [TestCase("ReturnVariableShadowsFieldXmlportRequestPageBareSelf")]
+    [TestCase("NamedReturnInPageTrigger")]
     public async Task HasDiagnostic(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            ["ReturnVariableShadowsFieldBareSelfInTableExtension",
+             "ReturnVariableShadowsFieldPageExtensionBareSelf"],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
 
@@ -43,8 +57,48 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [TestCase("NamedNestedIfElseIfOnlyAssignments")]
     [TestCase("TriggerOnlyExitCases")]
     [TestCase("NamedFieldSameNameOnlyExit")]
+    [TestCase("FieldSameNameRecSelf")]
+    [TestCase("FieldSameNameRecSelfInTableExtension")]
+    [TestCase("FieldSameNameThisSelf")]
+    [TestCase("FieldSameNameThisSelfInTableExtension")]
+    [TestCase("FieldSameNamePageRec")]
+    [TestCase("FieldSameNamePageExtensionRec")]
+    [TestCase("FieldSameNameRequestPageRec")]
+    [TestCase("FieldSameNameXmlportRequestPageRec")]
+    [TestCase("FieldSameNamePageThisRec")]
+    [TestCase("FieldSameNameRequestPageThisRec")]
+    [TestCase("FieldSameNameXmlportRequestPageThisRec")]
+    [TestCase("FieldSameNameReportDataItem")]
+    [TestCase("FieldSameNameReportExtension")]
+    [TestCase("FieldSameNameXmlportElement")]
+    [TestCase("FieldSameNameNamespaced")]
+    [TestCase("FieldSameNameWithStatement")]
+    [TestCase("GlobalVariableSameNameThisSelf")]
+    [TestCase("SetterCallSameNameNamedVariable")]
+    [TestCase("SetterCallSameNameThisSelf")]
+    [TestCase("ReturnRecordFieldWriteNamedVariable")]
     public async Task NoDiagnostic(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            ["FieldSameNameRecSelfInTableExtension",
+             "FieldSameNamePageExtensionRec",
+             "FieldSameNameReportExtension"],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
+        SkipTestIfVersionIsTooLow(
+            ["FieldSameNameThisSelf",
+             "FieldSameNameThisSelfInTableExtension",
+             "FieldSameNamePageThisRec",
+             "FieldSameNameRequestPageThisRec",
+             "FieldSameNameXmlportRequestPageThisRec",
+             "GlobalVariableSameNameThisSelf",
+             "SetterCallSameNameThisSelf"],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
 
