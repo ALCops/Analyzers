@@ -1,4 +1,6 @@
+using System.Text;
 using ALCops.FormattingCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
 using RoslynTestKit;
 
 namespace ALCops.FormattingCop.Test
@@ -134,6 +136,23 @@ namespace ALCops.FormattingCop.Test
         [TestCase("NamespacedXmlPortTableElement")]
         [TestCase("NamespacedQueryDataItem")]
         [TestCase("NamespacedCalcFormulaCount")]
+        [TestCase("MemberAccessFieldsOfDifferentTables")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesOnPage")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesThisSelf")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesOnRunRec")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesInTableExtension")]
+        [TestCase("NamespacedMemberAccessFieldsOfDifferentTables")]
+        [TestCase("PageFieldNamedAfterExpression")]
+        [TestCase("ReportDataItemsFieldListsOfDifferentTables")]
+        [TestCase("XmlPortTableElementsFieldListsOfDifferentTables")]
+        [TestCase("ReportColumnExpressionsOfDifferentTables")]
+        [TestCase("ReportColumnExpressionsInNestedDataItems")]
+        [TestCase("PageActionNamedAfterFieldExpression")]
+        [TestCase("ActionRefTarget")]
+        [TestCase("PageExtensionAnchors")]
+        [TestCase("ReportExtensionBlocksOfDifferentTables")]
+        [TestCase("PageViewNamedAfterFieldExpression")]
+        [TestCase("XmlPortElementNamedAfterRequestPageExpression")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -143,7 +162,7 @@ namespace ALCops.FormattingCop.Test
                 "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["OptionAccessFieldValueThisSelf"],
+                ["MemberAccessFieldsOfDifferentTablesThisSelf", "OptionAccessFieldValueThisSelf"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -203,7 +222,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "NamespacedExtendsTableExtension", "NamespacedExtendsPageExtension", "NamespacedExtendsReportExtension", "NamespacedExtendsEnumExtension", "NamespacedExtendsPermissionSetExtension", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
+                ["EnumExtensionTarget", "ExtendsNamedAfterTable", "NamespacedExtendsTableExtension", "NamespacedExtendsPageExtension", "NamespacedExtendsReportExtension", "NamespacedExtendsEnumExtension", "NamespacedExtendsPermissionSetExtension", "MemberAccessFieldsOfDifferentTablesInTableExtension", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "PageExtensionAnchors", "QualifiedNameToTableExtensionField", "ReportExtensionBlocksOfDifferentTables"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -321,6 +340,20 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueInTableExtension")]
         [TestCase("OptionAccessAttributeNamedAfterParameter")]
         [TestCase("ExtendsInterface")]
+        [TestCase("MemberAccessFieldsOfDifferentTables")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesOnPage")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesThisSelf")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesOnRunRec")]
+        [TestCase("MemberAccessFieldsOfDifferentTablesInTableExtension")]
+        [TestCase("NamespacedMemberAccessFieldsOfDifferentTables")]
+        [TestCase("PageFieldNamedAfterExpression")]
+        [TestCase("ReportDataItemsFieldListsOfDifferentTables")]
+        [TestCase("XmlPortTableElementsFieldListsOfDifferentTables")]
+        [TestCase("ReportColumnExpressionsOfDifferentTables")]
+        [TestCase("ReportColumnExpressionsInNestedDataItems")]
+        [TestCase("XmlPortElementNamedAfterFieldExpression")]
+        [TestCase("ReportExtensionBlocksOfDifferentTables")]
+        [TestCase("XmlPortElementNamedAfterRequestPageExpression")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -330,7 +363,7 @@ namespace ALCops.FormattingCop.Test
                 "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["OptionAccessFieldValueThisSelf"],
+                ["MemberAccessFieldsOfDifferentTablesThisSelf", "OptionAccessFieldValueThisSelf"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -366,7 +399,7 @@ namespace ALCops.FormattingCop.Test
                 "No support for pagecustomizations when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["ExtendsNamedAfterTable", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField"],
+                ["ExtendsNamedAfterTable", "MemberAccessFieldsOfDifferentTablesInTableExtension", "OptionAccessEnumExtensionValue", "OptionAccessFieldValueInTableExtension", "QualifiedNameToTableExtensionField", "ReportExtensionBlocksOfDifferentTables"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -400,6 +433,30 @@ namespace ALCops.FormattingCop.Test
                 .ConfigureAwait(false);
 
             var fixture = await CreateFixtureWithDependencyProject(testCase).ConfigureAwait(false);
+
+            fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("PageAnalysisViewNamedAfterFieldExpression")]
+        public async Task HasDiagnosticWithAnalysisViewDefinition(string testCase)
+        {
+            RequireMinimumVersion("17.10",
+                "Analysis views require runtime version 17.0 (BC 2026 wave 1), and the 17.0.x SDK builds fail with AL0999 when they read the definition file on the test host (System.Text.Json 10.0.0.0 cannot be loaded).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            // The compiler reads the definition file of an analysis view.
+            var definition = """{"Name":"MyView","TargetObjectId":50100,"TargetObjectType":"Page"}""";
+            var fixture = RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    FileSystem = new MemoryFileSystem(new Dictionary<string, byte[]>
+                    {
+                        { "MyView.analysis.json", Encoding.UTF8.GetBytes(definition) }
+                    })
+                });
 
             fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
         }
@@ -452,6 +509,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessNamespacedObjectName")]
         [TestCase("OptionAccessEnumValue")]
         [TestCase("ExtendsInterface")]
+        [TestCase("PageFieldNamedAfterExpression")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
