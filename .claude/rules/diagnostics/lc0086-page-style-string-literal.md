@@ -33,6 +33,35 @@ Registers `SyntaxNodeAction` on `SyntaxKind.StringLiteralValue`; main type `Page
 | No CodeFix | Replacing `'Unfavorable'` with `Format(PageStyle::Unfavorable)` keeps the string variable; the real fix is retyping the variable to `PageStyle`, which touches its declaration and every reader. Declined. |
 | Version gate `Fall2024OrGreater` | The `PageStyle` datatype did not exist before BC25. |
 
+### Receiver-form verdicts
+
+The receiver matters only for the table-field check (`IsWritingToTableField`). A literal in the argument list of a record method or a user procedure is denied by its syntax position, whatever the receiver; the `MethodArgument*` fixtures cover `SetRange` and a table procedure together, while the pre-existing named-variable fixtures cover `SetRange`/`SetFilter` (`RecordMethodInvocation`) and codeunit or local procedures (`MethodArgument`) separately.
+
+| Form and context | Write to a field of the table | Write to a field declared in a tableextension | Method argument |
+|---|---|---|---|
+| Named variable | ok, `AssignToTableField`, `AssignToTableFieldLocal` | fixed, `TableExtensionFieldWriteNamedVariable` | ok, `RecordMethodInvocation`, `MethodArgument` |
+| `Rec` in a table | ok, `TableFieldWriteRecSelf` | n/a, the table does not see the field | ok, `MethodArgumentRecSelf` |
+| Bare self in a table | ok, `TableFieldWriteBareSelf` | n/a, same reason | ok, `SetRangeArgumentBareSelf`, `MethodArgumentBareSelf` |
+| `this` in a table | ok, `TableFieldWriteThisSelf` | n/a, same reason | ok, `SetRangeArgumentThisSelf`, `MethodArgumentThisSelf` |
+| `Rec` in a tableextension | ok, `TableFieldWriteRecSelfInTableExtension` | fixed, `TableExtensionFieldWriteRecSelf` | ok, `MethodArgumentInTableExtension` |
+| Bare self in a tableextension | ok, `TableFieldWriteBareSelfInTableExtension` | fixed, `TableExtensionFieldWriteBareSelf` | ok, `MethodArgumentInTableExtension` |
+| `this` in a tableextension | ok, `TableFieldWriteThisSelfInTableExtension` | n/a, does not compile (AL0847) | ok, `MethodArgumentInTableExtension` |
+| `Rec` in `OnRun` of a `TableNo` codeunit | ok, `TableFieldWriteOnRunRec` | fixed, `TableExtensionFieldWriteOnRunRec` | ok, `MethodArgumentOnRunRec` |
+| Bare self in `OnRun` | ok, `TableFieldWriteOnRunBareSelf` | fixed, same path, not pinned | ok, `MethodArgumentOnRunBareSelf` |
+| Page: `Rec` | ok, `AssignToTableFieldRec` | fixed, `TableExtensionFieldWritePageRec` | ok, `MethodArgumentPageRec` |
+| Page: bare self | ok, `TableFieldWritePageBareSelf` | fixed, same path, not pinned | ok, `MethodArgumentPageBareSelf` |
+| Page: `this.Rec` | ok, `TableFieldWritePageThisRec` | fixed, same path, not pinned | ok, `MethodArgumentPageThisRec` |
+| Pageextension: `Rec`, bare (`this.Rec` does not compile, AL0847) | ok, `TableFieldWritePageExtensionRec` | fixed, same path, not pinned | ok, `MethodArgumentPageExtensionRec` |
+| Report request page: `Rec`, bare, `this.Rec` | ok, `TableFieldWriteRequestPageRec` | fixed, same path, not pinned | ok, `MethodArgumentRequestPageRec` |
+| Xmlport request page: `Rec`, bare, `this.Rec` | ok, `TableFieldWriteXmlportRequestPageRec` | fixed, same path, not pinned | ok, `MethodArgumentXmlportRequestPageRec` |
+| Report data item: named, bare | ok, `TableFieldWriteReportDataItem` | fixed, `TableExtensionFieldWriteReportDataItem` | ok, `MethodArgumentReportDataItem` |
+| Reportextension: target data item, added data item, record variable on the request page (`Rec` and bare do not compile there) | ok, `TableFieldWriteReportExtension` | fixed, same path, not pinned | same path, not pinned |
+| Query data item | n/a, a query data item has no triggers | n/a | n/a |
+| Xmlport table element: named (bare does not compile, AL0118) | ok, `TableFieldWriteXmlportElement` | fixed, `TableExtensionFieldWriteXmlportElement` | ok, `MethodArgumentXmlportElement` |
+| Namespaced, fully qualified variable | ok, `TableFieldWriteNamespaced` | fixed, same path, not pinned | ok, `MethodArgumentNamespaced` |
+
+Reported in every form: a setter call in assignment syntax (`SetterCallPropertySyntaxBareSelf`, `SetterCallPropertySyntaxNamedVariable`, `SetterCallPropertySyntaxThisSelf`; see Known issues) and an assignment to an object's global variable through `this` (`GlobalVariableWriteThisSelf`).
+
 ## Deliberate non-reports
 
 - Every property value (`Caption`, `OptionCaption`, `Description`, `ToolTip`, a direct `StyleExpr = 'Standard'`, ...): user-facing text or data; for `StyleExpr` the fix is the property value type, not the literal.
@@ -43,7 +72,7 @@ Registers `SyntaxNodeAction` on `SyntaxKind.StringLiteralValue`; main type `Page
 - Unlocked labels and unlocked report labels: translatable text (the text of locked ones is flagged).
 - Other literals of any label or report label, such as `Comment = 'Standard'`: notes for translators, not the label's value.
 - Multilanguage text without a `Locked` option: `TextConst ENU = '...'` and the legacy `label(Name; ENU = '...')` report label.
-- Assignments to table fields (`MyRecord.MyField := 'Standard'`, including bare and `this` receivers): data writes, not styling.
+- Assignments to table fields (`MyRecord.MyField := 'Standard'`, in every receiver form, for fields of the table and of its tableextensions): data writes, not styling.
 - Non-PascalCase spellings (`'STANDARD'`, `'standard'`) and obsolete symbols.
 
 Still reported: assignment to a non-field variable (including array elements and the branches of a ternary on the right-hand side), `exit('...')`, and the text of locked labels and locked report labels.
@@ -52,6 +81,8 @@ Still reported: assignment to a non-field variable (including array elements and
 
 - A locked label like `Label 'Standard', Locked = true` that genuinely stores data is still flagged. Per BC.LinterCop discussion #805 these are rare enough that `#pragma warning disable LC0086` is the accepted resolution.
 - A style passed through a helper parameter (`SetStyle('Unfavorable')`) is no longer reported, because every argument is denied. Accepted: telling a style parameter from a data parameter needs the name heuristics or cross-method tracing this rule declines.
+- A one-parameter procedure called in assignment syntax (`SetStyle := 'Standard'`, `MyHelper.SetStyle := 'Standard'`, `this.SetStyle := 'Standard'`) is reported, while `SetStyle('Standard')` is not. The literal has no `ArgumentList`, so by syntax it is an assignment to a non-field target. The current behaviour is pinned.
+- A compound assignment to a table field (`MyRecord.MyField += 'Standard'`) is reported: the table-field check looks for an `AssignmentStatement` only.
 
 ## SDK facts
 
@@ -62,7 +93,11 @@ Still reported: assignment to a non-field variable (including array elements and
 - A code literal is wrapped in a `LiteralExpression`, and any parentheses around it in a `ParenthesizedExpression`; a case range is a `RangeExpression` (a `BinaryExpressionSyntax`). `CaseLineSyntax.Expressions` are its direct children, while its `Statement` wraps any literal in a statement node, so a `CaseLine` parent identifies a case value.
 - `SyntaxKind.ConditionalExpression` (the ternary) first appears in the 14.0 SDK (`v14.0.16.22338-prerelease`; absent at the `ns2.0 12.0` floor), so `EnumProvider` resolves it to `SyntaxKind.None` on older SDKs and the check guards with `!= default`. `ConditionalExpressionSyntax` cannot be referenced on netstandard2.1; the condition is told apart from the branches by `SpanStart`, because the condition is the first child and starts where the ternary starts.
 
+- `IFieldSymbol` is implemented only for fields of tables and tableextensions (`FieldSymbol` and its subclasses, same at the 12.0 floor), so the symbol alone identifies a table field. `ContainingType` is the declaring object: `NavTypeKind.Record` for a table, `NavTypeKind.TableExtension` for a tableextension.
+- `GetSymbolInfo` returns no symbol for the target of a setter call in assignment syntax (`symbol-resolution.md`, Property-style setter calls), so such a target never counts as a field.
+- In a tableextension, `this` cannot reach a field or variable the extension itself declares (AL0847), while its procedures compile as `this.MyProc()` and `this.MyProc := Value`; the call without parentheses (`this.MyProc;`) is AL0847 again. `Binder.BindMemberOfType` runs `ReportDiagnosticsIfNotInSameContainer` on the `ExpressionSymbol` of the bound member, which is null for the method group of an invoked call and of a setter target, but set once a call without parentheses is bound as an invocation. Confirmed by compiling each form on SDK 18.0.41 (net10.0) and 16.0.27 (net8.0).
+
 ## Test notes
 
-- Fixtures are gated with `RequireMinimumVersion("14.0")` (no `PageStyle` datatype below that).
+- Fixtures are gated with `RequireMinimumVersion("14.0")` (no `PageStyle` datatype below that). That method-level gate also covers the `this` fixtures (14.0) and the extension fixtures whose target is declared in the same file (13.0), so they carry no gate of their own.
 - No compiling fixture puts a string literal directly in a ternary's condition: the condition must be Boolean, so a text literal or a style-producing ternary there is a compile error. The condition side is pinned indirectly: a literal compared inside the condition is denied as a comparison operand while the branches are still reported.

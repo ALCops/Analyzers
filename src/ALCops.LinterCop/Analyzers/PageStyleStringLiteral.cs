@@ -166,7 +166,8 @@ public sealed class PageStyleStringLiteral : DiagnosticAnalyzer
         if (fieldNameNode is null)
             return false;
 
-        var fieldSymbol = ctx.SemanticModel.GetSymbolInfo(fieldNameNode).Symbol as IFieldSymbol;
-        return fieldSymbol is not null && fieldSymbol.ContainingType?.GetNavTypeKindSafe() == EnumProvider.NavTypeKind.Record;
+        // Only tables and tableextensions declare fields, so the symbol alone identifies a table field.
+        // The containing type is the declaring object, which is not a Record for a tableextension field.
+        return ctx.SemanticModel.GetSymbolInfo(fieldNameNode).Symbol is IFieldSymbol;
     }
 }
