@@ -71,6 +71,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RecordMethodDataItemBare")]
         [TestCase("RecordMethodXmlPortElement")]
         [TestCase("RecordMethodAfterNotBareSelf")]
+        [TestCase("RecordMethodAfterNotBareSelfInTableExtension")]
         [TestCase("RecordMethodAfterNotDataItemBare")]
         [TestCase("RecordMethodAfterNotPageBare")]
         [TestCase("FieldArgumentMethods")]
@@ -101,6 +102,7 @@ namespace ALCops.FormattingCop.Test
                     "FieldArgumentPageExtensionBare",
                     "RecordMethodRecSelfInTableExtension",
                     "RecordMethodBareSelfInTableExtension",
+                    "RecordMethodAfterNotBareSelfInTableExtension",
                     "RecordMethodThisSelfInTableExtension",
                     "RecordMethodPageExtensionRec",
                     "RecordMethodPageExtensionBare"
@@ -166,6 +168,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RecordMethodDataItemBare")]
         [TestCase("RecordMethodXmlPortElement")]
         [TestCase("RecordMethodAfterNotBareSelf")]
+        [TestCase("RecordMethodAfterNotBareSelfInTableExtension")]
         [TestCase("RecordMethodAfterNotDataItemBare")]
         [TestCase("RecordMethodAfterNotPageBare")]
         [TestCase("FieldArgumentMethods")]
@@ -196,6 +199,7 @@ namespace ALCops.FormattingCop.Test
                     "FieldArgumentPageExtensionBare",
                     "RecordMethodRecSelfInTableExtension",
                     "RecordMethodBareSelfInTableExtension",
+                    "RecordMethodAfterNotBareSelfInTableExtension",
                     "RecordMethodThisSelfInTableExtension",
                     "RecordMethodPageExtensionRec",
                     "RecordMethodPageExtensionBare"

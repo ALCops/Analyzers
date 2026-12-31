@@ -191,6 +191,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("FieldAccessXmlPortElement")]
         [TestCase("UserProcedurePropertySyntaxRecSelf")]
         [TestCase("IdentifierAfterNot")]
+        [TestCase("PagePropertyAfterNot")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -460,6 +461,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("FieldAccessXmlPortElement")]
         [TestCase("UserProcedurePropertySyntaxRecSelf")]
         [TestCase("IdentifierAfterNot")]
+        [TestCase("PagePropertyAfterNot")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

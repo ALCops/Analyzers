@@ -55,21 +55,25 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 
 `F` is a field access, `A` a bare field argument of a record method (`SetRange(Name)`), `M` a record method, `P` a user procedure. The fixtures are named `FieldAccess{Form}`, `FieldArgument{Form}`, `RecordMethod{Form}` and `UserProcedure{Form}`; other fixtures are listed in the last column. `A` was fixed in every form, by the role of a bare argument.
 
+A bare name directly after `not` was missed in every context, for record methods, procedures, variables, parameters and fields alike; it has its own row. The `ok` in the other rows is about names in any other position. After a receiver (`not Rec.FindLast`) the name is not directly under `not`, so those forms were never affected.
+
 | Form | F | A | M | P | Fixtures (`{Form}`) |
 |---|---|---|---|---|---|
 | Named variable | ok | fixed | ok | ok | `NamedVariable`; F: `MemberAccessFieldsOfDifferentTables` |
 | `Rec` in a table | ok | fixed | ok | ok | `RecSelf`; F: `MemberAccessField` |
-| Bare self in a table | ok | fixed | ok, fixed after `not` | ok | `BareSelf`; `RecordMethodAfterNotBareSelf`, `IdentifierAfterNot` |
+| Bare self in a table | ok | fixed | ok | ok | `BareSelf` |
 | `this` in a table | ok | fixed | ok | ok | `ThisSelf`; F: `MemberAccessFieldsOfDifferentTablesThisSelf` |
 | `Rec`, bare and `this` in a tableextension | ok | fixed | ok | ok | `RecSelfInTableExtension`, `BareSelfInTableExtension`, `ThisSelfInTableExtension`; F with `Rec`: `MemberAccessFieldsOfDifferentTablesInTableExtension` |
 | `Rec` and bare in `OnRun` with `TableNo` | ok | fixed | ok | ok | `OnRunRec`, `OnRunBare`; F with `Rec`: `MemberAccessFieldsOfDifferentTablesOnRunRec` |
-| `Rec`, bare and `this.Rec` in a page | ok | fixed | ok, bare fixed after `not` | ok | `PageRec`, `PageBare`, `PageThisRec`; `RecordMethodAfterNotPageBare` |
+| `Rec`, bare and `this.Rec` in a page | ok | fixed | ok | ok | `PageRec`, `PageBare`, `PageThisRec` |
 | `Rec` and bare in a pageextension | ok | fixed | ok | ok | `PageExtensionRec`, `PageExtensionBare`; `this.Rec` does not compile there (AL0847) |
 | `Rec`, bare and `this.Rec` in a request page | ok | fixed | ok | ok | `RequestPageRec`, `RequestPageBare`, `RequestPageThisRec`; the request page of an xmlport takes the same path, pinned for F only (`XmlPortElementNamedAfterRequestPageExpression`) |
-| Named and bare in a report data item trigger | ok | fixed | ok, bare fixed after `not` | ok | `DataItemNamed`, `DataItemBare`; `RecordMethodAfterNotDataItemBare` |
+| Named and bare in a report data item trigger | ok | fixed | ok | ok | `DataItemNamed`, `DataItemBare` |
 | Report extension | ok | same path, not pinned | same path, not pinned | same path, not pinned | F: `ReportExtensionBlocksOfDifferentTables` |
 | Named xmlport table element | ok | fixed | ok | ok | `XmlPortElement`; the bare form does not compile (AL0118) |
 | Namespaced record type | ok | fixed | ok | ok | `Namespaced`; F: `NamespacedMemberAccessFieldsOfDifferentTables` |
+| Bare name directly after `not`, in code | fixed | n/a | fixed | fixed | F, P, a variable and a parameter, in a table: `IdentifierAfterNot`; M: `RecordMethodAfterNotBareSelf`, `RecordMethodAfterNotBareSelfInTableExtension`, `RecordMethodAfterNotPageBare`, `RecordMethodAfterNotDataItemBare`; the other contexts take the same path, not pinned |
+| Bare name directly after `not`, in a page property (`Visible = not IsVisible`) | same path, not pinned | n/a | n/a | same path, not pinned | a global variable, fixed: `PagePropertyAfterNot` |
 | Property-style setter call | n/a | n/a | n/a | ok | `SetterCallPropertySyntax`, `SetterCallPropertySyntaxNamedReceiver`, `SetterCallPropertySyntaxThis`, `UserProcedurePropertySyntaxRecSelf` |
 
 The code fix replaces only the reported name, so the receiver stays as written: `HasFix` has `FieldAccessBareSelf`, `FieldAccessThisSelf`, `FieldArgument`, `RecordMethodBareSelf`, `RecordMethodBareSelfWithoutParentheses`, `RecordMethodAfterNotBareSelf`, `RecordMethodThisSelf` and `UserProcedureThisSelf`.

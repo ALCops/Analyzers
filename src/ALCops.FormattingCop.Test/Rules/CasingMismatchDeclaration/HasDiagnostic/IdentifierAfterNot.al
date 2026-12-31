@@ -6,6 +6,10 @@ table 50100 MyTable
         field(2; Blocked; Boolean) { }
     }
 
+    procedure IsValid(): Boolean
+    begin
+    end;
+
     procedure MyProcedure(SkipCheck: Boolean): Boolean
     var
         IsHandled: Boolean;
@@ -14,6 +18,8 @@ table 50100 MyTable
         if not [|ishandled|] then
             exit(not [|skipcheck|]);
 #endif
+        if not [|isvalid|] then
+            exit(false);
         exit(not [|blocked|]);
     end;
 }
