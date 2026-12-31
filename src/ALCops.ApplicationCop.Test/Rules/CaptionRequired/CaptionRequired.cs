@@ -13,7 +13,14 @@ namespace ALCops.ApplicationCop.Test
         private string _testCasePath;
 
         private static readonly string[] AnalysisViewTestCases = ["PageAnalysisView"];
-        private static readonly string[] SameModuleExtensionTestCases = ["HeadlinePartPageExtension", "RunObjectPageCaptionInPageExtension"];
+        private static readonly string[] SameModuleExtensionTestCases =
+        [
+            "FieldCaptionBareSelfInPageExtension",
+            "FieldCaptionNamedVariableInPageExtension",
+            "FieldCaptionRecSelfInPageExtension",
+            "HeadlinePartPageExtension",
+            "RunObjectPageCaptionInPageExtension"
+        ];
         private static readonly string[] RunObjectCaptionTestCases =
         [
             "RunObjectPageCaption",
@@ -40,6 +47,19 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("ActionWithoutRunObject")]
         [TestCase("EnumObject")]
+        [TestCase("FieldCaptionBareSelf")]
+        [TestCase("FieldCaptionBareSelfInPageExtension")]
+        [TestCase("FieldCaptionBareSelfInRequestPage")]
+        [TestCase("FieldCaptionDataItemInRequestPage")]
+        [TestCase("FieldCaptionNamedVariable")]
+        [TestCase("FieldCaptionNamedVariableInPageExtension")]
+        [TestCase("FieldCaptionNamedVariableInRequestPage")]
+        [TestCase("FieldCaptionNamedVariableWithoutSourceTable")]
+        [TestCase("FieldCaptionNamespacedNamedVariable")]
+        [TestCase("FieldCaptionNamespacedRecSelf")]
+        [TestCase("FieldCaptionRecSelf")]
+        [TestCase("FieldCaptionRecSelfInPageExtension")]
+        [TestCase("FieldCaptionRecSelfInRequestPage")]
         [TestCase("HeadlinePartPage")]
         [TestCase("PageObject")]
         [TestCase("PageAnalysisView")]
@@ -57,6 +77,13 @@ namespace ALCops.ApplicationCop.Test
                 "PageAnalysisView requires net10.0 SDK."
             );
 
+            SkipTestIfVersionIsTooLow(
+                SameModuleExtensionTestCases,
+                testCase,
+                "13.0",
+                "No support for page extensions when the target itself is already declared in the same module."
+            );
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -67,6 +94,19 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("ApiPage")]
         [TestCase("EnumObject")]
+        [TestCase("FieldCaptionBareSelf")]
+        [TestCase("FieldCaptionBareSelfInPageExtension")]
+        [TestCase("FieldCaptionBareSelfInRequestPage")]
+        [TestCase("FieldCaptionDataItemInRequestPage")]
+        [TestCase("FieldCaptionNamedVariable")]
+        [TestCase("FieldCaptionNamedVariableInPageExtension")]
+        [TestCase("FieldCaptionNamedVariableInRequestPage")]
+        [TestCase("FieldCaptionNamedVariableWithoutSourceTable")]
+        [TestCase("FieldCaptionNamespacedNamedVariable")]
+        [TestCase("FieldCaptionNamespacedRecSelf")]
+        [TestCase("FieldCaptionRecSelf")]
+        [TestCase("FieldCaptionRecSelfInPageExtension")]
+        [TestCase("FieldCaptionRecSelfInRequestPage")]
         [TestCase("HeadlinePartPage")]
         [TestCase("HeadlinePartPageExtension")]
         [TestCase("PageObject")]

@@ -1,0 +1,23 @@
+page 50100 MyPage
+{
+    Caption = 'My Page';
+    SourceTable = MyTable;
+
+    layout
+    {
+        area(Content)
+        {
+            field([|MyControl|]; MyField) { }
+        }
+    }
+}
+
+table 50100 MyTable
+{
+    Caption = 'MyTable';
+
+    fields
+    {
+        field(1; MyField; Code[20]) { }
+    }
+}
