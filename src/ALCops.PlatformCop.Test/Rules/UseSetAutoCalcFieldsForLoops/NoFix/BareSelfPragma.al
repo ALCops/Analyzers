@@ -1,0 +1,27 @@
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; MyFlowField; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count(MyTable);
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    procedure MyProcedure()
+    begin
+        if FindSet() then
+            repeat
+#pragma warning disable AL0432
+                [|CalcFields(MyFlowField)|];
+#pragma warning restore AL0432
+            until Next() = 0;
+    end;
+}
