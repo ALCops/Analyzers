@@ -189,6 +189,7 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CommentsOnOwnLine")]
         [TestCase("NestedCalls")]
         [TestCase("OneDocument")]
         public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);

@@ -147,8 +147,17 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
             ParenthesizeIfNeeded(operand.WithoutTrivia()),
             replacementMethodName);
 
-        var commentsBeforeOperand = GetTriviaIfItHasComments(invocation, TextSpan.FromBounds(invocation.Span.Start, operand.Span.Start));
-        var commentsAfterOperand = GetTriviaIfItHasComments(invocation, TextSpan.FromBounds(operand.Span.End, invocation.Span.End));
+        var commentsBeforeOperand = GetComments(invocation, TextSpan.FromBounds(invocation.Span.Start, operand.Span.Start));
+        var commentsAfterOperand = GetComments(invocation, TextSpan.FromBounds(operand.Span.End, invocation.Span.End));
+
+        // The syntax differ of SDK 14.0 to 15.x throws when a changed text starts or ends with a line break
+        // that the replaced text lacks, so the moved comments start on the current line and end with a space.
+        if (!commentsAfterOperand.IsEmpty)
+        {
+            commentsAfterOperand = commentsAfterOperand.Insert(0, SyntaxFactory.Space);
+            if (commentsAfterOperand[^1].ToFullString().EndsWith('\n'))
+                commentsAfterOperand = commentsAfterOperand.Add(SyntaxFactory.Space);
+        }
 
         return SyntaxFactory.InvocationExpression(memberAccess)
             .WithLeadingTrivia(invocation.GetLeadingTrivia().AddRange(commentsBeforeOperand))
@@ -166,13 +175,12 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
             ? operand
             : SyntaxFactory.ParenthesizedExpression(operand);
 
-    // Returned verbatim, because a line comment needs the line break that follows it.
-    private static ImmutableArray<SyntaxTrivia> GetTriviaIfItHasComments(SyntaxNode node, TextSpan span)
-    {
-        var trivia = node.DescendantTrivia().Where(t => span.Contains(t.Span)).ToImmutableArray();
-
-        return trivia.Any(IsComment) ? trivia : ImmutableArray<SyntaxTrivia>.Empty;
-    }
+    // Everything from the first comment on, because a line comment needs the line break that follows it.
+    private static ImmutableArray<SyntaxTrivia> GetComments(SyntaxNode node, TextSpan span) =>
+        node.DescendantTrivia()
+            .Where(trivia => span.Contains(trivia.Span))
+            .SkipWhile(trivia => !IsComment(trivia))
+            .ToImmutableArray();
 
     private static bool IsComment(SyntaxTrivia trivia) =>
         trivia.Kind == EnumProvider.SyntaxKind.CommentTrivia
