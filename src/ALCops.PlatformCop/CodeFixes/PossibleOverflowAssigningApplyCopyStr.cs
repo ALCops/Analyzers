@@ -16,6 +16,8 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
     private const string TextClassName = "Text";
     private const string CopyStrMethodName = "CopyStr";
     private const string MaxStrLenMethodName = "MaxStrLen";
+    private const string SetFilterMethodName = "SetFilter";
+    private const string ValidateMethodName = "Validate";
     private const int StartPositionForCopyStr = 1;
 
     private sealed class PossibleOverflowAssigningApplyCopyStrCodeAction : CodeAction.DocumentChangeAction
@@ -56,6 +58,15 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
             return;
 
         SyntaxNode node = syntaxRoot.FindNode(span);
+
+        // For Get the arguments are key values, so no argument names the field whose length CopyStr would need,
+        // and a truncated key silently looks up another record
+        if (GetValueContainer(node) is ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } &&
+            !TakesFieldAsFirstArgument(invocation))
+        {
+            return;
+        }
+
         ctx.RegisterCodeFix(CreateCodeAction(node, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
 
@@ -73,16 +84,36 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         if (node is not ExpressionSyntax sourceExpression)
             return document;
 
-        if (node.GetFirstParent(EnumProvider.SyntaxKind.AssignmentStatement) is AssignmentStatementSyntax assignmentStatement)
-            return await HandleAssignmentStatement(document, sourceExpression, assignmentStatement, cancellationToken);
+        return GetValueContainer(node) switch
+        {
+            AssignmentStatementSyntax assignmentStatement =>
+                await HandleAssignmentStatement(document, sourceExpression, assignmentStatement, cancellationToken).ConfigureAwait(false),
+            ExitStatementSyntax exitStatement =>
+                await HandleExitStatement(document, sourceExpression, exitStatement, cancellationToken).ConfigureAwait(false),
+            ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } =>
+                await HandleFieldMethodInvocation(document, sourceExpression, invocation, cancellationToken).ConfigureAwait(false),
+            _ => document
+        };
+    }
 
-        if (node.GetFirstParent(EnumProvider.SyntaxKind.ExitStatement) is ExitStatementSyntax exitStatementSyntax)
-            return await HandleExitStatement(document, sourceExpression, exitStatementSyntax, cancellationToken);
+    // The node that holds the reported value directly: the assignment, the exit statement or the argument list.
+    // Searching all ancestors instead would find the assignment around 'Found := MyTable.Get(Value)'.
+    private static SyntaxNode? GetValueContainer(SyntaxNode node)
+    {
+        SyntaxNode? container = node.Parent;
+        while (container is ParenthesizedExpressionSyntax)
+            container = container.Parent;
 
-        if (node.GetFirstParent(EnumProvider.SyntaxKind.InvocationExpression) is InvocationExpressionSyntax invocationExpression)
-            return await HandleValidateInvocation(document, sourceExpression, invocationExpression, cancellationToken);
+        return container;
+    }
 
-        return document;
+    private static bool TakesFieldAsFirstArgument(InvocationExpressionSyntax invocation)
+    {
+        // A bare call inside the record is a lone identifier, without a member access
+        var methodName = (invocation.Expression as MemberAccessExpressionSyntax)?.Name ?? invocation.Expression as IdentifierNameSyntax;
+
+        return methodName?.Identifier.ValueText is { } name &&
+            (SemanticFacts.IsSameName(name, ValidateMethodName) || SemanticFacts.IsSameName(name, SetFilterMethodName));
     }
 
     private static async Task<Document> HandleAssignmentStatement(Document document, ExpressionSyntax sourceExpression,
@@ -121,10 +152,10 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         return await ReplaceNodeInDocument(document, exitStatement, newExitStatement, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Document> HandleValidateInvocation(Document document, ExpressionSyntax sourceExpression,
+    private static async Task<Document> HandleFieldMethodInvocation(Document document, ExpressionSyntax sourceExpression,
         InvocationExpressionSyntax invocationExpression, CancellationToken cancellationToken)
     {
-        // Check if this is a Validate method call with at least 2 arguments
+        // Validate(Field, Value) and SetFilter(Field, Filter, Value, ...)
         if (invocationExpression.ArgumentList?.Arguments.Count < 2)
             return document;
 
@@ -147,12 +178,13 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         if (firstArgument is not CodeExpressionSyntax fieldExpression)
             return null;
 
-        // Handle MyTable.Validate(MyField, ...) case
-        if (invocationExpression.Expression is MemberAccessExpressionSyntax memberAccess)
+        // MyTable.Validate(MyField, ...) names the field without its record; MyTable.Validate(MyTable.MyField, ...) already has it
+        if (fieldExpression is IdentifierNameSyntax fieldName &&
+            invocationExpression.Expression is MemberAccessExpressionSyntax memberAccess)
         {
             var tableExpression = memberAccess.Expression;
             // Create MyTable.MyField expression for MaxStrLen
-            return SyntaxFactory.MemberAccessExpression(tableExpression, (IdentifierNameSyntax)fieldExpression);
+            return SyntaxFactory.MemberAccessExpression(tableExpression, fieldName.WithoutTrivia());
         }
 
         // Fallback: use the first argument as is
@@ -181,7 +213,7 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         var startPositionLiteral = CreateIntegerLiteral(StartPositionForCopyStr);
 
         var copyStrArguments = default(SeparatedSyntaxList<CodeExpressionSyntax>)
-            .Add((CodeExpressionSyntax)sourceExpression)
+            .Add((CodeExpressionSyntax)sourceExpression.WithoutTrivia())
             .Add(startPositionLiteral)
             .Add((CodeExpressionSyntax)lengthExpression);
         var copyStrArgumentList = SyntaxFactory.ArgumentList(copyStrArguments);
@@ -193,9 +225,10 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
     private static InvocationExpressionSyntax CreateMaxStrLenExpression(ExpressionSyntax targetExpression)
     {
         // Create: Text.MaxStrLen(targetExpression)
+        // The target is a copy: comments and directives around the original stay there and must not be duplicated
         var textIdentifier = CreateTextIdentifier();
         var maxStrLenMemberAccess = SyntaxFactory.MemberAccessExpression(textIdentifier, CreateMaxStringLengthIdentifier());
-        var maxStrLenArguments = default(SeparatedSyntaxList<CodeExpressionSyntax>).Add((CodeExpressionSyntax)targetExpression);
+        var maxStrLenArguments = default(SeparatedSyntaxList<CodeExpressionSyntax>).Add((CodeExpressionSyntax)targetExpression.WithoutTrivia());
         var maxStrLenArgumentList = SyntaxFactory.ArgumentList(maxStrLenArguments);
         return SyntaxFactory.InvocationExpression(maxStrLenMemberAccess, maxStrLenArgumentList);
     }

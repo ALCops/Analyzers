@@ -7,7 +7,8 @@ codeunit 50100 MyCodeunit
     begin
         // Before the statement
         MyTable.Validate(
-            MyField, // Target field
+            // Before the field
+            MyField,
             // Before the value
             Text.CopyStr(MyLabelLbl, 1, Text.MaxStrLen(MyTable.MyField))); // After
     end;
