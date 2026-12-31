@@ -38,13 +38,69 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("GetRecSelf")]
     [TestCase("GetBareSelf")]
     [TestCase("GetThisSelf")]
+    [TestCase("GetRecSelfInTableExtension")]
+    [TestCase("GetBareSelfInTableExtension")]
+    [TestCase("GetThisSelfInTableExtension")]
+    [TestCase("GetTableNoOnRunRec")]
+    [TestCase("GetTableNoOnRunBare")]
+    [TestCase("GetPageRec")]
+    [TestCase("GetPageBare")]
+    [TestCase("GetPageThisRec")]
+    [TestCase("GetPageExtensionRec")]
+    [TestCase("GetPageExtensionBare")]
+    [TestCase("GetRequestPageRec")]
+    [TestCase("GetRequestPageBare")]
+    [TestCase("GetRequestPageThisRec")]
+    [TestCase("GetXmlPortRequestPageRec")]
+    [TestCase("GetRequestPageNamedVariableInReportExtension")]
+    [TestCase("GetDataItemNamed")]
+    [TestCase("GetDataItemBare")]
+    [TestCase("GetDataItemNestedBare")]
+    [TestCase("GetDataItemInReportExtension")]
+    [TestCase("GetXmlPortElementNamed")]
+    [TestCase("GetNamespacedNamedVariable")]
+    [TestCase("GetWithoutParentheses")]
+    [TestCase("OptionArgumentCrossTableSelf")]
+    [TestCase("OptionArgumentOtherFieldRecSelf")]
+    [TestCase("OptionArgumentOtherFieldRecSelfInTableExtension")]
+    [TestCase("OptionArgumentOtherFieldBareSelf")]
+    [TestCase("OptionArgumentOtherFieldBareSelfInTableExtension")]
+    [TestCase("OptionArgumentOtherFieldThisSelf")]
+    [TestCase("OptionArgumentOtherFieldThisSelfInTableExtension")]
+    [TestCase("OptionArgumentExtensionFieldRecSelf")]
+    [TestCase("OptionArgumentExtensionFieldBareSelf")]
+    [TestCase("GetImplicitPrimaryKey")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
-            ["GetThisSelf"],
+            [
+                "GetThisSelf",
+                "GetThisSelfInTableExtension",
+                "GetPageThisRec",
+                "GetRequestPageThisRec",
+                "OptionArgumentOtherFieldThisSelf",
+                "OptionArgumentOtherFieldThisSelfInTableExtension",
+            ],
             testCase,
             "14.0",
             "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "GetRecSelfInTableExtension",
+                "GetBareSelfInTableExtension",
+                "GetPageExtensionRec",
+                "GetPageExtensionBare",
+                "GetRequestPageNamedVariableInReportExtension",
+                "GetDataItemInReportExtension",
+                "OptionArgumentOtherFieldRecSelfInTableExtension",
+                "OptionArgumentOtherFieldBareSelfInTableExtension",
+                "OptionArgumentExtensionFieldRecSelf",
+                "OptionArgumentExtensionFieldBareSelf",
+            ],
+            testCase,
+            "13.0",
+            "AL 12 rejects an extension whose target is in the same module (AL0334).");
 
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
@@ -81,13 +137,64 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("IsolatedStorageGetInTableProcedure")]
     [TestCase("IsolatedStorageGetInTableTrigger")]
     [TestCase("IsolatedStorageGetInTableExtension")]
+    [TestCase("OptionArgumentRecSelf")]
+    [TestCase("OptionArgumentBareSelf")]
+    [TestCase("OptionArgumentThisSelf")]
+    [TestCase("OptionArgumentRecSelfInTableExtension")]
+    [TestCase("OptionArgumentBareSelfInTableExtension")]
+    [TestCase("OptionArgumentThisSelfInTableExtension")]
+    [TestCase("OptionArgumentTableNoOnRunRec")]
+    [TestCase("OptionArgumentTableNoOnRunBare")]
+    [TestCase("OptionArgumentPageRec")]
+    [TestCase("OptionArgumentPageBare")]
+    [TestCase("OptionArgumentPageThisRec")]
+    [TestCase("OptionArgumentPageExtensionRec")]
+    [TestCase("OptionArgumentPageExtensionBare")]
+    [TestCase("OptionArgumentRequestPageRec")]
+    [TestCase("OptionArgumentRequestPageBare")]
+    [TestCase("OptionArgumentRequestPageThisRec")]
+    [TestCase("OptionArgumentXmlPortRequestPageRec")]
+    [TestCase("OptionArgumentRequestPageNamedVariableInReportExtension")]
+    [TestCase("OptionArgumentDataItemNamed")]
+    [TestCase("OptionArgumentDataItemBare")]
+    [TestCase("OptionArgumentDataItemNestedBare")]
+    [TestCase("OptionArgumentDataItemInReportExtension")]
+    [TestCase("OptionArgumentXmlPortElementNamed")]
+    [TestCase("OptionArgumentNamespacedNamedVariable")]
+    [TestCase("RecordGetRecordIdSelf")]
+    [TestCase("OtherBuiltInGetInTable")]
+    [TestCase("UserProcedureNamedGet")]
+    [TestCase("OptionArgumentOtherVariable")]
+    [TestCase("OptionArgumentSelfForNamedVariable")]
+    [TestCase("OptionArgumentSelfForNamedVariableInTableExtension")]
+    [TestCase("GetImplicitPrimaryKey")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
-            ["IsolatedStorageGetInTableExtension"],
+            [
+                "OptionArgumentThisSelf",
+                "OptionArgumentThisSelfInTableExtension",
+                "OptionArgumentPageThisRec",
+                "OptionArgumentRequestPageThisRec",
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "IsolatedStorageGetInTableExtension",
+                "OptionArgumentRecSelfInTableExtension",
+                "OptionArgumentBareSelfInTableExtension",
+                "OptionArgumentPageExtensionRec",
+                "OptionArgumentPageExtensionBare",
+                "OptionArgumentRequestPageNamedVariableInReportExtension",
+                "OptionArgumentDataItemInReportExtension",
+                "OptionArgumentSelfForNamedVariableInTableExtension",
+            ],
             testCase,
             "13.0",
-            "AL 12 rejects a tableextension whose target is in the same module (AL0334).");
+            "AL 12 rejects an extension whose target is in the same module (AL0334).");
 
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
