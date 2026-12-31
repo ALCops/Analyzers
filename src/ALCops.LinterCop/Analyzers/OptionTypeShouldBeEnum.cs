@@ -42,7 +42,7 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
         if (skipDueToIsEventSubscriber)
             return;
 
-        bool skipDueToTableIsOfTypeCDS = ctx.ContainingSymbol.GetContainingApplicationObjectTypeSymbol() is ITableTypeSymbol table && table.TableType == TableTypeKind.CDS;
+        bool skipDueToTableIsOfTypeCDS = ctx.ContainingSymbol.GetContainingApplicationObjectTypeSymbol() is ITableTypeSymbol table && table.TableType == EnumProvider.TableTypeKind.CDS;
         if (skipDueToTableIsOfTypeCDS)
             return;
 
@@ -177,9 +177,35 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
         // Every built-in method belongs to the platform, so what it is called on decides. A bare record method in a
         // table or tableextension has no instance; a static method (Message, Format) has neither instance nor table.
         // A platform type (Dialog, FieldRef, JsonObject) has no module, and nothing in it dictates an option.
-        ITypeSymbol? receiver = invocation.Instance?.Type ?? invocation.GetReceiverTableType(variable, out _);
+        ITypeSymbol? receiver = GetReceiver(invocation)?.Type ?? invocation.GetReceiverTableType(variable, out _);
 
         return receiver?.OriginalDefinition.ContainingModule is { } module && module != variable.ContainingModule;
+    }
+
+    /// <summary>
+    /// The receiver of the call. A field or part of a test page has a platform type, so the test page itself, whose
+    /// type is defined by the page it opens, stands in for it.
+    /// </summary>
+    private static IOperation? GetReceiver(IInvocationExpression invocation)
+    {
+        IOperation? receiver = invocation.Instance;
+
+        while (true)
+        {
+            switch (receiver)
+            {
+                case ITestFieldAccess field:
+                    receiver = field.Instance;
+                    break;
+
+                case ITestPartAccess part:
+                    receiver = part.Instance;
+                    break;
+
+                default:
+                    return receiver;
+            }
+        }
     }
 
     /// <summary>Text pre-filter that keeps calls without the variable from being bound.</summary>

@@ -64,6 +64,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("RecordArgumentXmlportElement")]
         [TestCase("RecordArgumentXmlportRequestPageRec")]
         [TestCase("StaticBuiltInArgument")]
+        [TestCase("TestPageFieldOnOwnPage")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -169,6 +170,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("RecordArgumentThisSelfInTableExtension")]
         [TestCase("RecordArgumentXmlportElement")]
         [TestCase("RecordArgumentXmlportRequestPageRec")]
+        [TestCase("LocalOptionShadowingGlobal")]
+        [TestCase("TestPageFieldOnDependencyPage")]
         public async Task NoDiagnosticWithDependencyProject(string testCase)
         {
             SkipTestIfVersionIsTooLow(
