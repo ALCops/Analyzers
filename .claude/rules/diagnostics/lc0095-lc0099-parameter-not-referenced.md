@@ -24,6 +24,42 @@ Registers `CodeBlockAction`; main type `ParameterNotReferenced` (descriptor sele
 | Two IDs with different severities from one analyzer and one CodeFix provider ([#425](https://github.com/ALCops/Analyzers/issues/425)) | Event subscriber signatures are often scaffolded with optional parameters, so LC0099 reports at Info while LC0095 stays Warning; the shared implementation keeps detection and fixes identical. |
 | References are resolved through the operation tree: a parameter is referenced only when an `IParameterReferenceExpression.Parameter` in the bound body equals it; a case-insensitive name scan (`SemanticFacts.NameEqualityComparer`) runs first, and binding is skipped only when no parameter name appears in the body. Otherwise the body is bound once (pre-computed for a `CodeBlockAction`, see `analyzer-performance.md`) and walked until every name-matched candidate is confirmed, which ends early in the common case where parameters are used near the top | An identifier with the parameter's name may be a field, method or member name (`MyTable.Name`, a `SetRange` field argument), which hid unused parameters. |
 | When `GetOperation` returns null or the bound body `IsInvalid`, the name-scan result stands | Binding errors propagate up to the block, and references under invalid nodes (a call on a record of an unresolved table) are missing from the tree; reporting from it would flag parameters that are used. |
+| A global reference confirms a candidate only through the receiver of a member access (`OtherPage.MyProtectedVar`), matched by name on the receiver's syntax | The implicit `Rec` receiver of a bare record call carries the whole object as its syntax, so scanning it found the parameter's own declaration and confirmed every candidate; ignoring global references altogether would report a parameter whose only use is a `protected var` access. `IGlobalReferenceExpression.Instance` is missing from the 12.0 SDK, so the receiver is read from syntax. |
+
+### Receiver-form verdicts
+
+Two questions per form: does a field, method or global that merely shares the parameter's name keep an unused parameter reported (`HasDiagnostic`), and does a real reference through the form count as a use (`NoDiagnostic`).
+
+| Form | Verdict | Fixture |
+|---|---|---|
+| Field of a named variable, namespaced type | ok | `ParameterNamedLikeAccessedField`, `FieldAccessNamespacedNamedVariable` |
+| Field through `Rec`, `this` in table and tableextension | ok | `FieldAccessRecSelf`, `FieldAccessThisSelf`, `FieldAccessRecSelfInTableExtension`, `FieldAccessThisSelfInTableExtension` |
+| Bare field with the parameter's name | n/a: the name binds to the parameter | |
+| Bare record method beside a `Rec` field, table and tableextension | ok | `FieldAccessBesideBareSelf`, `FieldAccessBesideBareSelfInTableExtension` |
+| Field through `Rec` on page, pageextension, request page | ok | `FieldAccessPageRec`, `FieldAccessPageExtensionRec`, `FieldAccessRequestPageRec` |
+| Field through `this.Rec` on page, request page | ok; does not compile in a pageextension (AL0847) | `FieldAccessPageThisRec`, `FieldAccessRequestPageThisRec` |
+| Same-named field argument, named variable | ok | `ParameterUsedAsSetRangeField` |
+| Same-named field argument, `Rec` and `this` in table and tableextension | ok | `FieldArgumentRecSelf`, `FieldArgumentThisSelf`, `FieldArgumentRecSelfInTableExtension`, `FieldArgumentThisSelfInTableExtension` |
+| Same-named field argument, bare in table and tableextension | n/a: the argument binds to the parameter and does not compile (AL0166) | |
+| Same-named field argument, `Rec` and `this.Rec` in the page family | ok | `FieldArgumentPageRec`, `FieldArgumentPageThisRec`, `FieldArgumentPageExtensionRec`, `FieldArgumentRequestPageRec` |
+| Same-named field argument, bare on page, pageextension, request page | fixed | `FieldArgumentPageBareSelf`, `FieldArgumentPageExtensionBareSelf`, `FieldArgumentRequestPageBareSelf` |
+| Same-named field argument, bare in a report or xmlport procedure over the request page's `SourceTable` | fixed | `FieldArgumentReportBodyBareSelf`, `FieldArgumentXmlPortBodyBareSelf` |
+| Xmlport request page | same path as the report request page, not pinned | |
+| Reportextension request page | n/a for `Rec` and bare (AL0161, AL0118); a named variable takes the named variable path | |
+| Parameter that no identifier in the body names, bare call on a page | ok: reported without binding | `NeverNamedPageBareSelf`, `NeverNamedPageBareSelfWithoutParentheses` |
+| Parameter named `Rec` on a page, bare call and `this.Rec` | ok; `this.Rec` fixed | `ParameterNamedRecPageBareSelf`, `ParameterNamedRecPageThisRec` |
+| Global with the parameter's name through `this` | fixed | `GlobalNamedLikeParameterThis` |
+| Data item or xmlport element by name from an object procedure | ok | `FieldAccessReportDataItemNamed`, `FieldArgumentReportDataItemNamed`, `FieldAccessXmlPortElementNamed` |
+| Procedure with the parameter's name, named variable and `this`, call and setter syntax | ok | `ProcedureNamedLikeParameterNamedVariable`, `ProcedureNamedLikeParameterThis`, `ProcedureNamedLikeParameterPropertySyntax`, `ProcedureNamedLikeParameterThisPropertySyntax` |
+| Triggers (`TableNo` `OnRun`, data item, xmlport element) | n/a: triggers are exempt | |
+| Use: parameter as field, record method or procedure receiver | ok | `ParameterUsedAsFieldReceiver`, `ParameterUsedAsFieldReceiverNamespaced`, `ParameterUsedAsModifyReceiver`, `ParameterUsedAsModifyReceiverWithoutParentheses`, `ParameterUsedAsProcedureReceiver` |
+| Use: parameter as argument of a named, bare or `this` call | ok | `ParameterUsedAsArgumentNamedVariable`, `ParameterUsedAsArgumentBareSelf`, `ParameterUsedAsArgumentThis` |
+| Use: setter syntax, parameter as value or receiver | ok | `ParameterUsedAsPropertyValueNamedVariable`, `ParameterUsedAsPropertyValueBareSelf`, `ParameterUsedAsPropertyValueThis`, `ParameterUsedAsPropertyReceiver` |
+| Use: parameter as receiver of a `protected var` | ok | `ParameterUsedAsProtectedVariableReceiverPage`, `...Table`, `...Report`, `...PageExtension`, `...TableExtension` |
+| Use: parameter assigned to the same-named field | ok | `ParameterAssignedToSameNamedFieldRecSelf`, `ParameterAssignedToSameNamedFieldThisSelf`, `ParameterAssignedToSameNamedFieldPageRec` |
+| Use: parameter as value in a bare record call | ok | `ParameterUsedAsFilterValueBareSelf`, `ParameterUsedAsFilterValueBareSelfInTableExtension`, `ParameterUsedAsFilterValuePageBareSelf`, `ParameterUsedAsFilterValuePageExtensionBareSelf`, `ParameterUsedAsFilterValueRequestPageBareSelf` |
+| CodeFix: procedure called bare, through `this` or a named variable | by design: only the signature changes, the calls keep their arguments | `RemoveParameterCalledBareSelf`, `RemoveParameterCalledThisSelf`, `RemoveParameterCalledNamedVariable` |
+| CodeFix: parameter named like a field of a bare record call on a page | ok | `RemoveParameterNamedLikeFieldPageBareSelf` |
 
 ## Deliberate non-reports
 
@@ -40,10 +76,13 @@ Registers `CodeBlockAction`; main type `ParameterNotReferenced` (descriptor sele
 
 - `OperationWalker` does not descend into `IIsExpression`, `IAsExpression`, `IConditionalOperatorExpression` (SDK 14+), the test page accesses (`ITestPartAccess`, `ITestFilterAccess`, `ITestFilterFieldAccess`), `IPagePartAccess`, `IQueryElementAccess`, `IQueryDataItemAccess`, `ITableKeyAccess`, `ITableFieldGroupAccess`, the report accesses (`IReportLabelAccess`, `IReportDataItemAccess`, `IReportColumnAccess`, `IReportLayoutAccess`) or `IXmlPortNodeAccess`: they fall to `DefaultVisit`. `IOperation` has no `Children`. The access kinds have visit methods at the 12.0 floor, so the walker overrides them to visit their `Instance`. Is/as/conditional do not exist in the netstandard SDK the analyzer compiles against, so only they (and operand-free leaves) go through a `DefaultVisit` override that confirms candidates by name on the node's syntax.
 - A default-bodied interface method has the interface type symbol as its `ContainingSymbol` (the SDK's own `MethodSymbol.IsDefaultInterfaceMethod` tests `ContainingSymbol.Kind == SymbolKind.Interface`, nav-sdk-source v30.0.44.47290-prerelease `Microsoft.Dynamics.Nav.CodeAnalysis/net10.0/Microsoft.Dynamics.Nav.CodeAnalysis.Symbols/MethodSymbol.cs:96`), so the analyzer checks `ContainingSymbol is IInterfaceTypeSymbol`, which exists at the 12.0 floor. `IMethodSymbol.IsOptional` would say the same but is missing from the 12.0 (netstandard) SDK. Below runtime 18.0 an interface method has no body, so the check needs no runtime gate.
+- `ObjectBinder.MakeGlobalMap` builds the implicit `Rec` receiver of pages, request pages, reports and xmlports once per object, as a `BoundGlobal` whose `Syntax` is the object's `DeclaringSyntaxNode`; an explicit `Rec` or `this.Rec` carries its own expression as syntax.
+- A `protected var` of a page, table or report is reachable through a variable of the same object type, in the object and in its extensions (`Other.MyGlobal`); it binds to an `IGlobalReferenceExpression` whose syntax is the whole member access. Codeunits and xmlports cannot declare one (AL0676), and an unprotected global is out of reach (AL0161).
 
 ## Test notes
 
 - `RequireMinimumVersion("13.0")` on all tests: `IMethodSymbol.IsLocal` is only reliable from SDK v13.
+- That gate also covers the extension fixtures whose target is declared in the same file. Fixtures that use `this`, `is`/`as` or the conditional expression are gated at 14.0.
 - The default-interface-method tests (`*DefaultInterfaceMethod`, `NoDiagnosticWithDependencyProject`) are gated at 18.0: default bodies need runtime 18.0 and the harness compiles at the SDK's current release. The dependency case puts the interface in a `DependencyProjects` workspace project.
 - Fixture sets include `HasFixAll/` (multi-parameter, comments, pragmas, mixed procedure kinds) and `NoFix/` (conditional-compilation parameter).
 
