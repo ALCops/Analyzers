@@ -27,7 +27,8 @@ Registers `RegisterSymbolAction` on `Page` and `PageExtension`; main type `Dupli
 | PageExtensions are analyzed against the base page and all sibling extensions, but diagnostics are reported only on extension-added controls | Extension fields participate in OData, yet the developer can only fix their own code |
 | Primary-key fields join the uniqueness check | EDMX docs: PK fields are auto-added as OData properties |
 | A key field counts as present only when a control shows it from the page's own source record, under any control name (Common's `IControlSymbol.IsSourceRecordField`) | `RelatedFieldSymbol` is also set for a field of another record variable or of `xRec`, and those do not expose the key of the page's entity |
-| For a control declared in another module the field is read from the text of its source expression: `Rec."Field"`, `this.Rec."Field"` or a bare field name, compared with the key field names | That expression cannot be bound (see SDK facts). Treating every such key field as absent reports extension controls whose name only resembles a key field the base page already shows |
+| For a base page or sibling extension in a project-referenced app, the bound `RelatedFieldSymbol` names the field and the receiver is read from the syntax nodes | The field is bound, but the syntax belongs to another compilation, so the receiver cannot be bound here. A bare global variable has no related field and does not count |
+| For a control from an `.app` package the field name is parsed from the source expression text (`Rec."Field"`, `this.Rec."Field"` or a bare name, with quotes and whitespace allowed around the parts) | The text is all the package has (see SDK facts). Treating every such key field as absent reports extension controls whose name only resembles a key field the base page already shows |
 | Case-insensitive comparison of OData names | OData property names are case-insensitive per the OData spec |
 | Name transformation delegated via reflection to the SDK's `NameTransformations.MangleIntoValidXmlIdentifier` (`ODataNameHelper` in ALCops.Common) rather than reimplemented | The transformation has many edge cases (underscore dedup, trailing trim, Subform→Line, `XmlConvert` encoding); the SDK method is what the platform runs |
 | When the SDK method is unavailable the analyzer exits early with no diagnostics | Older SDKs lack the method; silent degradation instead of errors |
@@ -64,7 +65,7 @@ Same module:
 | Bare `"Field"` on a sibling extension | pageextension | ok | ND `PageExtensionPrimaryKeyOnSiblingBareSelf` | n/a |
 | Named variable on a sibling extension | pageextension | fixed, does not show the key | n/a | HD `PageExtensionPrimaryKeyOnSiblingNamedVariable` |
 
-Base page in another app, each fixture run against a project reference and against packaged symbols:
+Base page in another app, each fixture run against a project reference and against packaged symbols unless the row names one:
 
 | Form on the base page | Verdict | Fixture |
 |---|---|---|
@@ -77,8 +78,12 @@ Base page in another app, each fixture run against a project reference and again
 | Named variable | fixed, does not show the key | HD `ReferencedPagePrimaryKeyNamedVariable` |
 | `xRec."Field"` | fixed, does not show the key | HD `ReferencedPagePrimaryKeyXRec` |
 | Named variable on a sibling extension in that app | fixed, does not show the key | HD `ReferencedPagePrimaryKeyOnSiblingNamedVariable` |
+| Quotes, spaces or a line break around the receiver (`"Rec"."Field"`, `Rec . "Field"`) | ok | ND `ReferencedPagePrimaryKeyQuotedRecSelf`, `ReferencedPagePrimaryKeySpacedRecSelf`, `ReferencedPagePrimaryKeyLineBreakRecSelf` |
+| The same around `this.Rec` (runtime 14.0+) | ok | ND `ReferencedPagePrimaryKeySpacedThisRecSelf` |
+| The same around a named variable | ok, does not show the key | HD `ReferencedPagePrimaryKeySpacedNamedVariable` |
 | Key field not on the page | ok | HD `ReferencedPageWithoutPrimaryKeyField` |
-| Global variable named like the key field (`implicitwith` disabled) | known limitation, not reported | ND `ReferencedPagePrimaryKeyNamedLikeGlobalVariable` |
+| Global variable named like the key field (`implicitwith` disabled), project reference | ok, does not show the key | HD `ReferencedPagePrimaryKeyNamedLikeGlobalVariable` |
+| Global variable named like the key field (`implicitwith` disabled), packaged symbols | known limitation, not reported | ND `ReferencedPagePrimaryKeyNamedLikeGlobalVariable` |
 
 n/a:
 
@@ -88,7 +93,7 @@ n/a:
 
 Not pinned:
 
-- A namespaced base page in another app. The text path compares field names only, so the namespace plays no part.
+- A namespaced base page in another app. Neither path reads the namespace.
 
 ## Deliberate non-reports
 
@@ -104,8 +109,8 @@ Not pinned:
 - On SDKs without `MangleIntoValidXmlIdentifier` the rule produces nothing at all.
 - Collisions caused by space→underscore are also caught by the compiler's AL0757 (MetadataName maps spaces the same way); the redundant warning is acceptable.
 
-- For a base page in another app, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
-- For a base page in another app, a source expression with whitespace, a comment or quotes around the receiver (`Rec . "No."`, `"Rec"."No."`) is not recognised, so its key field counts as absent. `SyntaxFactory.ParseExpression` is internal at the SDK 12 floor, and the spelling is rare.
+- For a base page from an `.app` package, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
+- For a base page from an `.app` package, a source expression with a comment inside or behind it is not recognised, so its key field counts as absent. `SyntaxFactory.ParseExpression` is internal at the SDK 12 floor, and the spelling is rare.
 
 ## SDK facts
 
