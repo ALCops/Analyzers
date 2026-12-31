@@ -291,16 +291,27 @@ public sealed class TransferFieldsSchemaCompatibility : DiagnosticAnalyzer
         if (fieldSyntax is null)
             return false;
 
+        // A directive between two fields is leading trivia of the field that follows it, so the restore that
+        // closes the previous field's span is found here too. Before the field the last directive decides;
+        // inside the field any disable counts.
+        var fieldStart = fieldSyntax.SpanStart;
+        var isDisabled = false;
+
         foreach (var pragma in fieldSyntax.GetDirectives().OfType<PragmaWarningDirectiveTriviaSyntax>())
         {
-            foreach (var code in pragma.ErrorCodes.OfType<IdentifierNameSyntax>())
-            {
-                if (code.Identifier.Text.Contains(diagnosticId, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
+            var namesDiagnostic = pragma.ErrorCodes
+                .OfType<IdentifierNameSyntax>()
+                .Any(code => code.Identifier.Text.Contains(diagnosticId, StringComparison.OrdinalIgnoreCase));
+            if (!namesDiagnostic)
+                continue;
+
+            if (pragma.DisableOrRestoreKeyword.IsKind(EnumProvider.SyntaxKind.DisableKeyword))
+                isDisabled = true;
+            else if (pragma.SpanStart < fieldStart)
+                isDisabled = false;
         }
 
-        return false;
+        return isDisabled;
     }
 
     private static bool IsInitPrimaryKeyFieldsEnabled(IInvocationExpression invocation)
