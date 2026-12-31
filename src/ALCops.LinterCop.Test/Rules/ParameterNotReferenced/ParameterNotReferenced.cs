@@ -82,6 +82,10 @@ namespace ALCops.LinterCop.Test
         [TestCase("ProcedureNamedLikeParameterPropertySyntax")]
         [TestCase("ProcedureNamedLikeParameterThisPropertySyntax")]
         [TestCase("FieldAccessNamespacedNamedVariable")]
+        [TestCase("EnumTypeNamedLikeParameter")]
+        [TestCase("EnumTypeNamedLikeParameterNamespaced")]
+        [TestCase("ObjectIdNamedLikeParameter")]
+        [TestCase("GlobalReceiverNamedLikeParameterThis")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireSdkV13Support();
@@ -95,6 +99,7 @@ namespace ALCops.LinterCop.Test
                  "FieldArgumentPageThisRec",
                  "ParameterNamedRecPageThisRec",
                  "GlobalNamedLikeParameterThis",
+                 "GlobalReceiverNamedLikeParameterThis",
                  "ProcedureNamedLikeParameterThis",
                  "ProcedureNamedLikeParameterThisPropertySyntax"],
                 testCase,
@@ -169,6 +174,11 @@ namespace ALCops.LinterCop.Test
         [TestCase("ParameterUsedAsFilterValuePageBareSelf")]
         [TestCase("ParameterUsedAsFilterValuePageExtensionBareSelf")]
         [TestCase("ParameterUsedAsFilterValueRequestPageBareSelf")]
+        [TestCase("ParameterUsedBesideSameNamedEnumType")]
+        [TestCase("ParameterUsedAsEnumValueQualifier")]
+        [TestCase("ParameterUsedAsEnumMethodReceiver")]
+        [TestCase("ParameterUsedAsOptionValueQualifier")]
+        [TestCase("ParameterUsedAsNestedProtectedVariableReceiver")]
         public async Task NoDiagnostic(string testCase)
         {
             RequireSdkV13Support();

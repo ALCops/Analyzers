@@ -52,7 +52,7 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         // A body with binding errors loses references under invalid nodes, so keep the name result.
         if (candidates.Count > 0
             && context.SemanticModel.GetOperation(methodSyntax.Body, context.CancellationToken) is IOperation { IsInvalid: false } body)
-            new ParameterReferenceWalker(candidates).Visit(body);
+            new ParameterReferenceWalker(candidates, context.SemanticModel, context.CancellationToken).Visit(body);
         else
             candidates.Clear();
 
@@ -95,7 +95,10 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         return candidates;
     }
 
-    private sealed class ParameterReferenceWalker(HashSet<IParameterSymbol> unconfirmed) : OperationWalker
+    private sealed class ParameterReferenceWalker(
+        HashSet<IParameterSymbol> unconfirmed,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken) : OperationWalker
     {
         public override void Visit(IOperation operation)
         {
@@ -107,12 +110,22 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
             unconfirmed.Remove(operation.Parameter);
 
         // The implicit Rec receiver of a bare record call carries the whole object as its syntax, so only
-        // the receiver of a member access (OtherPage.MyProtectedVar) may confirm a candidate. It is read
-        // from syntax because IGlobalReferenceExpression has no Instance on the oldest supported SDK.
+        // the receiver of a member access (OtherPage.MyProtectedVar) is visited. It is bound from syntax
+        // because IGlobalReferenceExpression has no Instance on the oldest supported SDK.
         public override void VisitGlobalReferenceExpression(IGlobalReferenceExpression operation)
         {
-            if (operation.Syntax is MemberAccessExpressionSyntax memberAccess)
+            if (operation.Syntax is not MemberAccessExpressionSyntax memberAccess)
+                return;
+
+            if (semanticModel.GetOperation(memberAccess.Expression, cancellationToken) is { } receiver)
+                Visit(receiver);
+            else
                 ConfirmByName(memberAccess.Expression);
+        }
+
+        // Enum::Status names the type, never a parameter; a parameter in Status::Open binds as a parameter.
+        public override void VisitEnumTypeAccess(IOperation operation)
+        {
         }
 
         // The SDK walker does not descend into these member accesses; visit their receiver.
