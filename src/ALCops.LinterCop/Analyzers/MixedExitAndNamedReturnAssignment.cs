@@ -91,7 +91,12 @@ public sealed class MixedExitAndNamedReturnAssignment : DiagnosticAnalyzer
 
         public override void VisitAssignmentStatement(IAssignmentStatement operation)
         {
-            if (operation.Target.IsNamedReturnTarget(_returnVariableName))
+            // `Result[1] := 'A'` writes a character of the variable itself; the index access carries no symbol.
+            var target = operation.Target is ITextIndexAccess textIndexAccess
+                ? textIndexAccess.TextExpression
+                : operation.Target;
+
+            if (target.IsNamedReturnTarget(_returnVariableName))
             {
                 HasNamedReturnAssignment = true;
             }
