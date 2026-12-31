@@ -119,6 +119,22 @@ namespace ALCops.FormattingCop.Test
         [TestCase("BareSelfBeforeLineComment")]
         [TestCase("BareSelfAfterLeadingComment")]
         [TestCase("ThisSelfBeforeLineComment")]
+        [TestCase("RecSelfConditionInActiveIf")]
+        [TestCase("RecSelfStatementInActiveIf")]
+        [TestCase("RecSelfConditionInInactiveIf")]
+        [TestCase("RecSelfStatementInInactiveIf")]
+        [TestCase("RecSelfConditionInPragma")]
+        [TestCase("RecSelfStatementInPragma")]
+        [TestCase("RecSelfConditionInRegion")]
+        [TestCase("RecSelfStatementInRegion")]
+        [TestCase("BareSelfConditionInActiveIf")]
+        [TestCase("BareSelfStatementInActiveIf")]
+        [TestCase("BareSelfConditionInInactiveIf")]
+        [TestCase("BareSelfStatementInInactiveIf")]
+        [TestCase("BareSelfConditionInPragma")]
+        [TestCase("BareSelfStatementInPragma")]
+        [TestCase("BareSelfConditionInRegion")]
+        [TestCase("BareSelfStatementInRegion")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
