@@ -5,6 +5,7 @@ namespace ALCops.PlatformCop.Test;
 public class RecordGetProcedureArguments : NavCodeAnalysisBase
 {
     private AnalyzerTestFixture _fixture;
+    private AnalyzerTestFixture _errorTolerantFixture;
     private static readonly Analyzers.RecordGetProcedureArguments _analyzer = new();
     private string _testCasePath;
 
@@ -12,6 +13,12 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     public void Setup()
     {
         _fixture = RoslynFixtureFactory.Create<Analyzers.RecordGetProcedureArguments>();
+
+        _errorTolerantFixture = RoslynFixtureFactory.Create<Analyzers.RecordGetProcedureArguments>(
+            new AnalyzerTestFixtureConfig
+            {
+                ThrowsWhenInputDocumentContainsError = false
+            });
 
         _testCasePath = Path.Combine(
             Directory.GetParent(
@@ -52,6 +59,8 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("GetRequestPageBare")]
     [TestCase("GetRequestPageThisRec")]
     [TestCase("GetXmlPortRequestPageRec")]
+    [TestCase("GetXmlPortRequestPageBareSelf")]
+    [TestCase("GetXmlPortRequestPageThisRec")]
     [TestCase("GetRequestPageNamedVariableInReportExtension")]
     [TestCase("GetDataItemNamed")]
     [TestCase("GetDataItemBare")]
@@ -72,6 +81,8 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("OptionArgumentOtherFieldRequestPageBare")]
     [TestCase("OptionArgumentOtherFieldRequestPageThisRec")]
     [TestCase("OptionArgumentOtherFieldXmlPortRequestPageRec")]
+    [TestCase("OptionArgumentOtherFieldXmlPortRequestPageBareSelf")]
+    [TestCase("OptionArgumentOtherFieldXmlPortRequestPageThisRec")]
     [TestCase("OptionArgumentOtherFieldRequestPageNamedVariableInReportExtension")]
     [TestCase("OptionArgumentOtherFieldDataItemNamed")]
     [TestCase("OptionArgumentOtherFieldDataItemBare")]
@@ -79,6 +90,8 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("OptionArgumentOtherFieldDataItemInReportExtension")]
     [TestCase("OptionArgumentOtherFieldXmlPortElementNamed")]
     [TestCase("OptionArgumentOtherFieldNamespacedNamedVariable")]
+    [TestCase("OptionArgumentOtherFieldSelfForNamedVariable")]
+    [TestCase("OptionArgumentOtherFieldSelfForNamedVariableInTableExtension")]
     [TestCase("OptionArgumentOtherFieldParenthesized")]
     [TestCase("OptionArgumentOtherFieldParenthesizedInstance")]
     [TestCase("OptionArgumentOtherFieldRecSelf")]
@@ -98,10 +111,12 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
                 "GetThisSelfInTableExtension",
                 "GetPageThisRec",
                 "GetRequestPageThisRec",
+                "GetXmlPortRequestPageThisRec",
                 "OptionArgumentOtherFieldThisSelf",
                 "OptionArgumentOtherFieldThisSelfInTableExtension",
                 "OptionArgumentOtherFieldPageThisRec",
                 "OptionArgumentOtherFieldRequestPageThisRec",
+                "OptionArgumentOtherFieldXmlPortRequestPageThisRec",
             ],
             testCase,
             "14.0",
@@ -119,6 +134,7 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
                 "OptionArgumentOtherFieldBareSelfInTableExtension",
                 "OptionArgumentExtensionFieldRecSelf",
                 "OptionArgumentExtensionFieldBareSelf",
+                "OptionArgumentOtherFieldSelfForNamedVariableInTableExtension",
                 "OptionArgumentOtherFieldPageExtensionRec",
                 "OptionArgumentOtherFieldPageExtensionBare",
                 "OptionArgumentOtherFieldRequestPageNamedVariableInReportExtension",
@@ -180,6 +196,8 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("OptionArgumentRequestPageBare")]
     [TestCase("OptionArgumentRequestPageThisRec")]
     [TestCase("OptionArgumentXmlPortRequestPageRec")]
+    [TestCase("OptionArgumentXmlPortRequestPageBareSelf")]
+    [TestCase("OptionArgumentXmlPortRequestPageThisRec")]
     [TestCase("OptionArgumentRequestPageNamedVariableInReportExtension")]
     [TestCase("OptionArgumentDataItemNamed")]
     [TestCase("OptionArgumentDataItemBare")]
@@ -204,6 +222,7 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
                 "OptionArgumentThisSelfInTableExtension",
                 "OptionArgumentPageThisRec",
                 "OptionArgumentRequestPageThisRec",
+                "OptionArgumentXmlPortRequestPageThisRec",
             ],
             testCase,
             "14.0",
@@ -228,5 +247,17 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
             .ConfigureAwait(false);
 
         _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.RecordGetProcedureArguments);
+    }
+
+    [Test]
+    [TestCase("GetTableWithoutPrimaryKey")]
+    public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+    {
+        var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+            .ConfigureAwait(false);
+
+        // An analyzer that throws reports nothing under its own ID, so the marker assertion alone would pass.
+        _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+        _errorTolerantFixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.RecordGetProcedureArguments);
     }
 }
