@@ -266,6 +266,45 @@ public class FlowTerminatingBuiltInsTests
         }
         """;
 
+    private const string TableExtensionOfOverloadingTable =
+        """
+        table 50100 MyTable
+        {
+            fields
+            {
+                field(1; "No."; Code[20]) { }
+            }
+
+            procedure FieldError(Value: Code[20])
+            begin
+            end;
+        }
+
+        tableextension 50101 MyTableExtension extends MyTable
+        {
+            procedure MyProcedure()
+            begin
+                $CALL$;
+            end;
+        }
+        """;
+
+    private const string OverloadingTableExtension = Table +
+        """
+
+        tableextension 50101 MyTableExtension extends MyTable
+        {
+            procedure MyProcedure()
+            begin
+                $CALL$;
+            end;
+
+            procedure FieldError(Value: Code[20])
+            begin
+            end;
+        }
+        """;
+
     // Keyed by name so the test case names stay readable.
     private static readonly Dictionary<string, string> Sources = new()
     {
@@ -283,6 +322,8 @@ public class FlowTerminatingBuiltInsTests
         [nameof(CodeunitWithUserProcedure)] = CodeunitWithUserProcedure,
         [nameof(TableWithUserProcedure)] = TableWithUserProcedure,
         [nameof(CodeunitWithOverloadingTable)] = CodeunitWithOverloadingTable,
+        [nameof(TableExtensionOfOverloadingTable)] = TableExtensionOfOverloadingTable,
+        [nameof(OverloadingTableExtension)] = OverloadingTableExtension,
     };
 
     [TestCase(nameof(CodeunitWithVariables), "MyTable.FieldError(MyTable.\"No.\")")]
@@ -350,12 +391,28 @@ public class FlowTerminatingBuiltInsTests
     [TestCase(nameof(TableWithUserProcedure), "Rec.FieldError(\"No.\")", false)]
     [TestCase(nameof(TableWithUserProcedure), "this.FieldError(\"No.\")", false)]
     [TestCase(nameof(CodeunitWithOverloadingTable), "MyTable.FieldError(MyTable.\"No.\")", false)]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "FieldError(\"No.\")", false)]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "Rec.FieldError(\"No.\")", false)]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "this.FieldError(\"No.\")", false)]
+    [TestCase(nameof(OverloadingTableExtension), "FieldError(\"No.\")", false)]
+    [TestCase(nameof(OverloadingTableExtension), "Rec.FieldError(\"No.\")", false)]
+    [TestCase(nameof(OverloadingTableExtension), "this.FieldError(\"No.\")", false)]
+    // Without a receiver the error method takes the type of the first candidate, here the extension.
+    [TestCase(nameof(OverloadingTableExtension), "FieldError(Undefined)", true)]
     public void UserDefinedFieldError_IsNotTerminating(string sourceName, string call, bool expectErrors) =>
         Assert.That(Classify(sourceName, call, expectErrors), Is.Null);
 
     // The binder merges the table's overload and the built-in into one error method while the call
     // is incomplete, so the two cannot be told apart until it compiles.
     [TestCase(nameof(CodeunitWithOverloadingTable), "MyTable.FieldError(Undefined)")]
+    [TestCase(nameof(TableWithUserProcedure), "FieldError(Undefined)")]
+    [TestCase(nameof(TableWithUserProcedure), "Rec.FieldError(Undefined)")]
+    [TestCase(nameof(TableWithUserProcedure), "this.FieldError(Undefined)")]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "FieldError(Undefined)")]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "Rec.FieldError(Undefined)")]
+    [TestCase(nameof(TableExtensionOfOverloadingTable), "this.FieldError(Undefined)")]
+    [TestCase(nameof(OverloadingTableExtension), "Rec.FieldError(Undefined)")]
+    [TestCase(nameof(OverloadingTableExtension), "this.FieldError(Undefined)")]
     public void IncompleteOverloadedFieldError_IsTerminating(string sourceName, string call) =>
         Assert.That(Classify(sourceName, call, expectErrors: true), Is.EqualTo("FieldError"));
 
@@ -367,7 +424,8 @@ public class FlowTerminatingBuiltInsTests
             Assert.Ignore("The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
         }
 
-        if (sourceName is nameof(TableExtension) or nameof(PageExtension) or nameof(ReportExtension) &&
+        if (sourceName is nameof(TableExtension) or nameof(PageExtension) or nameof(ReportExtension)
+                or nameof(TableExtensionOfOverloadingTable) or nameof(OverloadingTableExtension) &&
             typeof(Compilation).Assembly.GetName().Version < new Version(13, 0))
         {
             Assert.Ignore("No support for extensions when the target itself is declared in the same module");

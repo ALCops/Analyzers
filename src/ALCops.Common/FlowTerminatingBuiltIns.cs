@@ -25,8 +25,11 @@ public static class FlowTerminatingBuiltIns
     /// the binder's error method sits on the matching <c>Dialog</c>, <c>Record</c> or <c>FieldRef</c>
     /// receiver type or, for a call without a receiver such as a bare <c>FieldError</c> in a table or
     /// tableextension, on the matching built-in class. This prevents analyzer flicker while a call is
-    /// incomplete and keeps user-defined methods with the same name out, except for an incomplete call
-    /// on a record of a table that overloads <c>FieldError</c>: the binder merges those candidates.
+    /// incomplete and keeps user-defined methods with the same name out, except where a table or one
+    /// of its extensions overloads <c>FieldError</c>: the binder merges those candidates, so an
+    /// incomplete call counts as terminating through any receiver (variable, <c>Rec</c>, <c>this</c>),
+    /// and bare in the table or in an extension of a table that declares the overload. Only a bare call
+    /// in a tableextension that declares the overload itself does not count.
     /// </remarks>
     /// <remarks>
     /// Collectible <c>Error(ErrorInfo)</c> calls can return when invoked in an
