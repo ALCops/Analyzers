@@ -61,6 +61,7 @@ Trigger conditions:
 
 - The fix removes or replaces a node inside a `SeparatedSyntaxList` (parameters, arguments, variables in a `var` section, permission entries) and multiple diagnostics from the same rule can point at siblings in the same list within one document.
 - One fix's result depends on what the other fixes remove: a parent that must go when its last child goes (`DuplicatePropertyBetweenActionAndRunObject` removes an emptied `modify` block). Each batch-fixer run sees only its own diagnostic, so every single fix keeps the parent.
+- One diagnostic's node can contain another's (`Date2DMY(DT2Date(x), 1)`). The batch fixer merges the two text edits into broken code; `root.ReplaceNodes(nodes, (original, rewritten) => ...)` hands the outer rewrite the already rewritten inner node (`BuiltInDateTimeMethodCodeFixProvider`).
 
 Not a trigger: removing siblings from a plain `SyntaxList`, such as `PropertyListSyntax.Properties`. The tree diff records one deletion per removed sibling, and `TextChangeMerger` keeps touching deletions (it only rejects overlapping overwrites and pure insertions that touch another change), so `BatchFixer` removes two adjacent properties correctly.
 
