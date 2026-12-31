@@ -164,6 +164,8 @@ namespace ALCops.DocumentationCop.Test
         [TestCase("AssignmentTextIndexWithComment")]
         [TestCase("AssignmentCompoundWithComment")]
         [TestCase("ValidateQualifiedArgumentWithComment")]
+        [TestCase("AssignmentNormalField")]
+        [TestCase("ValidateNormalField")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

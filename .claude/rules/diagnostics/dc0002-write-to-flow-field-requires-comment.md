@@ -68,3 +68,4 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 
 - `this` fixtures (`ThisSelf`, `ThisSelfInTableExtension`, `PageThisRec`, `RequestPageThisRec`) are gated on 14.0.
 - Tableextension, pageextension and reportextension fixtures are gated on 13.0, because the target is declared in the same file.
+- `AssignmentNormalField` and `ValidateNormalField` (`NoDiagnostic`) write to a normal field without a comment and pin the FlowField gate; every other `NoDiagnostic` fixture is silent because of its comment.
