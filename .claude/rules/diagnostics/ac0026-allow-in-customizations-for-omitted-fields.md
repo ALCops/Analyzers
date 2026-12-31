@@ -53,6 +53,10 @@ Request pages are not indexed, because a page customization extends a page, neve
 - Fields outside the user ID range, local or protected fields, FlowFilters, disabled or obsolete fields, and unsupported types (`Blob`, `Media`, `MediaSet`, `RecordId`, `TableFilter`).
 - Fields of a table that is no page's `SourceTable`, even when a page of another table shows one through a record variable (`FieldOnOtherTablePageWithoutOwnPageNamedVariable`). Only pages and page extensions of the current app are considered. The exception is a table-extension field whose base table declares `LookupPageId` or `DrillDownPageId`.
 
+## Known issues
+
+- A parenthesized source expression, `field(MyControl; (Rec.MyField))`, does not place the field: the control's `RelatedFieldSymbol` is null because the bound expression is a parenthesized expression, not a field access, so the field is reported although the page shows it. Rare; not unwrapped yet.
+
 ## SDK facts
 
 - `SourceControlSymbol.RelatedFieldSymbol` is the `FieldSymbol` of the bound source expression whenever that is a `BoundFieldAccess`, whatever its receiver (the same at 12.0). A method call or a computed expression gives null, so such a control does not place a field.
