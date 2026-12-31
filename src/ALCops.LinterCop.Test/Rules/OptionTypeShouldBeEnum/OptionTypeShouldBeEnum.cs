@@ -25,6 +25,9 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("BuiltInSetterQuery")]
+        [TestCase("BuiltInSetterReport")]
+        [TestCase("ParenthesizedArgument")]
         [TestCase("NamespacedRecordArgumentNamedVariable")]
         [TestCase("OptionField")]
         [TestCase("OptionParameterGlobalVar")]
@@ -133,6 +136,8 @@ namespace ALCops.LinterCop.Test
         // The objects that receive the option live in a second workspace project, so their API, and with it the
         // option type, is not the developer's to change.
         [Test]
+        [TestCase("BuiltInSetterRecord")]
+        [TestCase("ParenthesizedArgument")]
         [TestCase("ArgumentCallPosition")]
         [TestCase("ArgumentGlobalOptionThisSelf")]
         [TestCase("GlobalReceiverShadowedInOtherProcedure")]

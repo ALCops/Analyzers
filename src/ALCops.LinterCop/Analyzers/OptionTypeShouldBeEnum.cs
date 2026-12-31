@@ -150,13 +150,14 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
 
                     break;
 
-                // A one-parameter procedure called as `Proc := Value` has no invocation syntax
+                // A one-parameter method called as `Proc := Value` has no invocation syntax. Its target has no symbol,
+                // or the method itself when the parameter is optional, as on built-in setters.
                 case AssignmentStatementSyntax assignment when IsNamed(assignment.Source, variable):
                     semanticModel ??= ctx.Compilation.GetSemanticModel(scopeSyntax.SyntaxTree);
                     if (References(assignment.Source, variable, semanticModel, ctx.CancellationToken) &&
-                        semanticModel.GetSymbolInfo(assignment.Target, ctx.CancellationToken).Symbol is null &&
-                        semanticModel.GetMethodInvokedByAssignmentSyntax(assignment.Target, ctx.CancellationToken) is { } setter &&
-                        setter.ContainingModule != variable.ContainingModule)
+                        semanticModel.GetSymbolInfo(assignment.Target, ctx.CancellationToken).Symbol is null or IMethodSymbol &&
+                        semanticModel.GetOperation(assignment, ctx.CancellationToken) is IInvocationExpression setterCall &&
+                        IsOwnedByOtherModule(setterCall, variable))
                     {
                         return true;
                     }
@@ -190,9 +191,12 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
         semanticModel.GetSymbolInfo(name, cancellationToken).Symbol is { } symbol &&
         variable.Equals(symbol);
 
-    /// <summary>The identifier of <c>Mode</c>, <c>Mode::Match</c> and <c>this.Mode</c>.</summary>
+    /// <summary>The identifier of <c>Mode</c>, <c>Mode::Match</c> and <c>this.Mode</c>, also in parentheses.</summary>
     private static IdentifierNameSyntax? GetVariableName(ExpressionSyntax expression)
     {
+        while (expression is ParenthesizedExpressionSyntax parenthesized)
+            expression = parenthesized.Expression;
+
         ExpressionSyntax inner = expression is OptionAccessExpressionSyntax optionAccess ? optionAccess.Expression : expression;
 
         return (inner is MemberAccessExpressionSyntax memberAccess ? memberAccess.Name : inner) as IdentifierNameSyntax;
