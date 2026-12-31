@@ -1,4 +1,5 @@
 using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.PlatformCop.Test
@@ -34,8 +35,35 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ResetAfterWrite")]
         [TestCase("SetLoadFieldsNoArgsAfterWrite")]
         [TestCase("NewSetLoadFieldsAfterHandOff")]
+        [TestCase("PartialDeleteNamedVariableInTable")]
+        [TestCase("PartialDeleteNamedVariableInTableExtension")]
+        [TestCase("PartialDeleteNamedVariableInPage")]
+        [TestCase("PartialDeleteNamedVariableInPageExtension")]
+        [TestCase("PartialDeleteNamedVariableInRequestPage")]
+        [TestCase("PartialDeleteNamedVariableInDataItem")]
+        [TestCase("PartialDeleteNamedVariableInReportExtensionDataItem")]
+        [TestCase("PartialDeleteNamedVariableInXmlPortElement")]
+        [TestCase("PartialDeleteRecordRefVariable")]
+        [TestCase("PartialDeleteOnRunRec")]
+        [TestCase("PartialDeleteOnRunRecBare")]
+        [TestCase("PartialDeleteOnRunRecBareWithoutParentheses")]
+        [TestCase("PartialDeleteOnRunRecMixedForms")]
+        [TestCase("PartialDeleteWithBlockBare")]
+        [TestCase("PartialDeleteNamespacedNamedVariable")]
+        [TestCase("PartialDeleteOnRunRecNamespaced")]
+        [TestCase("PartialDeleteOnRunRecBareNamespaced")]
+        [TestCase("PartialDeleteWithBlockFieldNamedLikeLocal")]
+        [TestCase("PartialDeleteFieldNamedLikeLocalInLoadFields")]
+        [TestCase("PartialDeleteFieldNamedLikeLocalInFilter")]
+        [TestCase("PartialDeleteOnRunFieldNamedLikeLocalPassed")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["PartialDeleteNamedVariableInTableExtension", "PartialDeleteNamedVariableInPageExtension", "PartialDeleteNamedVariableInReportExtensionDataItem"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module.");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -76,10 +104,52 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SecondSetLoadFieldsAfterWriteWithoutWrite")]
         [TestCase("RecordRefByValuePassedBetweenPartialReadAndWrite")]
         [TestCase("PassedToGetTableBetweenPartialReadAndWrite")]
+        [TestCase("PartialDeleteRecSelf")]
+        [TestCase("PartialDeleteBareSelf")]
+        [TestCase("PartialDeleteThisSelf")]
+        [TestCase("PartialDeleteRecSelfInTableExtension")]
+        [TestCase("PartialDeleteBareSelfInTableExtension")]
+        [TestCase("PartialDeleteThisSelfInTableExtension")]
+        [TestCase("PartialDeletePageRec")]
+        [TestCase("PartialDeletePageRecBare")]
+        [TestCase("PartialDeletePageThisRec")]
+        [TestCase("PartialDeletePageExtensionRec")]
+        [TestCase("PartialDeletePageExtensionRecBare")]
+        [TestCase("PartialDeleteRequestPageRec")]
+        [TestCase("PartialDeleteRequestPageRecBare")]
+        [TestCase("PartialDeleteRequestPageThisRec")]
+        [TestCase("PartialDeleteReportBodyRec")]
+        [TestCase("PartialDeleteXmlPortRequestPageRec")]
+        [TestCase("PartialDeletePageRecBareBesideLocalNamedRec")]
+        [TestCase("PartialDeleteDataItemNamed")]
+        [TestCase("PartialDeleteDataItemBare")]
+        [TestCase("PartialDeleteDataItemBareBesideLocalNamedLikeDataItem")]
+        [TestCase("PartialDeleteReportExtensionDataItemNamed")]
+        [TestCase("PartialDeleteReportExtensionDataItemBare")]
+        [TestCase("PartialDeleteXmlPortElement")]
+        [TestCase("PartialDeleteGlobalVariable")]
+        [TestCase("PartialDeleteThisGlobalVariable")]
+        [TestCase("PartialDeleteParameterVariable")]
+        [TestCase("PartialDeleteArrayElement")]
+        [TestCase("PartialDeleteParenthesizedRecordRefArgument")]
+        [TestCase("PartialDeleteParenthesizedGetTableArgument")]
+        [TestCase("PartialDeleteWithBlockLocalPassed")]
+        [TestCase("PartialDeleteOnRunRecBarePassed")]
+        [TestCase("PartialDeleteOnRunRecBareReset")]
+        [TestCase("PartialDeleteOnRunRecBareResetWithoutParentheses")]
+        [TestCase("PartialDeleteOnRunRecBareTableProcedure")]
+        [TestCase("PartialDeleteOnRunRecBareSetterPropertySyntax")]
+        [TestCase("PartialDeleteOnRunRecBareModify")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ThisQualifiedGlobalWriteAfterLocalPartialRead"],
+                ["PartialDeleteRecSelfInTableExtension", "PartialDeleteBareSelfInTableExtension", "PartialDeleteThisSelfInTableExtension", "PartialDeletePageExtensionRec", "PartialDeletePageExtensionRecBare", "PartialDeleteReportExtensionDataItemNamed", "PartialDeleteReportExtensionDataItemBare"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module.");
+
+            SkipTestIfVersionIsTooLow(
+                ["ThisQualifiedGlobalWriteAfterLocalPartialRead", "PartialDeleteThisSelf", "PartialDeleteThisSelfInTableExtension", "PartialDeletePageThisRec", "PartialDeleteRequestPageThisRec", "PartialDeleteThisGlobalVariable"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -94,6 +164,13 @@ namespace ALCops.PlatformCop.Test
         [TestCase("RemoveSetLoadFields")]
         [TestCase("RemoveAddLoadFields")]
         [TestCase("RemoveSetBaseLoadFields")]
+        [TestCase("OnRunRec")]
+        [TestCase("OnRunRecBare")]
+        [TestCase("OnRunRecBareWithoutParentheses")]
+        [TestCase("OnRunRecNamespaced")]
+        [TestCase("WithBlockBare")]
+        [TestCase("OnRunRecBareDirectivesOnNextStatement")]
+        [TestCase("OnRunRecBareWithoutSemicolonInBlock")]
         public async Task HasFix(string testCase)
         {
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
@@ -108,7 +185,63 @@ namespace ALCops.PlatformCop.Test
                     AdditionalAnalyzers = [_analyzer]
                 });
 
+            // TestCodeFix creates the diagnostic itself when the analyzer reports none.
+            _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.PartialRecordsCauseJitLoad);
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.PartialRecordsCauseJitLoad);
+        }
+
+        [Test]
+        [TestCase("OnRunRecBareAdjacentCalls")]
+        public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
+
+        [Test]
+        [TestCase("OnRunRecBareTwoDocuments")]
+        public Task HasFixAllInProject(string testCase) => TestFixAllAsync(testCase, FixAllScope.Project);
+
+        [Test]
+        [TestCase("OnRunRecBareEmbeddedInIfElse")]
+        [TestCase("OnRunRecBareEmbeddedInCaseLine")]
+        [TestCase("OnRunRecBareCallUsedAsCondition")]
+        [TestCase("OnRunRecBareCallUsedAsArgument")]
+        [TestCase("OnRunRecBareInConditionalDirective")]
+        [TestCase("OnRunRecBareAfterInactiveConditionalDirective")]
+        [TestCase("OnRunRecBareInPragma")]
+        [TestCase("OnRunRecBareInRegion")]
+        public async Task NoFix(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsCauseJitLoadCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsCauseJitLoad);
+            fixture.NoCodeFix(code, DiagnosticDescriptors.PartialRecordsCauseJitLoad);
+        }
+
+        private async Task TestFixAllAsync(string testCase, FixAllScope scope)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PartialRecordsCauseJitLoadCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.PartialRecordsCauseJitLoad,
+                equivalenceKey: nameof(PartialRecordsCauseJitLoadCodeFixProvider),
+                scope: scope);
         }
     }
 }
