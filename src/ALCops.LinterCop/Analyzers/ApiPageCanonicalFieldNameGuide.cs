@@ -36,20 +36,25 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
 
         IEnumerable<IControlSymbol> pageFields = pageTypeSymbol.FlattenedControls
                                                         .Where(e => e.ControlKind == EnumProvider.ControlKind.Field &&
-                                                            e.RelatedFieldSymbol is not null &&
-                                                            HasSourceRecordReceiver(e, ctx));
+                                                            e.RelatedFieldSymbol is not null);
+
+        // All controls of a page are declared in one syntax tree, so one semantic model serves every field.
+        SemanticModel? semanticModel = null;
 
         foreach (IControlSymbol field in pageFields)
         {
             string? descriptiveName = GetDescriptiveName(field);
 
-            if (!string.IsNullOrEmpty(descriptiveName) && field.Name != descriptiveName)
-            {
-                ctx.ReportDiagnostic(Diagnostic.Create(
-                    DiagnosticDescriptors.ApiPageCanonicalFieldNameGuide,
-                    field.GetLocation(),
-                    descriptiveName));
-            }
+            if (string.IsNullOrEmpty(descriptiveName) || field.Name == descriptiveName)
+                continue;
+
+            if (!HasSourceRecordReceiver(field, ctx, ref semanticModel))
+                continue;
+
+            ctx.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticDescriptors.ApiPageCanonicalFieldNameGuide,
+                field.GetLocation(),
+                descriptiveName));
         }
     }
 
@@ -79,12 +84,12 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
 
     // Every way to reach the source record binds to the synthesized Rec global: Rec."No.", this.Rec."No." and the
     // bare "No.", for which the binder inserts the receiver. xRec is synthesized as well, hence the name check.
-    private static bool HasSourceRecordReceiver(IControlSymbol controlSymbol, SymbolAnalysisContext ctx)
+    private static bool HasSourceRecordReceiver(IControlSymbol controlSymbol, SymbolAnalysisContext ctx, ref SemanticModel? semanticModel)
     {
         if (controlSymbol.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken) is not PageFieldSyntax { Expression: { } expression })
             return false;
 
-        SemanticModel semanticModel = ctx.Compilation.GetSemanticModel(expression.SyntaxTree);
+        semanticModel ??= ctx.Compilation.GetSemanticModel(expression.SyntaxTree);
 
         return semanticModel.GetOperation(expression, ctx.CancellationToken) is IFieldAccess { Instance: IGlobalReferenceExpression receiver } &&
             receiver.GlobalVariable is { IsSynthesized: true } variable &&
