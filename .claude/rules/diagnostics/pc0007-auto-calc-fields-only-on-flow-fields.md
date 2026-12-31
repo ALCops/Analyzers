@@ -49,7 +49,7 @@ Every fixture name below exists under both `HasDiagnostic` (a normal field) and 
 | Xmlport table element, named | ok; a bare call does not compile (AL0118) | `XmlPortElementNamed` |
 | Assignment syntax (`MyTable.SetAutoCalcFields := MyTable.MyField`) | ok | `HasDiagnostic/PropertySyntax` |
 | Argument in parentheses or a ternary | n/a, does not compile (AL0166) | |
-| `RecordRef.SetAutoCalcFields` with a field that holds a field number | fixed, was reported | `NoDiagnostic/RecordRefFieldNumberInField` |
+| `RecordRef.SetAutoCalcFields` with a field that holds a field number | not reported | `NoDiagnostic/RecordRefFieldNumberInField` |
 
 ## Deliberate non-reports
 
@@ -65,3 +65,4 @@ Every fixture name below exists under both `HasDiagnostic` (a normal field) and 
 
 - `this` and `this.Rec` fixtures are gated on runtime 14.0.
 - Tableextension, pageextension and reportextension fixtures are gated on SDK 13.0: older compilers reject an extension whose target is declared in the same module (AL0334).
+- `RecordRefFieldNumberInField` is gated on SDK 15.0: `RecordRef.SetAutoCalcFields` does not exist before runtime 15.0, so the fixture does not compile there.
