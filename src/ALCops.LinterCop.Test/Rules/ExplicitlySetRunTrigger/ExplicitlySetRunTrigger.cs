@@ -158,19 +158,35 @@ namespace ALCops.LinterCop.Test
         [TestCase("ModifyPageBare", "Modify")]
         [TestCase("ModifyTableNoOnRunBare", "Modify")]
         [TestCase("ModifyDataItemBare", "Modify")]
+        [TestCase("InsertBareSelf", "Insert")]
+        [TestCase("ModifyBareSelfInTableExtension", "Modify")]
+        [TestCase("ModifyPageExtensionBare", "Modify")]
+        [TestCase("ModifyRequestPageBare", "Modify")]
+        [TestCase("ModifyDataItemNestedBare", "Modify")]
+        [TestCase("ModifyDataItemInReportExtension", "Modify")]
         public async Task ReportsMethodNameOnly(string testCase, string methodName)
         {
-            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
-                .ConfigureAwait(false);
+            SkipTestIfVersionIsTooLow(
+                ["ModifyBareSelfInTableExtension", "ModifyPageExtensionBare", "ModifyDataItemInReportExtension"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
-            var diagnostic = new DiagnosticFixture().GetDiagnostics(new CodeMarkup(code).Code).Single();
+            var markup = new CodeMarkup(await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false));
 
+            var diagnostics = new DiagnosticFixture().GetDiagnostics(markup.Code);
+
+            Assert.That(diagnostics, Has.Length.EqualTo(markup.AllLocators.Count));
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(diagnostic.GetMessage(), Does.StartWith($"The method call '{methodName}' "));
-                Assert.That(
-                    diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan),
-                    Is.EqualTo(methodName));
+                foreach (var diagnostic in diagnostics)
+                {
+                    Assert.That(diagnostic.GetMessage(), Does.StartWith($"The method call '{methodName}' "));
+                    Assert.That(
+                        diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan),
+                        Is.EqualTo(methodName));
+                }
             }
         }
 
