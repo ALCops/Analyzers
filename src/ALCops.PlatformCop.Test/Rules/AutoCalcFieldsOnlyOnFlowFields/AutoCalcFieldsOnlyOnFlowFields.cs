@@ -139,6 +139,11 @@ namespace ALCops.PlatformCop.Test
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
+            SkipTestIfVersionIsTooLow(
+                ["RecordRefFieldNumberInField"],
+                testCase,
+                "15.0",
+                "RecordRef.SetAutoCalcFields requires runtime version 15.0.");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
