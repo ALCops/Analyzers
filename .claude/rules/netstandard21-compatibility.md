@@ -83,7 +83,6 @@ Use `set` instead of `init` on netstandard2.1:
 
 | File | Pattern |
 |---|---|
-| `ALCops.LinterCop/Analyzers/CognitiveComplexityRecursionGraphService.cs` | `MethodDeclarationInfo` record struct |
 | `ALCops.PlatformCop/Analyzers/UsePartialRecordsForLoops.cs` | `ReadInfo` record struct |
 | `ALCops.PlatformCop/Analyzers/TransferFieldsRelations.cs` | `ObjectName` and `TableRelation` record structs |
 | `ALCops.Common/Helpers/AppSourceCopConfigurationProvider.cs` | `init` to `set` accessor |
