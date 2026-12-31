@@ -36,6 +36,8 @@ The compiler treats a null receiver and the synthesized self global as the same 
 
 A bare call inside a report data item trigger binds to the **innermost** enclosing data item, and a bare call in an xmlport table element trigger does not compile (AL0118), so only the named form reaches an xmlport element. A bare call without parentheses (`Modify;`) is a lone `IdentifierNameSyntax`, which `TryGetMethodCall` does not recognise; walk it separately and bind it.
 
+On a page or request page `this.Rec."Field"` binds the field access to the same synthesized `Rec` global with a `this` receiver on the variable reference; in a pageextension `this.Rec` does not compile (AL0847). A reportextension cannot reach the target request page's `Rec` at all.
+
 `TableNo` is a codeunit-only property (`ObjectParser.GetCodeunitProperties`); pages and request pages use `SourceTable`, report dataitems use `DataItemTable`. A rule that classifies `Rec` by `SymbolKind.GlobalVariable` alone misses the `OnRun` local; a rule that gates on a non-null `Instance` misses tables and tableextensions.
 
 ## Symbol shapes
