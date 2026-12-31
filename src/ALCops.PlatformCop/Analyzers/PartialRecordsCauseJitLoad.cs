@@ -320,6 +320,10 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         public override void VisitForEachLoopStatement(IForEachLoopStatement operation)
         {
             Visit(operation.Expression);
+
+            // Each iteration points the variable at the next element, like an assignment. Only RecordRef is
+            // both tracked and allowed as an element type. The reset also covers an empty collection.
+            ResetLocalVariable(operation.IterationVariable);
             VisitConditionalLoopBody(operation.Body);
         }
 

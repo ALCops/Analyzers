@@ -60,8 +60,15 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteRecordRefReopenedAfterDelete")]
         [TestCase("PartialDeleteRecordAssigned")]
         [TestCase("PartialDeleteRecordRefAssignedToOtherAfterDelete")]
+        [TestCase("PartialDeleteRecordRefForeachOtherVariable")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["PartialDeleteRecordRefForeachOtherVariable"],
+                testCase,
+                "16.0",
+                "A List of [RecordRef] requires runtime version 16.0 (BC 2025 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["PartialDeleteNamedVariableInTableExtension", "PartialDeleteNamedVariableInPageExtension", "PartialDeleteNamedVariableInReportExtensionDataItem"],
                 testCase,
@@ -152,8 +159,15 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteRecordRefAliasReset")]
         [TestCase("PartialDeleteRecordRefAssignedToOther")]
         [TestCase("PartialDeleteRecordRefVariantAliasReset")]
+        [TestCase("PartialDeleteRecordRefForeachVariable")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["PartialDeleteRecordRefForeachVariable"],
+                testCase,
+                "16.0",
+                "A List of [RecordRef] requires runtime version 16.0 (BC 2025 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["PartialDeleteRecSelfInTableExtension", "PartialDeleteBareSelfInTableExtension", "PartialDeleteThisSelfInTableExtension", "PartialDeletePageExtensionRec", "PartialDeletePageExtensionRecBare", "PartialDeleteReportExtensionDataItemNamed", "PartialDeleteReportExtensionDataItemBare"],
                 testCase,
