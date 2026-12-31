@@ -45,10 +45,6 @@ Fixtures are in `HasDiagnostic/` unless stated otherwise. `FieldWithNo*` fixture
 - Fields whose source is a record variable other than the page's `Rec`, also when that variable is of the source table: the value does not come from the entity the page exposes, so a name such as `id` or `number` could be wrong for it.
 - Fields whose source expression is not a plain field access (a method call, a calculation, a variable): `RelatedFieldSymbol` is null.
 
-## Known issues
-
-None.
-
 ## SDK facts
 
 - `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever the receiver, so it is also set for a named record variable and for `xRec`; the receiver needs its own check.
