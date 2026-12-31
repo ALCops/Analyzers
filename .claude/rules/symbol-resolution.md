@@ -58,6 +58,8 @@ Inside an operation tree prefer `IOperation.GetSymbolSafe()` (a type check) over
 
 **Unwrap `IConversionExpression`.** Arguments are often wrapped in an implicit conversion whose own symbol is null; fall back to `conversion.Operand.GetSymbolSafe()` (`TransferFieldsSchemaCompatibility`, `PossibleOverflowAssigning`, `UsePartialRecordsForLoops`, `UnnecessaryRecordParameterInMethodCall`).
 
+**Compound assignments bind as plain assignments.** `Binder.BindCompoundAssignmentStatement` returns a `BoundAssignmentStatement` (same from the SDK 12 floor to SDK 30), so `x += 1` arrives as an `IAssignmentStatement` whose `Syntax` is a `CompoundAssignmentStatementSyntax`, and an `OperationKind.CompoundAssignmentStatement` registration or a `VisitCompoundAssignmentStatement` override never fires.
+
 **Same-module check.** "Defined in the developer's own app" is `ctx.ContainingSymbol.ContainingModule == targetMethod.ContainingModule` (reference equality; the compiler creates one module object per app). Do not compare app ids or names.
 
 ## Property-style setter calls

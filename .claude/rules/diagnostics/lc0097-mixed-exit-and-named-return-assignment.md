@@ -66,7 +66,7 @@ The rule never reads the receiver: `IsNamedReturnTarget` looks at the operation 
 ## SDK facts
 
 - The return variable is looked up together with the parameters and locals of the method, before the members of the enclosing object and before the implicit `Rec` of a page, so a bare name equal to both binds to the return variable (`InMethodBinder.LookupSymbolsInSingleBinder`, same from the SDK 12 floor to SDK 30).
-- A compound assignment binds as a plain `IAssignmentStatement` (`Binder.BindCompoundAssignmentStatement`, same from the SDK 12 floor to SDK 30), so `VisitAssignmentStatement` sees it. The compiler never creates an `ICompoundAssignmentStatement`; an override of `VisitCompoundAssignmentStatement` would be dead code.
+- A compound assignment reaches `VisitAssignmentStatement`; no compound override is needed (`symbol-resolution.md`, Operation-level resolution).
 
 ## Test notes
 
