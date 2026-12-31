@@ -38,7 +38,7 @@ The receiver axis is the source expression of a page field control: it decides w
 | Named record variable on a page sourced on another table | by design, does not place the field, `FieldOnOtherTablePageNamedVariable` | same path, not pinned |
 | Namespaced, fully qualified | ok, `FieldOnPageNamespacedRecSelf` (`SourceTable`), `FieldOnPageNamespacedNamedVariable` (variable type), `FieldOmittedPageNamespaced` (reported) | same path, not pinned |
 
-Request pages are not indexed, because a page customization extends a page, never a request page. A field shown only there is still reported:
+Request pages are not indexed, because a page customization extends a page, never a request page. A field shown only there is still reported when its table otherwise passes the page check (it has a page or page extension of its own, or it is the table-extension `LookupPageId`/`DrillDownPageId` case; the fixtures declare such a page). The report extension fixture gives the extended request page a `SourceTable`, so indexing request page extensions would fail it:
 
 | Form | Request page | Request page control added by a report extension |
 |---|---|---|
@@ -51,7 +51,7 @@ Request pages are not indexed, because a page customization extends a page, neve
 
 - Obsolete tables and extensions, and objects that already set `AllowInCustomizations` at table/tableextension level.
 - Fields outside the user ID range, local or protected fields, FlowFilters, disabled or obsolete fields, and unsupported types (`Blob`, `Media`, `MediaSet`, `RecordId`, `TableFilter`).
-- Fields of a table that is no page's `SourceTable`, even when a page of another table shows one through a record variable (`FieldOnOtherTablePageWithoutOwnPageNamedVariable`).
+- Fields of a table that is no page's `SourceTable`, even when a page of another table shows one through a record variable (`FieldOnOtherTablePageWithoutOwnPageNamedVariable`). Only pages and page extensions of the current app are considered. The exception is a table-extension field whose base table declares `LookupPageId` or `DrillDownPageId`.
 
 ## SDK facts
 
@@ -64,4 +64,4 @@ Request pages are not indexed, because a page customization extends a page, neve
 
 ## Test notes
 
-- Table-extension fixtures are gated on 13.0 (same-module target); the fixtures with object-level `AllowInCustomizations` are gated on 16.0.
+- Table-extension, page-extension and report-extension fixtures are gated on 13.0 (same-module target); the fixtures with object-level `AllowInCustomizations` are gated on 16.0; the `this.Rec` fixture on 14.0.

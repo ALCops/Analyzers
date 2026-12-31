@@ -21,6 +21,8 @@ report 50100 MyReport
 
     requestpage
     {
+        SourceTable = MyTable;
+
         layout
         {
             area(Content)
