@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Symbols;
@@ -24,6 +25,21 @@ public static class SymbolInterfaceExtensions
         => symbol?.ContainingNamespace?.QualifiedName;
 #else
         => SymbolHelper.GetContainingNamespaceQualifiedName(symbol);
+#endif
+
+    /// <summary>
+    /// Gets the interfaces named in the <c>extends</c> list of an interface: only the entries that resolve,
+    /// in source order, without the interfaces those extend in turn.
+    /// COMPAT(netstandard2.1, net8.0): Uses reflection, because the member is absent from the SDK 12.0 that
+    /// the netstandard2.1 binary compiles against. Empty on SDKs without interface <c>extends</c> (before 14.0).
+    /// TODO: When netstandard2.1 and net8.0 are dropped, inline as symbol.ExtendedInterfaces and delete
+    /// SymbolHelper.GetExtendedInterfaces.
+    /// </summary>
+    public static ImmutableArray<IInterfaceTypeSymbol> GetExtendedInterfacesWithReflection(this IInterfaceTypeSymbol symbol)
+#if NET10_0_OR_GREATER
+        => symbol.ExtendedInterfaces;
+#else
+        => SymbolHelper.GetExtendedInterfaces(symbol);
 #endif
 
     public static IPageTypeSymbol? GetPageTypeSymbol(this ISymbol symbol)

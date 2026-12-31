@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Symbols;
 
 namespace ALCops.Common.Reflection;
 
@@ -8,7 +10,8 @@ namespace ALCops.Common.Reflection;
 /// Provides safe access to properties that may not exist in older SDK versions.
 /// On net10.0+, callers in SymbolInterfaceExtensions.cs bypass this class and call the SDK directly.
 /// TODO: When netstandard2.1 and net8.0 are dropped, delete GetContainingNamespaceQualifiedName
-/// and replace callers with symbol.ContainingNamespace?.QualifiedName.
+/// and replace callers with symbol.ContainingNamespace?.QualifiedName, and delete GetExtendedInterfaces
+/// and replace callers with symbol.ExtendedInterfaces.
 /// ToDisplayStringWithReflection is already netstandard2.1-only and will be removed with that TFM.
 /// </summary>
 public static class SymbolHelper
@@ -24,6 +27,11 @@ public static class SymbolHelper
             var namespaceSymbolType = Assembly.GetAssembly(typeof(ISymbol))?.GetType("Microsoft.Dynamics.Nav.CodeAnalysis.INamespaceSymbol");
             return namespaceSymbolType?.GetProperty("QualifiedName", BindingFlags.Public | BindingFlags.Instance);
         });
+
+    // Cache the PropertyInfo for ExtendedInterfaces on IInterfaceTypeSymbol (does not exist before 14.0)
+    private static readonly Lazy<PropertyInfo?> _extendedInterfacesProperty =
+        new(() => typeof(IInterfaceTypeSymbol).GetProperty("ExtendedInterfaces", BindingFlags.Public | BindingFlags.Instance),
+            LazyThreadSafetyMode.PublicationOnly);
 
     /// <summary>
     /// Gets the QualifiedName of the ContainingNamespace for a symbol using reflection.
@@ -61,6 +69,24 @@ public static class SymbolHelper
             // Silently ignore if properties don't exist or can't be read
             // This maintains compatibility across different API versions
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Gets the directly extended interfaces of an interface using reflection.
+    /// Returns an empty array if the ExtendedInterfaces property doesn't exist (older versions).
+    /// </summary>
+    public static ImmutableArray<IInterfaceTypeSymbol> GetExtendedInterfaces(IInterfaceTypeSymbol symbol)
+    {
+        try
+        {
+            return _extendedInterfacesProperty.Value?.GetValue(symbol) is ImmutableArray<IInterfaceTypeSymbol> { IsDefault: false } extendedInterfaces
+                ? extendedInterfaces
+                : ImmutableArray<IInterfaceTypeSymbol>.Empty;
+        }
+        catch (Exception)
+        {
+            return ImmutableArray<IInterfaceTypeSymbol>.Empty;
         }
     }
 

@@ -117,8 +117,18 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueOnRunRec")]
         [TestCase("OptionAccessFieldValueThisSelf")]
         [TestCase("OptionAccessFieldValueInTableExtension")]
+        [TestCase("ExtendsInterface")]
+        [TestCase("NamespacedExtendsInterface")]
+        [TestCase("ExtendsQuotedInterface")]
+        [TestCase("ExtendsMultipleInterfaces")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface", "NamespacedExtendsInterface", "ExtendsQuotedInterface", "ExtendsMultipleInterfaces"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["OptionAccessFieldValueThisSelf"],
                 testCase,
@@ -297,8 +307,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessFieldValueThisSelf")]
         [TestCase("OptionAccessFieldValueInTableExtension")]
         [TestCase("OptionAccessAttributeNamedAfterParameter")]
+        [TestCase("ExtendsInterface")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["OptionAccessFieldValueThisSelf"],
                 testCase,
@@ -374,8 +391,15 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessObjectName")]
         [TestCase("OptionAccessNamespacedObjectName")]
         [TestCase("OptionAccessEnumValue")]
+        [TestCase("ExtendsInterface")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ExtendsInterface"],
+                testCase,
+                "14.0",
+                "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["ContinueStatement"],
                 testCase,
