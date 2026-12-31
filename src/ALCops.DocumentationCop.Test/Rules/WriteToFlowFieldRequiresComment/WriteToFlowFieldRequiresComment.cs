@@ -66,6 +66,7 @@ namespace ALCops.DocumentationCop.Test
         [TestCase("ValidateXmlportElementNamed")]
         [TestCase("ValidateNamespacedQualifiedRecordVariable")]
         [TestCase("AssignmentTextIndex")]
+        [TestCase("AssignmentCompound")]
         [TestCase("ValidateQualifiedArgument")]
         public async Task HasDiagnostic(string testCase)
         {
@@ -161,6 +162,7 @@ namespace ALCops.DocumentationCop.Test
         [TestCase("ValidateXmlportElementNamedWithComment")]
         [TestCase("ValidateNamespacedQualifiedRecordVariableWithComment")]
         [TestCase("AssignmentTextIndexWithComment")]
+        [TestCase("AssignmentCompoundWithComment")]
         [TestCase("ValidateQualifiedArgumentWithComment")]
         public async Task NoDiagnostic(string testCase)
         {
