@@ -54,6 +54,9 @@ public static class FlowTerminatingBuiltIns
 
     private static bool IsKnownBuiltInMethod(IMethodSymbol method) =>
         method.MethodKind == EnumProvider.MethodKind.BuiltInMethod &&
+        IsKnownBuiltInMember(method);
+
+    private static bool IsKnownBuiltInMember(IMethodSymbol method) =>
         method.ContainingSymbol is IClassTypeSymbol containingClass &&
         ((SemanticFacts.IsSameName(method.Name, ErrorMethodName) &&
           SemanticFacts.IsSameName(containingClass.Name, DialogClassName)) ||
@@ -63,6 +66,13 @@ public static class FlowTerminatingBuiltIns
 
     private static bool IsKnownInvalidBinding(IMethodSymbol method)
     {
+        // A bare call in a table or tableextension has no receiver, so the binder's error method
+        // falls back to the class of the first candidate: the built-in class, not the record type.
+        if (IsKnownBuiltInMember(method))
+        {
+            return true;
+        }
+
         if (method.ContainingSymbol is not ITypeSymbol containingType)
         {
             return false;
