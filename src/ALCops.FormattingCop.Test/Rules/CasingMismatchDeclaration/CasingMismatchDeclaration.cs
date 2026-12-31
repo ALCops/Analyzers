@@ -153,8 +153,77 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ReportExtensionBlocksOfDifferentTables")]
         [TestCase("PageViewNamedAfterFieldExpression")]
         [TestCase("XmlPortElementNamedAfterRequestPageExpression")]
+        [TestCase("UserProcedureNamedVariable")]
+        [TestCase("UserProcedureNamespaced")]
+        [TestCase("UserProcedureRecSelf")]
+        [TestCase("UserProcedureBareSelf")]
+        [TestCase("UserProcedureThisSelf")]
+        [TestCase("UserProcedureRecSelfInTableExtension")]
+        [TestCase("UserProcedureBareSelfInTableExtension")]
+        [TestCase("UserProcedureThisSelfInTableExtension")]
+        [TestCase("UserProcedureOnRunRec")]
+        [TestCase("UserProcedureOnRunBare")]
+        [TestCase("UserProcedurePageRec")]
+        [TestCase("UserProcedurePageBare")]
+        [TestCase("UserProcedurePageThisRec")]
+        [TestCase("UserProcedurePageExtensionRec")]
+        [TestCase("UserProcedurePageExtensionBare")]
+        [TestCase("UserProcedureRequestPageRec")]
+        [TestCase("UserProcedureRequestPageBare")]
+        [TestCase("UserProcedureRequestPageThisRec")]
+        [TestCase("UserProcedureDataItemNamed")]
+        [TestCase("UserProcedureDataItemBare")]
+        [TestCase("UserProcedureXmlPortElement")]
+        [TestCase("FieldAccessBareSelf")]
+        [TestCase("FieldAccessBareSelfInTableExtension")]
+        [TestCase("FieldAccessThisSelfInTableExtension")]
+        [TestCase("FieldAccessOnRunBare")]
+        [TestCase("FieldAccessPageRec")]
+        [TestCase("FieldAccessPageBare")]
+        [TestCase("FieldAccessPageThisRec")]
+        [TestCase("FieldAccessPageExtensionRec")]
+        [TestCase("FieldAccessPageExtensionBare")]
+        [TestCase("FieldAccessRequestPageRec")]
+        [TestCase("FieldAccessRequestPageBare")]
+        [TestCase("FieldAccessRequestPageThisRec")]
+        [TestCase("FieldAccessDataItemNamed")]
+        [TestCase("FieldAccessDataItemBare")]
+        [TestCase("FieldAccessXmlPortElement")]
+        [TestCase("UserProcedurePropertySyntaxRecSelf")]
+        [TestCase("IdentifierAfterNot")]
+        [TestCase("PagePropertyAfterNot")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "UserProcedureThisSelf",
+                    "UserProcedureThisSelfInTableExtension",
+                    "UserProcedurePageThisRec",
+                    "UserProcedureRequestPageThisRec",
+                    "FieldAccessThisSelfInTableExtension",
+                    "FieldAccessPageThisRec",
+                    "FieldAccessRequestPageThisRec"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "UserProcedureRecSelfInTableExtension",
+                    "UserProcedureBareSelfInTableExtension",
+                    "UserProcedureThisSelfInTableExtension",
+                    "UserProcedurePageExtensionRec",
+                    "UserProcedurePageExtensionBare",
+                    "FieldAccessBareSelfInTableExtension",
+                    "FieldAccessThisSelfInTableExtension",
+                    "FieldAccessPageExtensionRec",
+                    "FieldAccessPageExtensionBare"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             SkipTestIfVersionIsTooLow(
                 ["ExtendsInterface", "NamespacedExtendsInterface", "NamespacedExtendsInterfaceAcrossLines", "NamespacedExtendsInterfaceQuotedPart", "ExtendsQuotedInterface", "ExtendsMultipleInterfaces"],
                 testCase,
@@ -354,8 +423,77 @@ namespace ALCops.FormattingCop.Test
         [TestCase("XmlPortElementNamedAfterFieldExpression")]
         [TestCase("ReportExtensionBlocksOfDifferentTables")]
         [TestCase("XmlPortElementNamedAfterRequestPageExpression")]
+        [TestCase("UserProcedureNamedVariable")]
+        [TestCase("UserProcedureNamespaced")]
+        [TestCase("UserProcedureRecSelf")]
+        [TestCase("UserProcedureBareSelf")]
+        [TestCase("UserProcedureThisSelf")]
+        [TestCase("UserProcedureRecSelfInTableExtension")]
+        [TestCase("UserProcedureBareSelfInTableExtension")]
+        [TestCase("UserProcedureThisSelfInTableExtension")]
+        [TestCase("UserProcedureOnRunRec")]
+        [TestCase("UserProcedureOnRunBare")]
+        [TestCase("UserProcedurePageRec")]
+        [TestCase("UserProcedurePageBare")]
+        [TestCase("UserProcedurePageThisRec")]
+        [TestCase("UserProcedurePageExtensionRec")]
+        [TestCase("UserProcedurePageExtensionBare")]
+        [TestCase("UserProcedureRequestPageRec")]
+        [TestCase("UserProcedureRequestPageBare")]
+        [TestCase("UserProcedureRequestPageThisRec")]
+        [TestCase("UserProcedureDataItemNamed")]
+        [TestCase("UserProcedureDataItemBare")]
+        [TestCase("UserProcedureXmlPortElement")]
+        [TestCase("FieldAccessBareSelf")]
+        [TestCase("FieldAccessBareSelfInTableExtension")]
+        [TestCase("FieldAccessThisSelfInTableExtension")]
+        [TestCase("FieldAccessOnRunBare")]
+        [TestCase("FieldAccessPageRec")]
+        [TestCase("FieldAccessPageBare")]
+        [TestCase("FieldAccessPageThisRec")]
+        [TestCase("FieldAccessPageExtensionRec")]
+        [TestCase("FieldAccessPageExtensionBare")]
+        [TestCase("FieldAccessRequestPageRec")]
+        [TestCase("FieldAccessRequestPageBare")]
+        [TestCase("FieldAccessRequestPageThisRec")]
+        [TestCase("FieldAccessDataItemNamed")]
+        [TestCase("FieldAccessDataItemBare")]
+        [TestCase("FieldAccessXmlPortElement")]
+        [TestCase("UserProcedurePropertySyntaxRecSelf")]
+        [TestCase("IdentifierAfterNot")]
+        [TestCase("PagePropertyAfterNot")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "UserProcedureThisSelf",
+                    "UserProcedureThisSelfInTableExtension",
+                    "UserProcedurePageThisRec",
+                    "UserProcedureRequestPageThisRec",
+                    "FieldAccessThisSelfInTableExtension",
+                    "FieldAccessPageThisRec",
+                    "FieldAccessRequestPageThisRec"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "UserProcedureRecSelfInTableExtension",
+                    "UserProcedureBareSelfInTableExtension",
+                    "UserProcedureThisSelfInTableExtension",
+                    "UserProcedurePageExtensionRec",
+                    "UserProcedurePageExtensionBare",
+                    "FieldAccessBareSelfInTableExtension",
+                    "FieldAccessThisSelfInTableExtension",
+                    "FieldAccessPageExtensionRec",
+                    "FieldAccessPageExtensionBare"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             SkipTestIfVersionIsTooLow(
                 ["ExtendsInterface"],
                 testCase,
@@ -510,8 +648,17 @@ namespace ALCops.FormattingCop.Test
         [TestCase("OptionAccessEnumValue")]
         [TestCase("ExtendsInterface")]
         [TestCase("PageFieldNamedAfterExpression")]
+        [TestCase("FieldAccessBareSelf")]
+        [TestCase("FieldAccessThisSelf")]
+        [TestCase("UserProcedureThisSelf")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["FieldAccessThisSelf", "UserProcedureThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["ExtendsInterface"],
                 testCase,

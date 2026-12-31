@@ -302,11 +302,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
         if (parentKind == EnumProvider.SyntaxKind.PageSystemPart)
             return false;
 
-        if (parentKind == EnumProvider.SyntaxKind.PragmaWarningDirectiveTrivia ||
-            parentKind == EnumProvider.SyntaxKind.UnaryNotExpression)
-        {
+        if (parentKind == EnumProvider.SyntaxKind.PragmaWarningDirectiveTrivia)
             return false;
-        }
 
         if (idName.Parent?.Parent is PermissionSyntax permissionSyntax &&
             permissionSyntax.ObjectType.Kind == EnumProvider.SyntaxKind.SystemKeyword)
@@ -602,9 +599,12 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     }
 
     // Only a reference whose position decides what it names gets a role: a property value, an object reference
-    // (page part, table element), an attribute argument and the name after a dot, which the receiver decides
-    // (`Customer.Name` and `Vendor.Name`). All other identifiers share the empty role, so they still need one
-    // semantic call per spelling in a method body. Properties are never inside a scope.
+    // (page part, table element), an attribute argument, the name after a dot, which the receiver decides
+    // (`Customer.Name` and `Vendor.Name`), and a bare argument of a call. All other identifiers share the empty
+    // role, so they still need one semantic call per spelling in a method body. Properties are never inside a scope.
+    // A bare argument is keyed by its call and its place in it: the binder looks up the field argument of a record
+    // method in the table of the receiver (`Customer.SetRange(Name)`), before any variable with that name, while
+    // the other arguments (`Customer.SetRange(Name, Name)`) are looked up in the method.
     // Outside a method, the data item around a name decides which table its field is in (`CalcFields = Amount`,
     // `column(Total; Amount * 2)`), so it is part of the role.
     // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
@@ -630,6 +630,10 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null))
         {
             role = GetReferenceRole(identifier);
+        }
+        else if (identifier.Parent is ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } arguments)
+        {
+            role = $"argument {arguments.Arguments.IndexOf(identifier)} {invocation.Expression}";
         }
 
         return scope is null ? $"{role} {GetDataItem(identifier)?.Position}" : role;
