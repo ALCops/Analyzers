@@ -30,7 +30,7 @@ Registers `RegisterSymbolAction` on Codeunit, Table, TableExtension, Page, PageE
 
 ### Receiver-form verdicts
 
-The axis is the call to a procedure of the same object that receives the tracked variable. Fixtures named `PassedNeverInitialized*` and `GlobalThis*` are in `HasDiagnostic/` (reported only when the call is followed and the callee's parameter is matched); `PassedToSetup*` are their `NoDiagnostic/` counterparts, where the callee initializes with a handler.
+The axis is the call to a procedure of the same object that receives the tracked variable. Fixtures named `PassedNeverInitialized*`, and `GlobalThisPassedNeverInitialized`, are in `HasDiagnostic/` and report only when the call is followed and the callee's parameter is matched; `PassedToSetup*` are the `NoDiagnostic/` counterparts of the former, where the callee initializes with a handler. The other `GlobalThis*` fixtures follow no call: they pin that a global reached through `this.` is recognised as the tracked variable, and are in `HasDiagnostic/` unless noted.
 
 | Form and context | Verdict | Fixture |
 |---|---|---|
@@ -53,7 +53,8 @@ The axis is the call to a procedure of the same object that receives the tracked
 | Property-style setter on another object | by design, not followed | `NoDiagnostic/PassedToOtherObjectPropertySyntax` |
 | `RestClient.Initialize := Handler` | n/a: does not compile with the overloads of `Initialize` (AL0129) | none |
 | Namespaced own object: `Rec` and a fully qualified variable of the object's own type | ok | `PassedNeverInitializedNamespacedRecSelf`, `...NamespacedNamedVariable`; `PassedToSetup*` pairs |
-| `this.<Global>` as receiver, argument and assignment target | ok | `GlobalThisBareInitialize`, `GlobalThisUsedWithoutInitialization`, `GlobalThisPassedNeverInitialized`, `GlobalThisCreateWithoutHandlerAssigned`, `NoDiagnostic/GlobalThisInitializedWithHandler` |
+| `this.<Global>` as receiver and argument | ok | `GlobalThisBareInitialize`, `GlobalThisUsedWithoutInitialization`, `GlobalThisPassedNeverInitialized`, `GlobalThisCreateWithoutHandlerAssigned`, `NoDiagnostic/GlobalThisInitializedWithHandler` |
+| `this.<Global>` as assignment target | ok | `NoDiagnostic/GlobalThisAssignedFromFactory` |
 
 ## Deliberate non-reports
 

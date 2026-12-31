@@ -157,6 +157,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PassedToSetupNamespacedNamedVariable")]
         [TestCase("PassedToSetupNamespacedRecSelf")]
         [TestCase("GlobalThisInitializedWithHandler")]
+        [TestCase("GlobalThisAssignedFromFactory")]
         [TestCase("PassedToPageRec")]
         [TestCase("PassedToPageThisRec")]
         [TestCase("PassedToRequestPageRec")]
@@ -178,6 +179,7 @@ namespace ALCops.ApplicationCop.Test
                     "PassedToSetupReportThisSelf",
                     "PassedToSetupPropertySyntaxThisSelf",
                     "GlobalThisInitializedWithHandler",
+                    "GlobalThisAssignedFromFactory",
                     "PassedToPageThisRec",
                     "PassedToTargetTableThisSelfInTableExtension",
                 ],
