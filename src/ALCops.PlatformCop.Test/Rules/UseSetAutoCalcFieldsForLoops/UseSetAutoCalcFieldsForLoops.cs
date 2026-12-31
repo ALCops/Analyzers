@@ -87,6 +87,11 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallQuotedField")]
     [TestCase("ExistingCallWithDirective")]
     [TestCase("ExistingCallInsideConditionalDirective")]
+    [TestCase("ExistingCallThenClear")]
+    [TestCase("ExistingCallThenAssignment")]
+    [TestCase("ExistingCallThenConditionalClear")]
+    [TestCase("ExistingCallThenClearWithoutParentheses")]
+    [TestCase("ExistingCallThenOtherVariableCleared")]
     [TestCase("TwoCalcFieldsFixOne")]
     public async Task HasFix(string testCase)
     {
@@ -117,6 +122,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("TwoLoops")]
     [TestCase("ExistingCallTwoCalcFields")]
     [TestCase("ExistingCallTwoLoops")]
+    [TestCase("ExistingCallThenClearTwoCalcFields")]
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerLoop")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
@@ -148,6 +154,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("TwoLoops")]
     [TestCase("ExistingCallTwoCalcFields")]
     [TestCase("ExistingCallTwoLoops")]
+    [TestCase("ExistingCallThenClearTwoCalcFields")]
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerLoop")]
     [TestCase("EmbeddedTargetTwoCalcFields")]

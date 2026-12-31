@@ -186,24 +186,24 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (target is null || target.BlocksStatementInsertion())
             return null;
 
-        ISymbol? variable = GetReceiverSymbol(memberAccess.Expression, semanticModel, cancellationToken);
+        ISymbol? variable = GetVariableSymbol(memberAccess.Expression, semanticModel, cancellationToken);
         if (variable is null)
             return null;
 
         return new CalcFieldsCall(statement, memberAccess.Expression, argumentList.Arguments, variable, target);
     }
 
-    private static ISymbol? GetReceiverSymbol(
-        CodeExpressionSyntax receiver, SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        semanticModel.GetSymbolInfo(receiver, cancellationToken).Symbol
-            ?? semanticModel.GetOperation(receiver, cancellationToken)?.GetSymbolSafe();
+    private static ISymbol? GetVariableSymbol(
+        CodeExpressionSyntax expression, SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol
+            ?? semanticModel.GetOperation(expression, cancellationToken)?.GetSymbolSafe();
 
     /// <summary>
     /// Finds the SetAutoCalcFields call on the same variable that always runs before the insertion target:
     /// the nearest one among the preceding siblings of the target and of each statement around it. A call
-    /// inside a branch is not a sibling, so it is not found. Null when the nearest call has no arguments
-    /// (it clears the list) or when a directive might make the call conditional; a new call is then
-    /// inserted, which is always correct because repeated calls add to the list.
+    /// inside a branch is not a sibling, so it is not found. Null when a statement in between may reset the
+    /// list or when a directive might make the call conditional; a new call is then inserted, which is
+    /// always correct because repeated calls add to the list.
     /// </summary>
     private static ExpressionStatementSyntax? FindExistingCall(
         CalcFieldsCall call, SemanticModel semanticModel, CancellationToken cancellationToken)
@@ -225,22 +225,60 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 if (siblings[i + 1].GetFirstToken().ContainsDirectives)
                     return null;
 
-                if (siblings[i] is ExpressionStatementSyntax statement
-                    && statement.Expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } invocation
-                    && memberAccess.Name.Identifier.ValueText is { } methodName
-                    && SemanticFacts.IsSameName(methodName, SetAutoCalcFieldsMethodName)
-                    && GetReceiverSymbol(memberAccess.Expression, semanticModel, cancellationToken) is { } receiver
-                    && call.Variable.Equals(receiver))
+                if (siblings[i].DescendantNodesAndSelf().Any(
+                    node => ResetsAutoCalcFields(node, call.Variable, semanticModel, cancellationToken)))
                 {
-                    return invocation.ArgumentList is { Arguments.Count: > 0 } && !statement.ContainsDirectives
-                        ? statement
-                        : null;
+                    return null;
+                }
+
+                if (siblings[i] is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } } statement
+                    && IsSetAutoCalcFields(memberAccess, call.Variable, semanticModel, cancellationToken))
+                {
+                    return statement.ContainsDirectives ? null : statement;
                 }
             }
         }
 
         return null;
     }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> may reset the variable's list of automatically calculated fields:
+    /// <c>Clear(Rec)</c>, <c>Rec := Other</c>, or SetAutoCalcFields without arguments (with or without
+    /// parentheses). Reset and the filter methods are deliberately not included.
+    /// </summary>
+    private static bool ResetsAutoCalcFields(
+        SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        switch (node)
+        {
+            case InvocationExpressionSyntax { ArgumentList.Arguments: { Count: 1 } arguments } invocation:
+                return semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol method
+                    && method.MethodKind == EnumProvider.MethodKind.BuiltInMethod
+                    && SemanticFacts.IsSameName(method.Name, "Clear")
+                    && IsVariable(arguments[0], variable, semanticModel, cancellationToken);
+
+            case MemberAccessExpressionSyntax memberAccess:
+                return memberAccess.Parent is not InvocationExpressionSyntax { ArgumentList.Arguments.Count: > 0 }
+                    && IsSetAutoCalcFields(memberAccess, variable, semanticModel, cancellationToken);
+
+            case AssignmentStatementSyntax assignment:
+                return IsVariable(assignment.Target, variable, semanticModel, cancellationToken);
+
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsSetAutoCalcFields(MemberAccessExpressionSyntax memberAccess, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        memberAccess.Name.Identifier.ValueText is { } methodName
+            && SemanticFacts.IsSameName(methodName, SetAutoCalcFieldsMethodName)
+            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken);
+
+    private static bool IsVariable(CodeExpressionSyntax expression, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        GetVariableSymbol(expression, semanticModel, cancellationToken) is { } symbol && variable.Equals(symbol);
 
     private static bool IsSameField(CodeExpressionSyntax left, CodeExpressionSyntax right,
         SemanticModel semanticModel, CancellationToken cancellationToken)
