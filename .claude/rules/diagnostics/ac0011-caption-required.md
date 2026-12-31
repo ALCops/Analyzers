@@ -74,4 +74,4 @@ The receiver axis is the source expression of a page field control: it decides w
 - The fixtures that accept a `RunObject` caption are skipped below SDK 15.0: the harness compiles at the SDK's current release, so an older SDK sits below the gate and reports the action.
 - `HasDiagnosticBelowRuntimeGate` sets `ParseOptions` to runtime 14.0 to prove the gate on newer SDKs; it needs an SDK that knows runtime 14.0.
 - A target from a symbol package was verified once against the Base Application 29.1 package (page `Customer List`: not reported); it is not part of the suite because the harness has no packages in CI.
-- Analysis-view fixtures are gated on 18.0.36 (`PageAnalysisView` requires the net10.0 SDK); the same-module page-extension fixtures are gated on 13.0.
+- Analysis-view fixtures are gated on 18.0.36 (`PageAnalysisView` requires the net10.0 SDK); the same-module page-extension and report-extension fixtures are gated on 13.0, the `this.Rec` fixtures on 14.0.
