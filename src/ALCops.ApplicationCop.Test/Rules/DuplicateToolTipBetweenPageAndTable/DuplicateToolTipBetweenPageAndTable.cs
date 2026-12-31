@@ -34,8 +34,14 @@ namespace ALCops.ApplicationCop.Test
         public async Task HasDiagnostic(string testCase)
         {
             RequireMinimumVersion(
+                "13.0",
+                "The ToolTip property on table fields requires runtime version 13.0.");
+
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelf"],
+                testCase,
                 "14.0",
-                "No support for ToolTip property on table objects before AL version 14");
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -64,8 +70,14 @@ namespace ALCops.ApplicationCop.Test
         public async Task NoDiagnostic(string testCase)
         {
             RequireMinimumVersion(
+                "13.0",
+                "The ToolTip property on table fields requires runtime version 13.0.");
+
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelf"],
+                testCase,
                 "14.0",
-                "No support for ToolTip property on table objects before AL version 14");
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);

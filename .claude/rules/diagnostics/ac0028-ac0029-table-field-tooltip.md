@@ -46,7 +46,9 @@ Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport eleme
 ## Deliberate non-reports
 
 - Obsolete pages and page extensions.
+- Page customizations are not registered: a field control added there cannot carry a `ToolTip` (AL0786, see SDK facts), so neither rule has anything to compare.
 - AC0028 stays silent when the table field comes from a symbol package (`IsSourceSymbol`): the developer cannot add a ToolTip there. AC0029 still applies, because the change is on the page.
+- AC0028 stays silent on system fields (`SystemId`, `SystemCreatedAt`, `SystemRowVersion` and the others) through the same `IsSourceSymbol` check: the compiler synthesizes them without a declaring syntax reference, and there is no field declaration to put a ToolTip on. AC0029 never applies, because they have no ToolTip.
 - Controls whose source expression is not a field access (a variable, a method call, a computed expression) have no table field to compare with.
 - AC0029 compares the text only, case-sensitively and in full; a different text counts as an override. `Locked`, `Comment` and `MaxLength` are not compared (Known issues).
 
@@ -60,10 +62,14 @@ Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport eleme
 
 ## SDK facts
 
-- `SourceControlSymbol.RelatedFieldSymbol` is the `FieldSymbol` of the bound source expression whenever that is a `BoundFieldAccess`, whatever its receiver, and null otherwise (the same at 12.0).
-- Microsoft's code action that moves a ToolTip to the table field (`ToolTipsToTableFieldCodeFixProvider`) is offered only when the source expression is spelled `Rec."Field"`, so the other forms need a manual edit.
-- `IRequestPageExtensionTypeSymbol` is not an `IPageExtensionBaseTypeSymbol`, so `GetFlattenedControls()` returns null for it; registering the kind alone would not cover request page extensions.
+Files are in `../nav-sdk-source`; the namespace prefix `Microsoft.Dynamics.Nav.CodeAnalysis` is left out of the folder names.
+
+- `SourceControlSymbol.RelatedFieldSymbol` is the `FieldSymbol` of the bound source expression whenever that is a `BoundFieldAccess`, whatever its receiver, and null otherwise (checked at 30.0.47, `Symbols/SourceControlSymbol.cs`; same assignment at 12.0.13, 13.0.14, 14.0.17 and 18.0.41).
+- `SynthesizedFieldSymbol.DeclaringSyntaxReference` is null, and `IsSourceSymbol()` tests exactly that reference (checked at 30.0.47, `Symbols.Synthesized/SynthesizedFieldSymbol.cs` and `SymbolExtensions.cs`; the null reference is the same at 12.0.13, 13.0.14, 14.0.17 and 18.0.41).
+- The `ToolTip` of a page field has extension modifiability but no customization modifiability, and `ValidateControlProperties` rejects such a property on a control added by a page customization with AL0786 (checked at 30.0.47 and 13.0.14, `InternalSyntax/ObjectParser.cs`, `SemanticFacts.cs` and `Symbols/PageCustomizationObjectMembers.cs`; the error was confirmed by compiling at 18.0.41).
+- From SDK 16.0 on, Microsoft's code action that moves a ToolTip to the table field is offered only when the source expression is spelled `Rec."Field"`, so the other forms need a manual edit; 13.0.14 and 15.0.21 have no receiver check (checked at 30.0.47, `Workspaces.CodeRefactoring.Providers/ToolTipsToTableFieldCodeFixProvider.cs`; the check is also in 16.0.27, 17.0.33 and 18.0.41).
+- `IRequestPageExtensionTypeSymbol` is not an `IPageExtensionBaseTypeSymbol`, so `GetFlattenedControls()` returns null for it; registering the kind alone would not cover request page extensions (checked at 30.0.47, `IRequestPageExtensionTypeSymbol.cs`; same interface list at 12.0.13, 13.0.14, 14.0.17 and 18.0.41).
 
 ## Test notes
 
-- Every test method requires SDK 14.0, which also covers the 13.0 gate for same-module extension targets and the 14.0 gate for `this`.
+- Every test method requires SDK 13.0: table fields have no `ToolTip` before that, and it is also the minimum for the fixtures that extend an object of the same module. `ThisSelf` requires 14.0 for the `this` keyword.
