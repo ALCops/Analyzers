@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
 namespace ALCops.LinterCop.Test
@@ -112,6 +115,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("RecordRefArgument")]
         [TestCase("DataItemNestedBareWithOuterArgument")]
         [TestCase("CodeunitThisArgument")]
+        [TestCase("PageThisArgument")]
         [TestCase("PublicPageMethodThisSelf")]
         [TestCase("RequestPageLocalMethodWithRec")]
         [TestCase("RequestPageThisSelfLocalMethodWithRec")]
@@ -127,6 +131,7 @@ namespace ALCops.LinterCop.Test
             SkipTestIfVersionIsTooLow(
                 [
                     "CodeunitThisArgument",
+                    "PageThisArgument",
                     "PublicPageMethodThisSelf",
                     "RequestPageThisSelfLocalMethodWithRec",
                     "TableNoOnRunCodeunitMethodThisSelfWithRec",
@@ -165,6 +170,50 @@ namespace ALCops.LinterCop.Test
 
             fixture.NoException(code.Replace("[|", "").Replace("|]", ""));
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.UnnecessaryRecordParameterInMethodCall);
+        }
+
+        [Test]
+        [TestCase("BareSelfWithThisArgument", "this")]
+        [TestCase("ExternalThisSelfMethodCall", "this")]
+        [TestCase("RecSelfWithThisArgument", "this")]
+        [TestCase("ThisSelfWithRecArgument", "Rec")]
+        [TestCase("RecSelf", "Rec")]
+        [TestCase("InternalTableMethodCall", "Rec")]
+        [TestCase("ExternalRecordMethodCall", "MyTable")]
+        [TestCase("XmlPortElementNamed", "MyElement")]
+        public async Task MessageNamesArgumentAsWritten(string testCase, string argumentName)
+        {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "BareSelfWithThisArgument",
+                    "ExternalThisSelfMethodCall",
+                    "RecSelfWithThisArgument",
+                    "ThisSelfWithRecArgument",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var markup = new CodeMarkup(await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false));
+
+            var diagnostics = new DiagnosticFixture().GetDiagnostics(markup.Code);
+
+            Assert.That(diagnostics, Has.Length.EqualTo(1));
+            Assert.That(diagnostics[0].GetMessage(), Does.StartWith($"The record variable '{argumentName}' "));
+        }
+
+        private sealed class DiagnosticFixture : AnalyzerTestFixture
+        {
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override DiagnosticAnalyzer CreateAnalyzer() => new Analyzers.UnnecessaryRecordParameterInMethodCall();
+
+            public ImmutableArray<Diagnostic> GetDiagnostics(string code) =>
+                CreateDocumentFromCode(code).Project
+                    .GetCompilationAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult()!
+                    .WithAnalyzers(ImmutableArray.Create(CreateAnalyzer()), cancellationToken: CancellationToken.None)
+                    .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
         }
     }
 }
