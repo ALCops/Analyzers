@@ -314,8 +314,22 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             return false;
         }
 
-        return true;
+        return !IsDeclarationName(idName);
     }
+
+    // The name of a page control, an action, a view on a page or an xmlport node is a declaration: it can only
+    // match itself, and in a group it would be compared to an equally spelled expression (`field(quantity; quantity)`).
+    private static bool IsDeclarationName(IdentifierNameSyntax idName) =>
+        idName.Parent switch
+        {
+            ControlBaseSyntax control => control.Name == idName,
+            ActionBaseSyntax action => action.Name == idName,
+            PageViewSyntax view => view.Name == idName,
+            XmlPortNodeSyntax node => node.Name == idName,
+            // Older SDKs have no analysis views. The name is the only identifier directly under the node.
+            var parent => EnumProvider.SyntaxKind.PageAnalysisView != default
+                && parent?.Kind == EnumProvider.SyntaxKind.PageAnalysisView
+        };
 
     private static bool IsEmptyList(SyntaxNode node) =>
         node switch
@@ -588,8 +602,11 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
     }
 
     // Only a reference whose position decides what it names gets a role: a property value, an object reference
-    // (page part, table element) and an attribute argument. All other identifiers share the empty role, so
-    // references in a method body still need one semantic call per spelling. Properties are never inside a scope.
+    // (page part, table element), an attribute argument and the name after a dot, which the receiver decides
+    // (`Customer.Name` and `Vendor.Name`). All other identifiers share the empty role, so they still need one
+    // semantic call per spelling in a method body. Properties are never inside a scope.
+    // Outside a method, the data item around a name decides which table its field is in (`CalcFields = Amount`,
+    // `column(Total; Amount * 2)`), so it is part of the role.
     // A name in a filter or link is keyed by its position, because every filter, and either side of a condition
     // (`where(Code = field(Code))`), can name the field of another table. Such a name rarely repeats in a filter.
     // The names on either side of `::` are keyed by their position too: the receiver decides which field is before
@@ -604,11 +621,25 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             return $"position {identifier.Position}";
         }
 
-        return identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
-            || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null)
-                ? GetReferenceRole(identifier)
-                : string.Empty;
+        var role = string.Empty;
+        if (identifier.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == identifier)
+        {
+            role = $"member {memberAccess.Expression}";
+        }
+        else if (identifier.Parent is ObjectNameOrIdSyntax or ObjectNameReferenceSyntax
+            || (scope is null && identifier.FirstAncestorOrSelf<PropertySyntax>() is not null))
+        {
+            role = GetReferenceRole(identifier);
+        }
+
+        return scope is null ? $"{role} {GetDataItem(identifier)?.Position}" : role;
     }
+
+    // The `add` and `modify` blocks of a report extension stand for the data item they name.
+    private static SyntaxNode? GetDataItem(SyntaxNode node) =>
+        node.FirstAncestorOrSelf<SyntaxNode>(
+            ancestor => ancestor is ReportDataItemSyntax or QueryDataItemSyntax or XmlPortTableElementSyntax
+                or ReportExtensionDataSetAddColumnSyntax or ReportExtensionDataSetModifySyntax);
 
     private static bool IsFilterOrLink(SyntaxNode? node) =>
         node is PropertyExpressionSyntax or QueryDataItemLinkExpressionSyntax;
