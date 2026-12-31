@@ -127,7 +127,7 @@ public sealed class BuiltInDateTimeMethod : DiagnosticAnalyzer
 
         var navTypeKind =
             value.Type?.GetNavTypeKindSafe()
-            ?? value.GetSymbol()?.OriginalDefinition.GetTypeSymbol().GetNavTypeKindSafe()
+            ?? value.GetSymbolSafe()?.OriginalDefinition.GetTypeSymbol().GetNavTypeKindSafe()
             ?? EnumProvider.NavTypeKind.None;
 
         return navTypeKind == EnumProvider.NavTypeKind.Variant

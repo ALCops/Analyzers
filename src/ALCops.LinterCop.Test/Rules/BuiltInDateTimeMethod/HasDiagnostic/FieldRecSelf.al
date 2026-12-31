@@ -1,0 +1,36 @@
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; "My Date"; Date) { }
+        field(3; "My Time"; Time) { }
+        field(4; "My DateTime"; DateTime) { }
+    }
+
+    trigger OnInsert()
+    var
+        MyDate: Date;
+        MyTime: Time;
+        MyInteger: Integer;
+    begin
+        MyDate := [|DT2Date(Rec."My DateTime")|];
+        MyTime := [|DT2Time(Rec."My DateTime")|];
+        MyInteger := [|Date2DMY(Rec."My Date", 1)|];
+        MyInteger := [|Date2DWY(Rec."My Date", 2)|];
+        Evaluate(MyInteger, [|Format(Rec."My Time", 0, '<HOURS24>')|]);
+    end;
+
+    procedure MyProcedure()
+    var
+        MyDate: Date;
+        MyTime: Time;
+        MyInteger: Integer;
+    begin
+        MyDate := [|DT2Date(Rec."My DateTime")|];
+        MyTime := [|DT2Time(Rec."My DateTime")|];
+        MyInteger := [|Date2DMY(Rec."My Date", 1)|];
+        MyInteger := [|Date2DWY(Rec."My Date", 2)|];
+        Evaluate(MyInteger, [|Format(Rec."My Time", 0, '<HOURS24>')|]);
+    end;
+}
