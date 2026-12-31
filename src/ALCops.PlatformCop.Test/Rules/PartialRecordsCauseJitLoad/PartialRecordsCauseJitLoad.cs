@@ -58,8 +58,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteOnRunFieldNamedLikeLocalPassed")]
         [TestCase("PartialDeleteRecordRefSetLoadFieldsAfterReopen")]
         [TestCase("PartialDeleteRecordRefReopenedAfterDelete")]
-        [TestCase("PartialDeleteRecordRefAssignedToOther")]
         [TestCase("PartialDeleteRecordAssigned")]
+        [TestCase("PartialDeleteRecordRefAssignedToOtherAfterDelete")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -149,6 +149,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteRecordRefClosed")]
         [TestCase("PartialDeleteRecordRefGetTable")]
         [TestCase("PartialDeleteRecordRefAssigned")]
+        [TestCase("PartialDeleteRecordRefAliasReset")]
+        [TestCase("PartialDeleteRecordRefAssignedToOther")]
+        [TestCase("PartialDeleteRecordRefVariantAliasReset")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(

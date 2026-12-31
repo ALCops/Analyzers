@@ -218,13 +218,14 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         {
             base.VisitAssignmentStatement(operation);
 
-            // Assigning a RecordRef points it at another table instance; assigning a Record copies the buffer.
-            if (operation.Target?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef &&
-                GetLocalVariableName(operation.Target) is { } name &&
-                _flowState.TryGetValue(name, out var flags))
-            {
-                flags.ResetFlags();
-            }
+            // Assigning a Record copies the buffer. Assigning a RecordRef makes both variables (the target can
+            // be a Variant) refer to one table instance: a RecordRef target leaves its own, and the source can
+            // now be reset through the target.
+            if (operation.Target?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef)
+                ResetLocalVariable(operation.Target);
+
+            if (operation.Value?.UnwrapConversions().Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef)
+                ResetLocalVariable(operation.Value);
         }
 
         #region Control flow overrides
@@ -460,10 +461,14 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 if (!isBuiltIn && argument.Parameter is { IsVar: false, ParameterType: IRecordTypeSymbol })
                     continue;
 
-                var name = GetLocalVariableName(argument.Value);
-                if (name is not null && _flowState.TryGetValue(name, out var flags))
-                    flags.ResetFlags();
+                ResetLocalVariable(argument.Value);
             }
+        }
+
+        private void ResetLocalVariable(IOperation? value)
+        {
+            if (GetLocalVariableName(value) is { } name && _flowState.TryGetValue(name, out var flags))
+                flags.ResetFlags();
         }
 
         #endregion
