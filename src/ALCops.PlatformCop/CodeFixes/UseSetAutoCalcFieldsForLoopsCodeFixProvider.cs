@@ -223,8 +223,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             current = current.Parent?.FirstAncestorOrSelf<StatementSyntax>())
         {
             // A reset after the target in an enclosing loop runs before the target's next iteration.
-            if (current != call.Target
-                && IsLoop(current)
+            if (IsLoop(current)
                 && MayResetAutoCalcFields(current, call.Variable, semanticModel, cancellationToken))
             {
                 return null;
@@ -466,8 +465,8 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// Finds the statement that fetches the first record of the loop, because SetAutoCalcFields must run
     /// before it to take effect. Walks outward from the loop: back over the preceding siblings, then the
     /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
-    /// procedure that gets the record) is only used when no certain fetch precedes it. Null when nothing
-    /// fetches the record, as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
+    /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
+    /// one. Null when nothing fetches the record, as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
     /// or when the list may be reset between the fetch and the loop.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
@@ -477,9 +476,13 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
             .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
 
-        // The condition of a while loop is the fetch itself.
+        // The condition of a while loop is the fetch itself, so a reset in its body precedes the next fetch.
         if (current is WhileStatementSyntax)
-            return InsertableOrNull(current);
+        {
+            return MayResetAutoCalcFields(current, variable, semanticModel, cancellationToken)
+                ? null
+                : InsertableOrNull(current);
+        }
 
         while (current is not null)
         {
@@ -496,7 +499,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                     return siblings[i];
 
                 if (fetches.Count > 0)
-                    possibleTarget ??= siblings[i];
+                    possibleTarget = siblings[i];
             }
 
             StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
@@ -520,7 +523,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                     return InsertableOrNull(enclosing);
 
                 if (fetches.Count > 0)
-                    possibleTarget ??= InsertableOrNull(enclosing);
+                    possibleTarget = InsertableOrNull(enclosing);
             }
 
             current = enclosing;

@@ -105,6 +105,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("FetchBeforeConditionalFetch")]
     [TestCase("FetchBeforeProcedureCall")]
     [TestCase("OuterLoopVariableInInnerLoop")]
+    [TestCase("TwoProcedureCallsBeforeLoop")]
+    [TestCase("TwoBranchFetchesBeforeLoop")]
+    [TestCase("ProcedureCallThenConditionProcedure")]
     [TestCase("IfFindSetWithoutParentheses")]
     [TestCase("MultiLineArgumentsWithComments")]
     [TestCase("ExistingCallAppendMultiLineArguments")]
@@ -222,6 +225,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ResetAfterFetchInBlock")]
     [TestCase("NoFetchInMethod")]
     [TestCase("ResetInLoopAroundTarget")]
+    [TestCase("ResetInWhileBody")]
+    [TestCase("ExistingCallBeforeWhileWithReset")]
     public async Task NoFix(string testCase)
     {
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
