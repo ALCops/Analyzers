@@ -23,8 +23,54 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("NoBrackets")]
+        [TestCase("RecordCallNamedVariable")]
+        [TestCase("RecordCallRecSelf")]
+        [TestCase("RecordCallRecSelfInTableExtension")]
+        [TestCase("RecordCallBareSelf")]
+        [TestCase("RecordCallBareSelfInTableExtension")]
+        [TestCase("RecordCallThisSelf")]
+        [TestCase("RecordCallThisSelfInTableExtension")]
+        [TestCase("RecordCallOnRunRec")]
+        [TestCase("RecordCallOnRunBare")]
+        [TestCase("RecordCallPageRec")]
+        [TestCase("RecordCallRequestPageRec")]
+        [TestCase("RecordCallPageExtensionRec")]
+        [TestCase("RecordCallPageBare")]
+        [TestCase("RecordCallRequestPageBare")]
+        [TestCase("RecordCallPageExtensionBare")]
+        [TestCase("RecordCallPageThisRec")]
+        [TestCase("RecordCallRequestPageThisRec")]
+        [TestCase("RecordCallDataItemNamed")]
+        [TestCase("RecordCallDataItemBare")]
+        [TestCase("RecordCallDataItemNestedBare")]
+        [TestCase("RecordCallXmlportElementNamed")]
+        [TestCase("RecordCallReportExtensionRequestPageNamed")]
+        [TestCase("RecordCallNamespaced")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RecordCallRecSelfInTableExtension",
+                    "RecordCallBareSelfInTableExtension",
+                    "RecordCallPageExtensionRec",
+                    "RecordCallPageExtensionBare",
+                    "RecordCallReportExtensionRequestPageNamed",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RecordCallThisSelf",
+                    "RecordCallThisSelfInTableExtension",
+                    "RecordCallPageThisRec",
+                    "RecordCallRequestPageThisRec",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -33,8 +79,20 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("Brackets")]
+        [TestCase("UserProcedureBareSelf")]
+        [TestCase("UserProcedureRecSelf")]
+        [TestCase("UserProcedureThisSelf")]
+        [TestCase("UserProcedureNamedVariable")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "UserProcedureThisSelf",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                  .ConfigureAwait(false);
 
@@ -45,8 +103,33 @@ namespace ALCops.FormattingCop.Test
         [TestCase("CurrentDateTime")]
         [TestCase("CompanyName")]
         [TestCase("TableCaption")]
+        [TestCase("RecordCallRecSelf")]
+        [TestCase("RecordCallBareSelf")]
+        [TestCase("RecordCallThisSelf")]
+        [TestCase("RecSelfInIfCondition")]
+        [TestCase("RecSelfBeforeElse")]
+        [TestCase("RecSelfBeforeEnd")]
+        [TestCase("RecSelfBeforeBlockComment")]
+        [TestCase("RecSelfBeforeLineComment")]
+        [TestCase("RecSelfAfterLeadingComment")]
+        [TestCase("BareSelfInIfCondition")]
+        [TestCase("BareSelfBeforeElse")]
+        [TestCase("BareSelfBeforeEnd")]
+        [TestCase("BareSelfBeforeBlockComment")]
+        [TestCase("BareSelfBeforeLineComment")]
+        [TestCase("BareSelfAfterLeadingComment")]
+        [TestCase("ThisSelfBeforeLineComment")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RecordCallThisSelf",
+                    "ThisSelfBeforeLineComment",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
 
