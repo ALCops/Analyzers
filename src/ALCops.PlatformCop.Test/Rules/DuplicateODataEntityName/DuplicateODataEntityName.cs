@@ -217,7 +217,7 @@ namespace ALCops.PlatformCop.Test
                     syntaxTrees: [SyntaxTree.ParseObjectText(code)],
                     options: new CompilationOptions())
                 .WithReferenceLoader(new PackagedSymbolsLoader(dependencyModule))
-                .WithReferences([new SymbolReferenceSpecification(dependencyModule)]);
+                .WithReferences([new SymbolReferenceSpecification(dependencyModule.Publisher, dependencyModule.Name, dependencyModule.Version, appId: dependencyModule.AppId)]);
             AssertNoErrors(compilation);
 
             return await compilation
