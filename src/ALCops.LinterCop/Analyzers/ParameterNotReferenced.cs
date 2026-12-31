@@ -106,6 +106,15 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         public override void VisitParameterReferenceExpression(IParameterReferenceExpression operation) =>
             unconfirmed.Remove(operation.Parameter);
 
+        // The implicit Rec receiver of a bare record call carries the whole object as its syntax, so only
+        // the receiver of a member access (OtherPage.MyProtectedVar) may confirm a candidate. It is read
+        // from syntax because IGlobalReferenceExpression has no Instance on the oldest supported SDK.
+        public override void VisitGlobalReferenceExpression(IGlobalReferenceExpression operation)
+        {
+            if (operation.Syntax is MemberAccessExpressionSyntax memberAccess)
+                ConfirmByName(memberAccess.Expression);
+        }
+
         // The SDK walker does not descend into these member accesses; visit their receiver.
         public override void VisitTestPartAccess(ITestPartAccess operation) => Visit(operation.Instance);
         public override void VisitTestFilterAccess(ITestFilterAccess operation) => Visit(operation.Instance);
@@ -123,9 +132,11 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
 
         // Nor into is/as and conditional expressions, which the netstandard SDK cannot name;
         // inside them (and the leaves) a candidate is confirmed by name, as before binding.
-        public override void DefaultVisit(IOperation operation)
+        public override void DefaultVisit(IOperation operation) => ConfirmByName(operation.Syntax);
+
+        private void ConfirmByName(SyntaxNode? syntax)
         {
-            foreach (SyntaxNode node in operation.Syntax?.DescendantNodesAndSelf() ?? [])
+            foreach (SyntaxNode node in syntax?.DescendantNodesAndSelf() ?? [])
             {
                 if (node is not IdentifierNameSyntax identifier)
                     continue;
