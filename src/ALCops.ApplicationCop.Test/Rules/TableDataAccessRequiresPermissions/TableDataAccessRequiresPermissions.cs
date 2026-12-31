@@ -25,7 +25,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ProcedureCallsExtended")]
         [TestCase("GetBySystemId")]
         [TestCase("Count")]
-        [TestCase("ImplicitSelfCallInTable")]
+        [TestCase("RecSelfCallInTable")]
         [TestCase("ThisKeywordSelfCallInTable")]
         [TestCase("XmlPorts")]
         [TestCase("Queries")]
@@ -45,19 +45,39 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ReportAccessByPermissionMissingChar")]
         [TestCase("ReportAccessByPermissionOtherTable")]
         [TestCase("ReportAccessByPermissionExecute")]
+        [TestCase("BareSelfCallInTable")]
+        [TestCase("BareSelfCallInTableWithoutParentheses")]
+        [TestCase("RecSelfCallInTableExtension")]
+        [TestCase("ThisSelfCallInTableExtension")]
+        [TestCase("NamedVariableNamespaced")]
+        [TestCase("OnRunRec")]
+        [TestCase("OnRunBareSelf")]
+        [TestCase("OnRunBareSelfWithoutParentheses")]
+        [TestCase("RequestPageNamedVariable")]
+        [TestCase("RequestPageRec")]
+        [TestCase("RequestPageThisRec")]
+        [TestCase("RequestPageBareSelf")]
+        [TestCase("RequestPageBareSelfWithoutParentheses")]
+        [TestCase("XmlPortRequestPageRec")]
+        [TestCase("XmlPortRequestPageBareSelf")]
+        [TestCase("ReportExtensionRequestPageNamedVariable")]
+        [TestCase("ReportDataItemNamed")]
+        [TestCase("ReportDataItemBareSelf")]
+        [TestCase("ReportDataItemBareSelfWithoutParentheses")]
+        [TestCase("XmlPortTableElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ThisKeywordSelfCallInTable", "DataTransferThisKeywordMissingModify"],
+                ["ThisKeywordSelfCallInTable", "DataTransferThisKeywordMissingModify", "ThisSelfCallInTableExtension", "RequestPageThisRec"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["BareCallInTableExtension"],
+                ["BareCallInTableExtension", "RecSelfCallInTableExtension", "ReportExtensionRequestPageNamedVariable"],
                 testCase,
                 "13.0",
-                "No support for tableextensions when target itself is already declared in the same module");
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -87,10 +107,10 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("TestPermissionsDisabled")]
         [TestCase("GetBySystemIdWithPermissions")]
         [TestCase("CountWithPermissions")]
-        [TestCase("ImplicitSelfCallWithInherentPermissions")]
+        [TestCase("RecSelfCallWithInherentPermissions")]
         [TestCase("DottedTableNameWithPermissions")]
         [TestCase("TableTypeTemporaryVariable")]
-        [TestCase("TableTypeTemporaryImplicitSelf")]
+        [TestCase("TableTypeTemporaryRecSelf")]
         [TestCase("XmlPortUseTemporary")]
         [TestCase("NextWithPermissions")]
         [TestCase("PageSourceTableNext")]
@@ -106,13 +126,28 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ReportAccessByPermissionDelete")]
         [TestCase("PageAccessByPermissionOtherTable")]
         [TestCase("ReportAccessByPermissionLowercase")]
+        [TestCase("BareSelfCallWithInherentPermissions")]
+        [TestCase("TableTypeTemporaryBareSelf")]
+        [TestCase("PageBareSelf")]
+        [TestCase("PageThisRec")]
+        [TestCase("PageExtensionRec")]
+        [TestCase("PageExtensionBareSelf")]
+        [TestCase("RequestPageWithPermissions")]
+        [TestCase("ReportDataItemUseTemporary")]
+        [TestCase("XmlPortUseTemporaryTableElementNamed")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["PageExtensionSourceTable"],
+                ["PageThisRec"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                ["PageExtensionSourceTable", "PageExtensionRec", "PageExtensionBareSelf"],
                 testCase,
                 "13.0",
-                "No support for tableextensions when target itself is already declared in the same module");
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -140,8 +175,21 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("DeleteAllAddsReadAndDelete")]
         [TestCase("ModifyAllAddsReadAndModify")]
         [TestCase("DataTransferExistingPermissions")]
+        [TestCase("BareSelfCallInTable")]
+        [TestCase("ThisSelfCallInTable")]
+        [TestCase("OnRunBareSelf")]
+        [TestCase("RequestPageRec")]
+        [TestCase("RequestPageBareSelf")]
+        [TestCase("RequestPageExistingPermissions")]
+        [TestCase("XmlPortRequestPageRec")]
         public async Task HasFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelfCallInTable"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var currentCode = await File.ReadAllTextAsync(
                 Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
@@ -162,6 +210,7 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("ObjectWideAddsAllTables", "MyCodeunit")]
         [TestCase("ObjectWidePragmaSuppressed", "MyCodeunit")]
+        [TestCase("ObjectWideRequestPage", "MyReport")]
         public async Task HasFixObjectWide(string testCase, string objectName)
         {
             var currentCode = await File.ReadAllTextAsync(
@@ -180,6 +229,27 @@ namespace ALCops.ApplicationCop.Test
 
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticIds.TableDataAccessRequiresPermissions,
                 $"ALCops: Add all missing permissions to '{objectName}'");
+        }
+
+        // NoCodeFix synthesises a diagnostic when the analyzer reports none; the HasDiagnostic cases
+        // ReportExtensionRequestPageNamedVariable and BareCallInTableExtension prove both are reported.
+        [Test]
+        [TestCase("BareSelfCallInTableExtension")]
+        [TestCase("RequestPageInReportExtension")]
+        public async Task NoFix(string testCase)
+        {
+            RequireMinimumVersion("13.0", "No support for extensions when the target itself is declared in the same module");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<TableDataAccessRequiresPermissionsCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.NoCodeFix(code, DiagnosticDescriptors.TableDataAccessRequiresPermissions);
         }
     }
 }
