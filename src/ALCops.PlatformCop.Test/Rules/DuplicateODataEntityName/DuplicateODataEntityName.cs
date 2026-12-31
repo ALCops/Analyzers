@@ -42,6 +42,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PrimaryKeyCollisionThisNamedVariable")]
         [TestCase("PrimaryKeyCollisionXRec")]
         [TestCase("PrimaryKeyCollisionNamedVariableOfOtherTable")]
+        [TestCase("PrimaryKeyCollisionGlobalVariableNamedLikeField")]
         [TestCase("PrimaryKeyCollisionNamespacedRecSelf")]
         [TestCase("PrimaryKeyCollisionNamespacedBareSelf")]
         [TestCase("PrimaryKeyCollisionNamespacedNamedVariable")]
@@ -148,6 +149,7 @@ namespace ALCops.PlatformCop.Test
                 "ReferencedPagePrimaryKeyThisRecSelf",
                 "ReferencedPagePrimaryKeyUnquotedRecSelf",
                 "ReferencedPagePrimaryKeyUnquotedBareSelf",
+                "ReferencedPagePrimaryKeyNamedLikeGlobalVariable",
                 "ReferencedPagePrimaryKeyOnSiblingRecSelf")] string testCase,
             [Values] bool packaged)
         {
