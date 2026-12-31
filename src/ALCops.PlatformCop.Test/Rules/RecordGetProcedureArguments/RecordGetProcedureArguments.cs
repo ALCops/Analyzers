@@ -106,6 +106,12 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
+            ["OptionArgumentOtherFieldParenthesizedInstance"],
+            testCase,
+            "14.0",
+            "A parenthesized field before '::' is a syntax error (AL0104) on compilers older than runtime 14.0.");
+
+        SkipTestIfVersionIsTooLow(
             [
                 "GetThisSelf",
                 "GetThisSelfInTableExtension",
@@ -216,6 +222,12 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("GetImplicitPrimaryKey")]
     public async Task NoDiagnostic(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            ["OptionArgumentParenthesizedInstance"],
+            testCase,
+            "14.0",
+            "A parenthesized field before '::' is a syntax error (AL0104) on compilers older than runtime 14.0.");
+
         SkipTestIfVersionIsTooLow(
             [
                 "OptionArgumentThisSelf",
