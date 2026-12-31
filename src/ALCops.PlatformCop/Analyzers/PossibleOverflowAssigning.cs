@@ -15,6 +15,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
     // Diagnostic property that tells the CopyStr code fix the overflow is numeric, so there is no text to truncate
     internal const string NumericNarrowingProperty = "NumericNarrowing";
 
+    // Diagnostic property that tells the CopyStr code fix the value is a key value of Get, so no argument names its target field
+    internal const string KeyValueProperty = "KeyValue";
+
     private const string GetMethodName = "Get";
     private const string SetFilterMethodName = "SetFilter";
     private const string ValidateMethodName = "Validate";
@@ -324,6 +327,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.PossibleOverflowAssigning,
                     invocation.Arguments[index].Syntax.GetLocation(),
+                    ImmutableDictionary<string, string>.Empty.Add(KeyValueProperty, "true"),
 #if NETSTANDARD2_1
                     $"{argumentType.ToDisplayStringWithReflection()}{lengthSuffix}",
                     fieldType.ToDisplayStringWithReflection()));

@@ -6,7 +6,6 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
 namespace ALCops.PlatformCop.CodeFixes;
@@ -17,8 +16,6 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
     private const string TextClassName = "Text";
     private const string CopyStrMethodName = "CopyStr";
     private const string MaxStrLenMethodName = "MaxStrLen";
-    private const string SetFilterMethodName = "SetFilter";
-    private const string ValidateMethodName = "Validate";
     private const int StartPositionForCopyStr = 1;
 
     private sealed class PossibleOverflowAssigningApplyCopyStrCodeAction : CodeAction.DocumentChangeAction
@@ -58,16 +55,12 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         if (ctx.Diagnostics[0].Properties.ContainsKey(PossibleOverflowAssigning.NumericNarrowingProperty))
             return;
 
-        SyntaxNode node = syntaxRoot.FindNode(span);
-
-        // For Get the arguments are key values, so no argument names the field whose length CopyStr would need,
+        // The arguments of Get are key values: none of them names the field whose length CopyStr would need,
         // and a truncated key silently looks up another record
-        if (GetValueContainer(node) is ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } &&
-            !TakesFieldAsFirstArgument(invocation))
-        {
+        if (ctx.Diagnostics[0].Properties.ContainsKey(PossibleOverflowAssigning.KeyValueProperty))
             return;
-        }
 
+        SyntaxNode node = syntaxRoot.FindNode(span);
         ctx.RegisterCodeFix(CreateCodeAction(node, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
 
@@ -106,16 +99,6 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
             container = container.Parent;
 
         return container;
-    }
-
-    private static bool TakesFieldAsFirstArgument(InvocationExpressionSyntax invocation)
-    {
-        // A bare call inside the record is a lone identifier, without a member access
-        var methodName = (invocation.Expression as MemberAccessExpressionSyntax)?.Name ?? invocation.Expression as IdentifierNameSyntax;
-
-        // ValueText keeps the quotes of MyTable."Validate"(...)
-        return methodName?.Identifier.ValueText?.UnquoteIdentifier() is { } name &&
-            (SemanticFacts.IsSameName(name, ValidateMethodName) || SemanticFacts.IsSameName(name, SetFilterMethodName));
     }
 
     private static async Task<Document> HandleAssignmentStatement(Document document, ExpressionSyntax sourceExpression,

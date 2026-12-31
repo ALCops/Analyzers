@@ -101,11 +101,11 @@ Values that fit stay silent through `Rec`, bare self and `this`: `RecordAccessFi
 | Decision | Rationale |
 |---|---|
 | Not registered when the diagnostic carries the `NumericNarrowing` property | `CopyStr` works on text and AL has no counterpart that narrows a number; the remedy is a range check, which needs a developer decision for the out-of-range case. |
-| The property is a presence marker checked with a shared constant, not a `CodeFixProperties` type | There is no value to parse, so the dual-defined record would add only ceremony. |
+| `NumericNarrowing` and `KeyValue` are presence markers checked with a shared constant, not `CodeFixProperties` types | There is no value to parse, so the dual-defined record would add only ceremony. |
 | Not registered for `Get` | The arguments are key values, so none of them names the field whose length `MaxStrLen` needs, and a truncated key silently looks up another record. Reading the length from the primary key was rejected for that second reason. |
 | The value's direct container decides the shape, not the nearest ancestor of a kind | `Found := MyTable.Get(Value)` has an assignment above the value that is not its target. |
 | `MaxStrLen` gets the field with the receiver as written, or the first argument unchanged when it already names its record | Keeps the author's receiver form. Trivia is stripped from the copy only, so comments and directives are neither lost nor duplicated. |
-| The method name is unquoted before it is compared | `MyTable."Validate"(...)` is reported, so it needs the fix as well; the identifier's `ValueText` keeps the quotes. |
+| `Get` is recognised by the `KeyValue` property the analyzer sets, not by the method name in the syntax | The analyzer has the bound method, while the identifier text keeps the quotes of `MyTable."Validate"(...)` and would lose the fix (`ValidateQuotedMethodName`, `SetFilterQuotedMethodName`). |
 
 ## CodeFix: PossibleOverflowAssigningAppendMaxLengthToLabelCodeFix
 
