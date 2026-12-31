@@ -37,7 +37,7 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
         IEnumerable<IControlSymbol> pageFields = pageTypeSymbol.FlattenedControls
                                                         .Where(e => e.ControlKind == EnumProvider.ControlKind.Field &&
                                                             e.RelatedFieldSymbol is not null &&
-                                                            IsIdentifierValueTextRec(e, ctx));
+                                                            HasSourceRecordReceiver(e, ctx));
 
         foreach (IControlSymbol field in pageFields)
         {
@@ -77,20 +77,17 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
         return input;
     }
 
-    private static bool IsIdentifierValueTextRec(IControlSymbol controlSymbol, SymbolAnalysisContext ctx)
+    // Every way to reach the source record binds to the synthesized Rec global: Rec."No.", this.Rec."No." and the
+    // bare "No.", for which the binder inserts the receiver. xRec is synthesized as well, hence the name check.
+    private static bool HasSourceRecordReceiver(IControlSymbol controlSymbol, SymbolAnalysisContext ctx)
     {
-        if (controlSymbol.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken) is not PageFieldSyntax pageFieldSyntax)
+        if (controlSymbol.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken) is not PageFieldSyntax { Expression: { } expression })
             return false;
 
-        if (pageFieldSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
-            return false;
+        SemanticModel semanticModel = ctx.Compilation.GetSemanticModel(expression.SyntaxTree);
 
-        if (memberAccessExpressionSyntax.Expression is not IdentifierNameSyntax identifierNameSyntax)
-            return false;
-
-        if (identifierNameSyntax.Identifier.ValueText is null)
-            return false;
-
-        return SemanticFacts.IsSameName(identifierNameSyntax.Identifier.ValueText, "Rec");
+        return semanticModel.GetOperation(expression, ctx.CancellationToken) is IFieldAccess { Instance: IGlobalReferenceExpression receiver } &&
+            receiver.GlobalVariable is { IsSynthesized: true } variable &&
+            SemanticFacts.IsSameName(variable.Name, "Rec");
     }
 }
