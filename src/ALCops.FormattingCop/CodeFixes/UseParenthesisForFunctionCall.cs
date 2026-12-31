@@ -45,7 +45,8 @@ public sealed class UseParenthesisForFunctionCallCodeFix : CodeFixProvider
 
     private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        SyntaxNode node = syntaxRoot.FindNode(span);
+        // A call statement without a semicolon (before else or end) has the same span as the call itself.
+        SyntaxNode node = syntaxRoot.FindNode(span, getInnermostNodeForTie: true);
         ctx.RegisterCodeFix(CreateCodeAction(node, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
 
@@ -74,7 +75,10 @@ public sealed class UseParenthesisForFunctionCallCodeFix : CodeFixProvider
                 break;
 
             case var _ when node.Kind == EnumProvider.SyntaxKind.MemberAccessExpression:
-                newNode = SyntaxFactory.InvocationExpression((MemberAccessExpressionSyntax)node);
+                // Trailing trivia moves behind the parentheses: after a line comment they would become part of it.
+                newNode = SyntaxFactory.InvocationExpression(
+                    ((MemberAccessExpressionSyntax)node).WithoutTrailingTrivia())
+                    .WithTriviaFrom(node);
                 break;
 
             default:

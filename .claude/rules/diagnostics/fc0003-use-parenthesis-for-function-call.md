@@ -19,6 +19,32 @@ Registers `RegisterOperationAction` on `OperationKind.InvocationExpression`; mai
 | Built-in methods only (`MethodKind.BuiltInMethod`), zero arguments, last token of the invocation syntax is not `)` | The binder already resolved the call, so the operation tells a parameterless method call apart from a field or variable of the same name. The token test is what distinguishes `Reset` from `Reset()`. |
 | Report on the whole invocation syntax (`Customer.Reset`, `Today`) | It is the node the fix replaces and the natural fixable span. |
 
+### Receiver-form verdicts
+
+The analyzer never reads `Instance`: it reports the invocation syntax whatever the receiver is, so every form binds and reports the same way. The fix sees two shapes only, the lone identifier (bare) and the member access (every other form). Code fix cases are pinned in a table and share that path in the other contexts.
+
+| Form and context | Analyzer | Pinned by | CodeFix |
+|---|---|---|---|
+| Named variable | ok | `RecordCallNamedVariable`, `NoBrackets` | fixed, same path (`TableCaption`) |
+| `Rec` in a table | ok | `RecordCallRecSelf` | fixed (`RecordCallRecSelf`, `RecSelf*`) |
+| Bare self in a table | ok | `RecordCallBareSelf` | fixed (`RecordCallBareSelf`, `BareSelf*`) |
+| `this` in a table | ok | `RecordCallThisSelf` | fixed (`RecordCallThisSelf`, `ThisSelfBeforeLineComment`) |
+| `Rec`, bare and `this` in a tableextension | ok | `RecordCall{Rec,Bare,This}SelfInTableExtension` | same path |
+| `Rec` and bare in `OnRun` of a `TableNo` codeunit | ok | `RecordCallOnRunRec`, `RecordCallOnRunBare` | same path |
+| `Rec`, bare and `this.Rec` on a page | ok | `RecordCallPage{Rec,Bare,ThisRec}` | same path |
+| `Rec` and bare in a pageextension | ok | `RecordCallPageExtension{Rec,Bare}` | same path |
+| `this.Rec` in a pageextension | n/a, does not compile (AL0847) | | |
+| `Rec`, bare and `this.Rec` in a report request page | ok | `RecordCallRequestPage{Rec,Bare,ThisRec}` | same path |
+| Request page of an xmlport | same path as the report request page, not pinned | | same path |
+| Named variable and target data item in a reportextension request page | ok | `RecordCallReportExtensionRequestPageNamed` | same path |
+| `Rec` and bare in a reportextension request page | n/a, does not compile (AL0161 for `Rec`, AL0118 bare) | | |
+| Report data item trigger, named, bare and nested bare | ok | `RecordCallDataItem{Named,Bare,NestedBare}` | same path |
+| Query data item | n/a, a query data item has no triggers | | |
+| Xmlport table element, named | ok | `RecordCallXmlportElementNamed` | same path |
+| Xmlport table element, bare | n/a, does not compile (AL0118) | | |
+| Namespaced, fully qualified record type | ok | `RecordCallNamespaced` | same path |
+| User procedure without parentheses (bare, `Rec`, `this`, named) | by design, not reported | `UserProcedure{BareSelf,RecSelf,ThisSelf,NamedVariable}` | |
+
 ## Deliberate non-reports
 
 - An invocation whose parent is an `OptionAccessExpression` (`IsolationLevel::UpdLock`, `TextEncoding::Windows`): the option type name binds like a call but is not one.
@@ -36,11 +62,14 @@ Registers `RegisterOperationAction` on `OperationKind.InvocationExpression`; mai
 
 ## Test notes
 
+- Version gates: 13.0 for the fixtures that extend a table, page or report declared in the same file, 14.0 for every fixture that uses `this`.
 - The FixAll fixtures declare `table 50100 Customer` and `table 50101 Vendor` with a `"No."` field so that `SetCurrentKey("No.")` compiles; the harness has no Base App symbols.
 
 ## CodeFix: UseParenthesisForFunctionCallCodeFix
 
 | Decision | Rationale |
 |---|---|
-| `IdentifierName` becomes `InvocationExpression(IdentifierName(value))` with the trivia of the original node; `MemberAccessExpression` becomes `InvocationExpression(memberAccess)`; any other node is left unchanged | Each case is one `ReplaceNode`, which keeps the single fix and the BatchFixer merge independent per diagnostic. |
+| `IdentifierName` becomes `InvocationExpression(IdentifierName(value))` with the trivia of the original node; `MemberAccessExpression` becomes `InvocationExpression(memberAccess)` with the trailing trivia moved behind the parentheses; any other node is left unchanged | Each case is one `ReplaceNode`, which keeps the single fix and the BatchFixer merge independent per diagnostic. |
+| Trailing trivia of the member access moves behind the `)` | It belongs to the last token of the member access. Wrapping the node as is puts `()` after a comment: `if Rec.IsEmpty // note` followed by `then` on the next line became `if Rec.IsEmpty // note() then`, which no longer compiles. Plain whitespace hid this, because the code action cleanup formats the elastic parentheses into place. |
+| `FindNode` with `getInnermostNodeForTie: true` | A call statement without a semicolon (before `else` or `end`) has the same span as its `ExpressionStatement`. The default returns that outer node, for which the fix changed nothing. |
 | `WellKnownFixAllProviders.BatchFixer` | The edits of different diagnostics never share an ancestor node, so the default merge is enough. FixAll is pinned by the test class at Document scope (`HasFixAll`) and at Project scope across two documents (`HasFixAllInProject`, `HasFixAllInProjectOnReparsedText`). |
