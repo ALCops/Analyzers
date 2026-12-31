@@ -161,6 +161,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("RegionBeforeSource")]
         [TestCase("ActiveIfDirectiveAfterSourceWithoutSemicolon")]
         [TestCase("InactiveIfDirectiveAfterSourceWithoutSemicolon")]
+        [TestCase("ElseBranchAfterSourceWithoutSemicolon")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
