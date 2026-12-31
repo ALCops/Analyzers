@@ -430,13 +430,18 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         return type.HasLength ? new int?(type.Length) : new int?();
     }
 
-    private static int CalculateBuiltInMethodResultLength(
+    private int CalculateBuiltInMethodResultLength(
       IInvocationExpression invocation,
       int lengthArgPos,
       ref bool isError)
     {
-        // Only parentheses are stripped: a conversion marks a text argument, whose length TryGetLength reads from the operand
         IOperation operation = invocation.Arguments[lengthArgPos].Value;
+
+        // The first argument is the text itself; a nested call is as long as its own calculation says
+        if (lengthArgPos == 0 && operation.UnwrapConversions() is IInvocationExpression textInvocation)
+            return this.CalculateMaxExpressionLength(textInvocation, ref isError);
+
+        // Only parentheses are stripped: TryGetLength reads the declared length of a text argument from its conversion
         while (operation is IParenthesizedExpression parenthesized)
             operation = parenthesized.Operand;
 
@@ -461,7 +466,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 }
                 break;
             case var _ when kind == EnumProvider.OperationKind.InvocationExpression:
-                // Kept apart from the outer call: the fallback below sizes the outer call, not the call that computes its length
+                // Kept apart from the outer call: the fallback below sizes the outer call, not the Integer call that computes its length
                 IInvocationExpression lengthInvocation = (IInvocationExpression)operation;
                 IMethodSymbol targetMethod = lengthInvocation.TargetMethod;
                 if (targetMethod is not null && SemanticFacts.IsSameName(targetMethod.Name, "maxstrlen") && targetMethod.ContainingSymbol?.Kind == EnumProvider.SymbolKind.Class)
