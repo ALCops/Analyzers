@@ -16,7 +16,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 
 | Decision | Rationale |
 |---|---|
-| The argument is recognised by the bound parameter name `RunTrigger`, not by argument count or position | `ModifyAll` takes it third and the other methods first; the name holds for every overload |
+| The argument is recognised by the bound parameter name `RunTrigger`, not by argument count or position | The other methods take it first, but `ModifyAll` takes it after the field/value pairs, and runtime 30.0 adds overloads with several pairs; the name holds for every overload |
 | The receiver must resolve to a table through `GetReceiverTableType` | `Insert` and `Delete` are also built-ins on other types (`List`, `IsolatedStorage`), which have no triggers |
 | The method name alone is the location, in every receiver form | The name is what lacks the argument; reporting the whole call would underline all arguments of a bare `ModifyAll` |
 | No object-kind gate, so extension objects are covered | The rule looks at calls, which every object with code can contain |
@@ -58,9 +58,11 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 - `RecordRef` receivers, although their write methods have a `RunTrigger` parameter too: the documented scope is the `Record` type.
 - User procedures that share a name with a write method, and same-named built-ins of other types (`List.Insert`, `IsolatedStorage.Delete`).
 - Obsolete code (`IsObsolete()`).
+- Calls with an argument the binder cannot match to a parameter, such as `Modify(1)` or `Delete(true, true)`: they do not compile, and the developer did pass an argument. `IArgument.Parameter` is null there, so it must be checked before its name is read.
 
 ## Test notes
 
 - `this` and `this.Rec` fixtures are gated on runtime 14.0.
 - Fixtures with a tableextension, pageextension or reportextension of a same-module object are gated on 13.0; the tableextension `this` fixture falls under the 14.0 gate.
+- The `InDocumentWithErrors` tests use fixtures that do not compile, and assert `NoException` first because the marker assertions do not surface an analyzer exception.
 - `ReportsMethodNameOnly` asserts the message and the exact location text. Markers match on intersection, so `HasDiagnostic` alone passes when the whole call is reported.
