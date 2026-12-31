@@ -50,6 +50,9 @@ The rule never reads the receiver: `IsNamedReturnTarget` looks at the operation 
 | Global variable through `this` | ok, silent | `GlobalVariableSameNameThisSelf` |
 | Setter call in assignment syntax, named variable and `this` | ok, silent: it binds as an invocation | `SetterCallSameNameNamedVariable`, `SetterCallSameNameThisSelf` |
 | Field of a returned record (`Result."No." := ...`) | by design silent, see Deliberate non-reports | `ReturnRecordFieldWriteNamedVariable` |
+| Compound assignment (`+=`, `-=`, `*=`, `/=`) to the return variable | ok, reported | `CompoundAssignmentNamedReturn` |
+| Compound assignment to a same-named field through `Rec` | ok, silent | `CompoundAssignmentFieldSameNameRecSelf` |
+| Return variable as `for` or `foreach` loop variable | by design silent, see Deliberate non-reports | `LoopVariableNamedReturn` |
 
 ## Deliberate non-reports
 
@@ -58,10 +61,12 @@ The rule never reads the receiver: `IsNamedReturnTarget` looks at the operation 
 - Methods that only use `exit` without assigning the named return variable.
 - Triggers whose return value is unnamed.
 - Writes to a field of a returned record (`Result."No." := No;`): only an assignment to the return variable itself counts, although PC0038 does treat a field write as initializing the return value.
+- The return variable used as a `for` or `foreach` loop variable: the loop writes it, but as a counter, not as an assignment statement that states the return value.
 
 ## SDK facts
 
 - The return variable is looked up together with the parameters and locals of the method, before the members of the enclosing object and before the implicit `Rec` of a page, so a bare name equal to both binds to the return variable (`InMethodBinder.LookupSymbolsInSingleBinder`, same from the SDK 12 floor to SDK 30).
+- A compound assignment binds as a plain `IAssignmentStatement` (`Binder.BindCompoundAssignmentStatement`, same from the SDK 12 floor to SDK 30), so `VisitAssignmentStatement` sees it. The compiler never creates an `ICompoundAssignmentStatement`; an override of `VisitCompoundAssignmentStatement` would be dead code.
 
 ## Test notes
 

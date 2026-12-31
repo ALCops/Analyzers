@@ -32,6 +32,7 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [TestCase("ReturnVariableShadowsFieldRequestPageBareSelf")]
     [TestCase("ReturnVariableShadowsFieldXmlportRequestPageBareSelf")]
     [TestCase("NamedReturnInPageTrigger")]
+    [TestCase("CompoundAssignmentNamedReturn")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -77,6 +78,8 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [TestCase("SetterCallSameNameNamedVariable")]
     [TestCase("SetterCallSameNameThisSelf")]
     [TestCase("ReturnRecordFieldWriteNamedVariable")]
+    [TestCase("CompoundAssignmentFieldSameNameRecSelf")]
+    [TestCase("LoopVariableNamedReturn")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
