@@ -4,7 +4,7 @@ codeunit 50100 MyCodeunit
     var
         MyTable: Record MyTable;
     begin
-        while MyTable.FindFirst() do begin
+        while MyTable.Find('-') do begin
             [|MyTable.CalcFields(MyOtherFlowField)|];
             MyTable.Delete();
             Clear(MyTable);
