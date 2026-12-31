@@ -94,6 +94,16 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallThenOtherVariableCleared")]
     [TestCase("ExistingCallThenClearInOuterLoop")]
     [TestCase("ExistingCallOuterLoopClearsOtherVariable")]
+    [TestCase("IfWithoutFindAroundLoop")]
+    [TestCase("IfWithFindOnOtherVariable")]
+    [TestCase("StatementBetweenFindAndLoop")]
+    [TestCase("ResetBetweenReadAndLoop")]
+    [TestCase("IfConditionFindsInProcedure")]
+    [TestCase("IfFindSetWithoutParentheses")]
+    [TestCase("MultiLineArgumentsWithComments")]
+    [TestCase("ExistingCallAppendMultiLineArguments")]
+    [TestCase("LoopAndCalcFieldsInsideSameIfBlock")]
+    [TestCase("BlockCommentBeforeStatement")]
     [TestCase("TwoCalcFieldsFixOne")]
     public async Task HasFix(string testCase)
     {
@@ -125,6 +135,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallTwoCalcFields")]
     [TestCase("ExistingCallTwoLoops")]
     [TestCase("ExistingCallThenClearTwoCalcFields")]
+    [TestCase("CommentsInMergedArguments")]
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerLoop")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
@@ -157,6 +168,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ExistingCallTwoCalcFields")]
     [TestCase("ExistingCallTwoLoops")]
     [TestCase("ExistingCallThenClearTwoCalcFields")]
+    [TestCase("CommentsInMergedArguments")]
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerLoop")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
@@ -191,6 +203,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ConditionalDirectiveBeforeTarget")]
     [TestCase("CalcFieldsAsLoopBody")]
     [TestCase("CalcFieldsResultAssigned")]
+    [TestCase("CalcFieldsSecondInIfBlock")]
+    [TestCase("ExistingCallOutsideIfBlock")]
+    [TestCase("ResetAndFindInSameStatement")]
     public async Task NoFix(string testCase)
     {
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
