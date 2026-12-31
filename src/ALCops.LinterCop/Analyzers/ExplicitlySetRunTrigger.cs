@@ -61,6 +61,6 @@ public sealed class ExplicitlySetRunTrigger : DiagnosticAnalyzer
         if (syntax is MemberAccessExpressionSyntax memberAccess)
             return memberAccess.Name.GetLocation();
 
-        return invocation.Syntax.GetLocation();
+        return syntax.GetLocation();
     }
 }
