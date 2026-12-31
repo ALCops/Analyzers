@@ -134,6 +134,7 @@ namespace ALCops.PlatformCop.Test
             [Values(
                 "ReferencedPageWithoutPrimaryKeyField",
                 "ReferencedPagePrimaryKeyNamedVariable",
+                "ReferencedPagePrimaryKeySpacedNamedVariable",
                 "ReferencedPagePrimaryKeyXRec",
                 "ReferencedPagePrimaryKeyOnSiblingNamedVariable")] string testCase,
             [Values] bool packaged)
@@ -149,11 +150,29 @@ namespace ALCops.PlatformCop.Test
                 "ReferencedPagePrimaryKeyThisRecSelf",
                 "ReferencedPagePrimaryKeyUnquotedRecSelf",
                 "ReferencedPagePrimaryKeyUnquotedBareSelf",
-                "ReferencedPagePrimaryKeyNamedLikeGlobalVariable",
+                "ReferencedPagePrimaryKeyQuotedRecSelf",
+                "ReferencedPagePrimaryKeySpacedRecSelf",
+                "ReferencedPagePrimaryKeyLineBreakRecSelf",
+                "ReferencedPagePrimaryKeySpacedThisRecSelf",
                 "ReferencedPagePrimaryKeyOnSiblingRecSelf")] string testCase,
             [Values] bool packaged)
         {
             await AssertOnReferencedPage(nameof(NoDiagnostic), testCase, packaged, expected: false).ConfigureAwait(false);
+        }
+
+        // A bare name that is a global variable is only told from a field where the expression is bound.
+        [Test]
+        [TestCase("ReferencedPagePrimaryKeyNamedLikeGlobalVariable")]
+        public async Task HasDiagnosticOnProjectReferencedPage(string testCase)
+        {
+            await AssertOnReferencedPage(nameof(HasDiagnostic), testCase, packaged: false, expected: true).ConfigureAwait(false);
+        }
+
+        [Test]
+        [TestCase("ReferencedPagePrimaryKeyNamedLikeGlobalVariable")]
+        public async Task NoDiagnosticOnPackagedPage(string testCase)
+        {
+            await AssertOnReferencedPage(nameof(NoDiagnostic), testCase, packaged: true, expected: false).ConfigureAwait(false);
         }
 
         private async Task AssertOnReferencedPage(string folder, string testCase, bool packaged, bool expected)
@@ -165,7 +184,7 @@ namespace ALCops.PlatformCop.Test
                 SameModuleTargetReason);
 
             SkipTestIfVersionIsTooLow(
-                ["ReferencedPagePrimaryKeyThisRecSelf"],
+                ["ReferencedPagePrimaryKeyThisRecSelf", "ReferencedPagePrimaryKeySpacedThisRecSelf"],
                 testCase,
                 "14.0",
                 ThisKeywordReason);
@@ -175,9 +194,14 @@ namespace ALCops.PlatformCop.Test
 
             if (packaged)
             {
-                var diagnostics = await AnalyzeWithPackagedDependency(dependencyCode, new CodeMarkup(code).Code).ConfigureAwait(false);
+                var markup = new CodeMarkup(code);
+                var diagnostics = await AnalyzeWithPackagedDependency(dependencyCode, markup.Code).ConfigureAwait(false);
 
-                Assert.That(diagnostics.Select(d => d.Id), Is.EqualTo(expected ? [DiagnosticIds.DuplicateODataEntityName] : Array.Empty<string>()));
+                Assert.That(
+                    diagnostics.Select(d => (d.Id, d.Location.SourceSpan)),
+                    Is.EqualTo(expected
+                        ? markup.AllLocators.Select(l => (DiagnosticIds.DuplicateODataEntityName, l.GetSpan()))
+                        : []));
                 return;
             }
 

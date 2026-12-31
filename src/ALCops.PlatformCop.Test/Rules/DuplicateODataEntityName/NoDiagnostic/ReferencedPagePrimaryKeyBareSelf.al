@@ -5,7 +5,7 @@ pageextension 50100 MyPageExt extends MyPage
     {
         addlast(Lines)
         {
-            [|field(Primary_Key; Rec.MyField) { }|]
+            field([|Primary_Key|]; Rec.MyField) { }
         }
     }
 }
