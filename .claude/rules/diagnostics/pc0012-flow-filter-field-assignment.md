@@ -23,6 +23,8 @@ Registers `RegisterOperationAction` on `AssignmentStatement`; main type `FlowFil
 
 ### Receiver-form verdicts
 
+"Ok" and "fixed" both mean that the analyzer handles the form and the named fixture pins it; the rule has no CodeFix, so "fixed" never refers to a quick fix.
+
 "Assignment" prefixes every fixture name in the table unless the full name is given; all are in `HasDiagnostic/`.
 
 | Form and context | Verdict | Fixture |
@@ -48,7 +50,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`; main type `FlowFil
 | Xmlport table element, bare self | n/a (AL0118) | |
 | Query | n/a, a query column cannot be assigned; a record variable takes the named variable path | |
 | Index write, named variable, `Rec`, bare self, `this` | fixed | `TextIndexNamedVariable`, `TextIndexRecSelf`, `TextIndexBareSelf`, `TextIndexThisSelf` |
-| `for` loop variable | known limitation, see Known issues | `ForLoopVariable` (full name, `NoDiagnostic/`) |
+| `for` and `foreach` loop variable | known limitation, see Known issues | `ForLoopVariable`, `ForeachLoopVariable` (full names, `NoDiagnostic/`) |
 
 ## Deliberate non-reports
 
@@ -58,12 +60,13 @@ Registers `RegisterOperationAction` on `AssignmentStatement`; main type `FlowFil
 ## Known issues
 
 - A FlowFilter used as a `for` loop variable (`for Rec."My Filter" := 1 to 10 do`) compiles and is not reported, for any receiver: the statement holds the field access in `IForLoopStatement.LoopVariable`, without a nested assignment statement.
+- A FlowFilter used as a `foreach` iteration variable (`foreach "My Filter" in MyCodeList do`) is not reported either: the field access sits in `IForEachLoopStatement.IterationVariable`. Only the bare form exists, because a receiver there is a syntax error (AL0104).
 - `Rec.Validate("My Filter", X)` is not reported, because the rule registers assignments only. Whether it should be is undecided, so no fixture pins it.
 
 ## SDK facts
 
-- `BoundTextIndexAccess` reports `OperationKind.FieldAccess` but implements `ITextIndexAccess` (public since the SDK 12 floor), not `IFieldAccess`; the field access sits in `TextExpression`.
-- A compound assignment binds as an `IAssignmentStatement`, so the single registration covers `+=` and the other operators (`symbol-resolution.md`, Operation-level resolution).
+- `BoundTextIndexAccess` reports `OperationKind.FieldAccess` but implements `ITextIndexAccess` (public since the SDK 12 floor), not `IFieldAccess`; the field access sits in `TextExpression` (verified against SDK 12.0 and 30.0 in `../nav-sdk-source`, `BoundTextIndexAccess.cs`).
+- The single `AssignmentStatement` registration covers `+=` and the other operators: see "Compound assignments bind as plain assignments" in `symbol-resolution.md` (verified against SDK 12.0 and 30.0 in `../nav-sdk-source`, `Binder.cs`, `Binder.BindCompoundAssignmentStatement`).
 
 ## Test notes
 
