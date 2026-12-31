@@ -1,0 +1,25 @@
+report 50100 MyReport
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(MyDataItem; MyTable)
+        {
+            UseTemporary = true;
+
+            trigger OnPreDataItem()
+            begin
+                if [|Count() = 1|] then;
+            end;
+        }
+    }
+}
+
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+    }
+}

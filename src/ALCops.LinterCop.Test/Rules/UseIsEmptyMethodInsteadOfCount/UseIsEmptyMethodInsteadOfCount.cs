@@ -30,13 +30,57 @@ namespace ALCops.LinterCop.Test
         [TestCase("CountRecSelf")]
         [TestCase("CountBareSelf")]
         [TestCase("CountThisSelf")]
+        [TestCase("CountRecSelfInTableExtension")]
+        [TestCase("CountBareSelfInTableExtension")]
+        [TestCase("CountThisSelfInTableExtension")]
+        [TestCase("CountOnRunRec")]
+        [TestCase("CountOnRunBareSelf")]
+        [TestCase("CountPageRec")]
+        [TestCase("CountPageBareSelf")]
+        [TestCase("CountPageThisRec")]
+        [TestCase("CountPageExtensionRec")]
+        [TestCase("CountPageExtensionBareSelf")]
+        [TestCase("CountRequestPageRec")]
+        [TestCase("CountRequestPageBareSelf")]
+        [TestCase("CountRequestPageThisRec")]
+        [TestCase("CountReportDataItemNamed")]
+        [TestCase("CountReportDataItemBareSelf")]
+        [TestCase("CountReportExtensionDataItemNamed")]
+        [TestCase("CountReportExtensionDataItemBareSelf")]
+        [TestCase("CountXmlPortElementNamed")]
+        [TestCase("CountNamespacedNamedVariable")]
+        [TestCase("CountWithoutParenthesesNamedVariable")]
+        [TestCase("CountWithoutParenthesesBareSelf")]
+        [TestCase("CountLiteralOnLeftRecSelf")]
+        [TestCase("CountLiteralOnLeftBareSelf")]
+        [TestCase("CountPageExtensionSourceTableTemporary")]
+        [TestCase("CountRequestPageSourceTableTemporary")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["CountThisSelf"],
+                [
+                    "CountThisSelf",
+                    "CountThisSelfInTableExtension",
+                    "CountPageThisRec",
+                    "CountRequestPageThisRec",
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CountRecSelfInTableExtension",
+                    "CountBareSelfInTableExtension",
+                    "CountPageExtensionRec",
+                    "CountPageExtensionBareSelf",
+                    "CountReportExtensionDataItemNamed",
+                    "CountReportExtensionDataItemBareSelf",
+                    "CountPageExtensionSourceTableTemporary",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -47,6 +91,15 @@ namespace ALCops.LinterCop.Test
         [Test]
         [TestCase("RecordCountEqualsOne")]
         [TestCase("RecordTemporaryCountEqualsZero")]
+        [TestCase("CountOnCollections")]
+        [TestCase("CountUserProcedureInCodeunit")]
+        [TestCase("CountUserProcedureInTable")]
+        [TestCase("CountRecordRef")]
+        [TestCase("CountPageSourceTableTemporaryRec")]
+        [TestCase("CountPageSourceTableTemporaryBareSelf")]
+        [TestCase("CountReportDataItemUseTemporaryNamed")]
+        [TestCase("CountReportDataItemUseTemporaryBareSelf")]
+        [TestCase("CountXmlPortElementUseTemporary")]
         public async Task NoDiagnostic(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
