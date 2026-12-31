@@ -1,0 +1,21 @@
+codeunit 50100 MyCodeunit
+{
+    procedure MyProcedure()
+    var
+        MyTable: Record MyTable;
+        MyLongText: Text;
+        MyLongCode: Code[20];
+    begin
+        MyTable.Get([|CopyStr(MyLongText, 1, (11))|]);
+    end;
+}
+
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; MyField; Code[10]) { }
+        field(3; MyLongField; Code[20]) { }
+    }
+}

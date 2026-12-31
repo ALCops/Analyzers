@@ -1,0 +1,22 @@
+codeunit 50100 MyCodeunit
+{
+    procedure MyProcedure()
+    var
+        MyTable: Record MyTable;
+        MyCode10: Code[10];
+        MyCode20: Code[20];
+    begin
+        MyTable.Validate(MyField, [|UpperCase(DelChr(MyCode20)) + 'X'|]);
+        MyTable.Validate(MyField, [|UpperCase(DelChr(MyCode10)) + 'X'|]);
+    end;
+}
+
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; MyField; Code[10]) { }
+        field(3; MyLongField; Code[20]) { }
+    }
+}
