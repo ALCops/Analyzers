@@ -6,7 +6,7 @@ codeunit 50100 MyCodeunit
     begin
         if GuiAllowed() then begin
             SetLoadFields(MyField);
-            FindSet();
+            FindSet()
         end else begin
             Rec.SetLoadFields(MyField);
             Rec.FindLast();
