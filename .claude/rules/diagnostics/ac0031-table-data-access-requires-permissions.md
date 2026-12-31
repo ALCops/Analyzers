@@ -26,13 +26,42 @@ Registers `RegisterOperationAction` on `InvocationExpression` and `RegisterSymbo
 | Diagnostics anchor on the executor, not on `SetTables` | The executor performs the database work and is where a developer looks; it also keeps every permission one transfer needs on a single location, which the CodeFix merges into one `Permissions` entry. |
 | An object-level `AccessByPermission = tabledata X = <mask>` on a page or report covers the chars in its mask for table X (case-insensitive); the `table X = X` execute form and other tables are not covered | The property grants nothing at runtime: it hides the object from users who lack the mask, so an object that declares it is built for users who hold that permission themselves and does not rely on indirect access through the object. The Base App never pairs it with a `Permissions` entry for the same table (report 299 "Delete Invoiced Sales Orders" is the canonical shape), and an Info-level rule must not ask for a redundant declaration next to an explicit one. Only the mask chars count, so `RD` still leaves a `Modify` reported. |
 
+### Receiver-form verdicts
+
+How each way of reaching the record resolves for a record method call, and the fixture that pins it (`HasDiagnostic/` unless noted). The CodeFix edits the containing object and never the call, so its column only says which object is edited.
+
+| Form and context | Verdict | Fixture | CodeFix |
+|---|---|---|---|
+| Named variable in a codeunit | ok | `ProcedureCalls` | codeunit: `HasFix/AddNewPermissionsProperty` |
+| Fully qualified namespaced `Record` type | ok | `NamedVariableNamespaced` | same path, not pinned |
+| `Rec` in a table | ok | `RecSelfCallInTable` | same path, not pinned |
+| Bare self in a table, with and without parentheses | ok | `BareSelfCallInTable`, `BareSelfCallInTableWithoutParentheses` | table: `HasFix/BareSelfCallInTable` |
+| `this` in a table | ok | `ThisKeywordSelfCallInTable` | table: `HasFix/ThisSelfCallInTable` |
+| `Rec`, bare self and `this` in a tableextension | ok | `RecSelfCallInTableExtension`, `BareCallInTableExtension`, `ThisSelfCallInTableExtension` | by design none: `NoFix/BareSelfCallInTableExtension` |
+| `Rec` and bare self on a `TableType = Temporary` or `InherentPermissions` table | by design silent | `NoDiagnostic/TableTypeTemporaryRecSelf`, `NoDiagnostic/TableTypeTemporaryBareSelf`, `NoDiagnostic/RecSelfCallWithInherentPermissions`, `NoDiagnostic/BareSelfCallWithInherentPermissions` | n/a |
+| `Rec` and bare self (with and without parentheses) in the `OnRun` of a `TableNo` codeunit | ok | `OnRunRec`, `OnRunBareSelf`, `OnRunBareSelfWithoutParentheses` | codeunit: `HasFix/OnRunBareSelf` |
+| `this` in a `TableNo` codeunit | n/a: `this` is the codeunit, not a record | none | n/a |
+| `Rec`, bare self and `this.Rec` on a page's own `SourceTable` | by design silent (SourceTable exemption) | `NoDiagnostic/PageSourceTable`, `NoDiagnostic/PageBareSelf`, `NoDiagnostic/PageThisRec` | n/a |
+| `Rec` and bare self in a pageextension | by design silent (exemption through the target page) | `NoDiagnostic/PageExtensionRec`, `NoDiagnostic/PageExtensionBareSelf` | n/a |
+| `this.Rec` in a pageextension | n/a: does not compile (AL0847) | none | n/a |
+| Named variable, `Rec`, `this.Rec` and bare self in a report request page | ok; the request page's own `SourceTable` is not exempt | `RequestPageNamedVariable`, `RequestPageRec`, `RequestPageThisRec`, `RequestPageBareSelf`, `RequestPageBareSelfWithoutParentheses`; `NoDiagnostic/RequestPageWithPermissions` | fixed, report: `HasFix/RequestPageRec`, `HasFix/RequestPageBareSelf`, `HasFix/RequestPageExistingPermissions`, `HasFix/ObjectWideRequestPage` |
+| Request page with `SourceTableTemporary = true` | known limitation: still reported | `RequestPageSourceTableTemporary` | same path, not pinned |
+| `Rec` and bare self in an xmlport request page | ok, as in a report request page | `XmlPortRequestPageRec`, `XmlPortRequestPageBareSelf` | fixed, xmlport: `HasFix/XmlPortRequestPageRec` |
+| Named variable in a reportextension request page | ok | `ReportExtensionRequestPageNamedVariable` | fixed, none offered: `NoFix/RequestPageInReportExtension` |
+| `Rec` and bare self in a reportextension request page | n/a: no `Rec` exists there | none | n/a |
+| Report data item, by name and bare (with and without parentheses) | ok | `ReportDataItemNamed`, `ReportDataItemBareSelf`, `ReportDataItemBareSelfWithoutParentheses` | same path, not pinned |
+| Report data item with `UseTemporary`, by name and bare | by design silent | `NoDiagnostic/ReportDataItemUseTemporary` | n/a |
+| Query data item | n/a: a query has no data item triggers; the data item itself is reported | `Queries` | same path, not pinned |
+| Xmlport table element, by name | ok; silent with `UseTemporary` | `XmlPortTableElementNamed`, `NoDiagnostic/XmlPortUseTemporaryTableElementNamed` | same path, not pinned |
+| Xmlport table element, bare | n/a: does not compile (AL0118) | none | n/a |
+
 ## Deliberate non-reports
 
 - Accesses covered by any permission source: the page's own `SourceTable` (all CRUD), table-level `InherentPermissions`, a method-level `[InherentPermissions]` attribute, or the object's `Permissions` property.
 - Accesses on the table named in the object-level `AccessByPermission = tabledata` mask of a page or report, for the chars in that mask (see Design decisions).
 - Test codeunits with `TestPermissions = Disabled`: they intentionally run without permission checks.
 - `permissionset` and `permissionsetextension` objects: declaring permissions is their purpose, and skipping them saves work.
-- Temporary tables in every form (`temporary` keyword, `TableType = Temporary`, report/xmlport `UseTemporary`): per Microsoft docs they never touch the database. Detection is centralized in the `IRecordTypeSymbol.IsTemporary()` / `ITableTypeSymbol.IsTemporary()` extensions. Page `SourceTableTemporary` is already covered by the SourceTable exemption.
+- Temporary tables in every form (`temporary` keyword, `TableType = Temporary`, report/xmlport `UseTemporary`; not a request page's `SourceTableTemporary`, see Known issues): per Microsoft docs they never touch the database. Detection is centralized in the `IRecordTypeSymbol.IsTemporary()` / `ITableTypeSymbol.IsTemporary()` extensions. Page `SourceTableTemporary` is already covered by the SourceTable exemption.
 - `DataTransfer` executors that cannot be resolved: no `SetTables` reaches the executor on any path, a reaching `SetTables` has a table argument that is not a `Database::X` literal, or the receiver is neither a plain identifier nor `this.<variable>`. Guessing a table would demand a permission the developer cannot verify; AC0032 bails out of the whole object in the mirror case.
 
 ## Known issues
@@ -40,7 +69,8 @@ Registers `RegisterOperationAction` on `InvocationExpression` and `RegisterSymbo
 - `CalcFields` (FlowField reads) is not traced. The read lands on the CalcFormula *source* table, not the receiver (Microsoft Learn, Security considerations: a user needs read permission on both tables), so adding it to `MethodOperationMap` would charge the wrong table; it needs FlowField source resolution.
 - The unresolvable-`DataTransfer` silence means a genuinely missing permission there goes unreported.
 - The flow walk lets state flow past `exit`, so an executor can be attributed a table from before an early exit. That is conservative for AC0032 but can make AC0031 ask for a permission the code never needs.
-- CodeFix: when the object has no properties at all, the new `Permissions` property is not separated from the first member by a blank line.
+- A request page with `SourceTableTemporary = true` is still reported on its own `Rec`: the compiler types that `Rec` as a regular record (SDK facts), and a request page has no `SourceTable` exemption to hide it the way a page does.
+- CodeFix: adding a new `Permissions` property drops the blank line between the properties and the first member.
 - CodeFix: a table from another namespace can be written fully qualified in a file that has no namespace declaration ([#660](https://github.com/ALCops/Analyzers/issues/660)).
 - `AccessByPermission` coverage is an intent signal, not a runtime guarantee: the mask is OR-evaluated (with `RIMD` the user needs only one of the chars), the gate only applies when the server's UI Elements Removal setting is `LicenseFile` or `LicenseFileAndUserPermissions` (never with `None`), and the object can still be run from code or a `RunObject` action by a user who lacks the mask. Whether an indirect-only permission passes the UI check is unverified. Field-, part- and action-level `AccessByPermission` are not considered.
 
@@ -50,13 +80,15 @@ Registers `RegisterOperationAction` on `InvocationExpression` and `RegisterSymbo
 - XmlPort `UseTemporary` makes the node's record `Temporary`, but nodes are not variables, so the check must be made on the node record itself in `GetFromXmlPortNode`.
 - `Permissions` and `AccessByPermission` bind through the same `Binder.BindPermissionPropertyValue`, so both values are a `PermissionPropertyValueSyntax` and `ObjectPermissionCovers` reads either. `AccessByPermission` holds a single entry. Outside permission sets the SDK upper-cases the chars, so casing carries no meaning on application objects.
 - `AccessByPermission` is registered as an object-level property only for pages and reports (`ObjectParser.GetPageProperties`, `GetReportProperties`); the other registrations are field, action and part properties, which `IApplicationObjectTypeSymbol.GetProperty` does not see. `tabledata X = X` does not compile (AL0195); `table X = X` parses and binds.
+- `RequestPageSyntax` and `RequestPageExtensionSyntax` derive from `ObjectSyntax` directly, not from `ApplicationObjectSyntax`, and carry no name.
+- The `Rec` of a report or xmlport request page is always created with `isTemporary: false` (`ReportObjectMembers`, `XmlPortObjectMembers`), while a page reads `SourceTableTemporary` (`PageObjectMembers`).
 - Receiver forms and self-reference symbol shapes: see `receiver-forms.md`.
 - The editor host's `CodeFixService` groups every fixable diagnostic by `Location.SourceSpan` and hands each group, ordered by descending severity, to one `CodeFixContext`; `BatchFixAllProvider` builds one context per diagnostic. A provider that reads only `Diagnostics[0]` therefore drops the rest in the lightbulb while FixAll stays correct.
 - `CompilationWithAnalyzers.GetAnalyzerSemanticDiagnosticsAsync(model, filterSpan)` returns no diagnostics for an AL compilation, with or without a filter span (observed with the net10.0 SDK); `GetAnalyzerDiagnosticsAsync` over the whole compilation returns them. Its result still contains pragma-suppressed diagnostics, flagged `IsSuppressed` by `DiagnosticFilter`; ruleset-suppressed ones are dropped.
 
 ## Test notes
 
-- The `this` fixtures are gated on runtime 14.0 and the tableextension/pageextension fixtures on 13.0.
+- The `this` fixtures (`this.Rec` on pages and request pages included) are gated on runtime 14.0; the tableextension, pageextension and reportextension fixtures, whose target is declared in the same file, on 13.0.
 - The `IntegerTable` test case is commented out.
 - The single-file test framework cannot exercise cross-namespace qualified table names in the CodeFix; both objects must sit in one file.
 
@@ -65,6 +97,7 @@ Registers `RegisterOperationAction` on `InvocationExpression` and `RegisterSymbo
 | Decision | Rationale |
 |---|---|
 | Creates `Permissions = tabledata {Table} = {op};` when the property is absent, merges the missing char in canonical `rimd` order when the table is already listed, and otherwise appends or inserts a new entry | Covers every shape of an existing property with one entry per table. |
+| Edits the nearest `ApplicationObjectSyntax`, not the nearest `ObjectSyntax` | A request page is an `ObjectSyntax` too but cannot declare `Permissions`; it has no name either, so the re-find in `ApplyFix` failed and the offered action changed nothing. In a reportextension request page the same walk reaches the extension, where no fix is offered. |
 | Skipped on extension objects | Extensions cannot declare `Permissions`. |
 | Table names use C#-like namespace resolution (`PermissionTableNameResolver`): simple name when in the same namespace or imported via `using`, qualified name otherwise | Produces the shortest name that still resolves. |
 | Added chars follow the existing casing (`RM` becomes `RIM`), lowercase for new entries | Keeps a list consistent with itself. |
