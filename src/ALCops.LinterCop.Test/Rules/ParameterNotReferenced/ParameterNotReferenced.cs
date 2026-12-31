@@ -45,9 +45,61 @@ namespace ALCops.LinterCop.Test
         [TestCase("ParameterNamedLikeAccessedField")]
         [TestCase("ParameterUsedAsSetRangeField")]
         [TestCase("ParameterNamedLikeQueryColumn")]
+        [TestCase("FieldAccessRecSelf")]
+        [TestCase("FieldAccessRecSelfInTableExtension")]
+        [TestCase("FieldAccessThisSelf")]
+        [TestCase("FieldAccessThisSelfInTableExtension")]
+        [TestCase("FieldAccessBesideBareSelf")]
+        [TestCase("FieldAccessBesideBareSelfInTableExtension")]
+        [TestCase("FieldAccessPageRec")]
+        [TestCase("FieldAccessPageThisRec")]
+        [TestCase("FieldAccessPageExtensionRec")]
+        [TestCase("FieldAccessRequestPageRec")]
+        [TestCase("FieldAccessRequestPageThisRec")]
+        [TestCase("FieldAccessReportDataItemNamed")]
+        [TestCase("FieldAccessXmlPortElementNamed")]
+        [TestCase("FieldArgumentRecSelf")]
+        [TestCase("FieldArgumentRecSelfInTableExtension")]
+        [TestCase("FieldArgumentThisSelf")]
+        [TestCase("FieldArgumentThisSelfInTableExtension")]
+        [TestCase("FieldArgumentPageRec")]
+        [TestCase("FieldArgumentPageBareSelf")]
+        [TestCase("FieldArgumentPageExtensionRec")]
+        [TestCase("FieldArgumentPageExtensionBareSelf")]
+        [TestCase("FieldArgumentRequestPageRec")]
+        [TestCase("FieldArgumentRequestPageBareSelf")]
+        [TestCase("FieldArgumentPageThisRec")]
+        [TestCase("FieldArgumentReportBodyBareSelf")]
+        [TestCase("FieldArgumentXmlPortBodyBareSelf")]
+        [TestCase("FieldArgumentReportDataItemNamed")]
+        [TestCase("NeverNamedPageBareSelf")]
+        [TestCase("NeverNamedPageBareSelfWithoutParentheses")]
+        [TestCase("ParameterNamedRecPageBareSelf")]
+        [TestCase("ParameterNamedRecPageThisRec")]
+        [TestCase("GlobalNamedLikeParameterThis")]
+        [TestCase("ProcedureNamedLikeParameterNamedVariable")]
+        [TestCase("ProcedureNamedLikeParameterThis")]
+        [TestCase("ProcedureNamedLikeParameterPropertySyntax")]
+        [TestCase("ProcedureNamedLikeParameterThisPropertySyntax")]
+        [TestCase("FieldAccessNamespacedNamedVariable")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireSdkV13Support();
+            SkipTestIfVersionIsTooLow(
+                ["FieldAccessThisSelf",
+                 "FieldAccessThisSelfInTableExtension",
+                 "FieldAccessPageThisRec",
+                 "FieldAccessRequestPageThisRec",
+                 "FieldArgumentThisSelf",
+                 "FieldArgumentThisSelfInTableExtension",
+                 "FieldArgumentPageThisRec",
+                 "ParameterNamedRecPageThisRec",
+                 "GlobalNamedLikeParameterThis",
+                 "ProcedureNamedLikeParameterThis",
+                 "ProcedureNamedLikeParameterThisPropertySyntax"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -92,9 +144,41 @@ namespace ALCops.LinterCop.Test
         [TestCase("ParameterUsedInConditionalExpression")]
         [TestCase("ParameterUsedAsTestPageReceiver")]
         [TestCase("ParameterUsedAsQueryReceiver")]
+        [TestCase("ParameterUsedAsFieldReceiver")]
+        [TestCase("ParameterUsedAsFieldReceiverNamespaced")]
+        [TestCase("ParameterUsedAsModifyReceiver")]
+        [TestCase("ParameterUsedAsModifyReceiverWithoutParentheses")]
+        [TestCase("ParameterUsedAsArgumentNamedVariable")]
+        [TestCase("ParameterUsedAsArgumentBareSelf")]
+        [TestCase("ParameterUsedAsArgumentThis")]
+        [TestCase("ParameterUsedAsProcedureReceiver")]
+        [TestCase("ParameterUsedAsPropertyValueNamedVariable")]
+        [TestCase("ParameterUsedAsPropertyValueBareSelf")]
+        [TestCase("ParameterUsedAsPropertyValueThis")]
+        [TestCase("ParameterUsedAsPropertyReceiver")]
+        [TestCase("ParameterUsedAsProtectedVariableReceiverPage")]
+        [TestCase("ParameterUsedAsProtectedVariableReceiverTable")]
+        [TestCase("ParameterUsedAsProtectedVariableReceiverReport")]
+        [TestCase("ParameterUsedAsProtectedVariableReceiverPageExtension")]
+        [TestCase("ParameterUsedAsProtectedVariableReceiverTableExtension")]
+        [TestCase("ParameterAssignedToSameNamedFieldRecSelf")]
+        [TestCase("ParameterAssignedToSameNamedFieldThisSelf")]
+        [TestCase("ParameterAssignedToSameNamedFieldPageRec")]
+        [TestCase("ParameterUsedAsFilterValueBareSelf")]
+        [TestCase("ParameterUsedAsFilterValueBareSelfInTableExtension")]
+        [TestCase("ParameterUsedAsFilterValuePageBareSelf")]
+        [TestCase("ParameterUsedAsFilterValuePageExtensionBareSelf")]
+        [TestCase("ParameterUsedAsFilterValueRequestPageBareSelf")]
         public async Task NoDiagnostic(string testCase)
         {
             RequireSdkV13Support();
+            SkipTestIfVersionIsTooLow(
+                ["ParameterUsedAsArgumentThis",
+                 "ParameterUsedAsPropertyValueThis",
+                 "ParameterAssignedToSameNamedFieldThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
             SkipTestIfVersionIsTooLow(
                 ["ParameterUsedInIsExpression", "ParameterUsedInAsExpression", "ParameterUsedInConditionalExpression"],
                 testCase,
@@ -172,9 +256,18 @@ namespace ALCops.LinterCop.Test
         [TestCase("RemoveMiddleParameter")]
         [TestCase("RemoveMiddleParameterMultiline")]
         [TestCase("RemoveSingleParameterWithPragma")]
+        [TestCase("RemoveParameterCalledBareSelf")]
+        [TestCase("RemoveParameterCalledThisSelf")]
+        [TestCase("RemoveParameterCalledNamedVariable")]
+        [TestCase("RemoveParameterNamedLikeFieldPageBareSelf")]
         public async Task HasFix(string testCase)
         {
             RequireSdkV13Support();
+            SkipTestIfVersionIsTooLow(
+                ["RemoveParameterCalledThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
