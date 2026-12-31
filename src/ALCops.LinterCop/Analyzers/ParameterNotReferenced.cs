@@ -120,7 +120,7 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
             if (semanticModel.GetOperation(memberAccess.Expression, cancellationToken) is { } receiver)
                 Visit(receiver);
             else
-                ConfirmByName(memberAccess.Expression);
+                ConfirmByIdentifiers(memberAccess.Expression);
         }
 
         // Enum::Status names the type, never a parameter; a parameter in Status::Open binds as a parameter.
@@ -144,10 +144,10 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
         public override void VisitXmlPortNodeAccess(IXmlPortNodeAccess operation) => Visit(operation.Instance);
 
         // Nor into is/as and conditional expressions, which the netstandard SDK cannot name;
-        // inside them (and the leaves) a candidate is confirmed by name, as before binding.
-        public override void DefaultVisit(IOperation operation) => ConfirmByName(operation.Syntax);
+        // inside them (and the leaves) the identifiers are bound one by one.
+        public override void DefaultVisit(IOperation operation) => ConfirmByIdentifiers(operation.Syntax);
 
-        private void ConfirmByName(SyntaxNode? syntax)
+        private void ConfirmByIdentifiers(SyntaxNode? syntax)
         {
             foreach (SyntaxNode node in syntax?.DescendantNodesAndSelf() ?? [])
             {
@@ -155,7 +155,14 @@ public sealed class ParameterNotReferenced : DiagnosticAnalyzer
                     continue;
 
                 string name = identifier.Unquoted();
-                unconfirmed.RemoveWhere(parameter => SemanticFacts.NameEqualityComparer.Equals(parameter.Name, name));
+                IParameterSymbol? candidate = unconfirmed.FirstOrDefault(parameter => SemanticFacts.NameEqualityComparer.Equals(parameter.Name, name));
+                if (candidate is null)
+                    continue;
+
+                // An identifier that does not bind may still be the parameter, so its name decides.
+                ISymbol? symbol = semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol;
+                if (symbol is null || symbol.Equals(candidate))
+                    unconfirmed.Remove(candidate);
             }
         }
     }

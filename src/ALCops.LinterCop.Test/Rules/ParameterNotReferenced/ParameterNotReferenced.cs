@@ -86,6 +86,10 @@ namespace ALCops.LinterCop.Test
         [TestCase("EnumTypeNamedLikeParameterNamespaced")]
         [TestCase("ObjectIdNamedLikeParameter")]
         [TestCase("GlobalReceiverNamedLikeParameterThis")]
+        [TestCase("ConditionalEnumTypeNamedLikeParameter")]
+        [TestCase("ConditionalFieldNamedLikeParameter")]
+        [TestCase("IsExpressionGlobalNamedLikeParameterThis")]
+        [TestCase("AsExpressionGlobalNamedLikeParameterThis")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireSdkV13Support();
@@ -105,6 +109,14 @@ namespace ALCops.LinterCop.Test
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+            SkipTestIfVersionIsTooLow(
+                ["ConditionalEnumTypeNamedLikeParameter",
+                 "ConditionalFieldNamedLikeParameter",
+                 "IsExpressionGlobalNamedLikeParameterThis",
+                 "AsExpressionGlobalNamedLikeParameterThis"],
+                testCase,
+                "14.0",
+                "The 'is'/'as' interface operators and the conditional expression require runtime version 14.0.");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -179,6 +191,9 @@ namespace ALCops.LinterCop.Test
         [TestCase("ParameterUsedAsEnumMethodReceiver")]
         [TestCase("ParameterUsedAsOptionValueQualifier")]
         [TestCase("ParameterUsedAsNestedProtectedVariableReceiver")]
+        [TestCase("ConditionalParameterBesideSameNamedEnumType")]
+        [TestCase("ConditionalParameterUsedAsEnumValueQualifier")]
+        [TestCase("ConditionalParameterUsedAsFieldReceiver")]
         public async Task NoDiagnostic(string testCase)
         {
             RequireSdkV13Support();
@@ -190,7 +205,12 @@ namespace ALCops.LinterCop.Test
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
             SkipTestIfVersionIsTooLow(
-                ["ParameterUsedInIsExpression", "ParameterUsedInAsExpression", "ParameterUsedInConditionalExpression"],
+                ["ParameterUsedInIsExpression",
+                 "ParameterUsedInAsExpression",
+                 "ParameterUsedInConditionalExpression",
+                 "ConditionalParameterBesideSameNamedEnumType",
+                 "ConditionalParameterUsedAsEnumValueQualifier",
+                 "ConditionalParameterUsedAsFieldReceiver"],
                 testCase,
                 "14.0",
                 "The 'is'/'as' interface operators and the conditional expression require runtime version 14.0.");
