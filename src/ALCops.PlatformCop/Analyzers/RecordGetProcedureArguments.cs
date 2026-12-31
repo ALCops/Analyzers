@@ -167,11 +167,7 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsFieldBasedOptionAccess(IArgument argument)
     {
-        IOperation current = argument.Value;
-        while (current is IConversionExpression conversion)
-            current = conversion.Operand;
-
-        if (current is not IOptionAccess { Instance: IFieldAccess fieldAccess })
+        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: IFieldAccess fieldAccess })
             return false;
 
 #if NETSTANDARD2_1
@@ -188,11 +184,7 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsOptionMemberAccessOnMatchingPrimaryKeyField(IArgument argument, IFieldSymbol primaryKeyField, ITableTypeSymbol table)
     {
-        IOperation current = argument.Value;
-        while (current is IConversionExpression conversion)
-            current = conversion.Operand;
-
-        if (current is not IOptionAccess optionAccess)
+        if (argument.Value.UnwrapConversions() is not IOptionAccess optionAccess)
             return false;
 
         if (optionAccess.Instance is not IFieldAccess fieldAccess)
