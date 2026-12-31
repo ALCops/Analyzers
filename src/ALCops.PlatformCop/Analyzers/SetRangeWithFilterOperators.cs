@@ -38,38 +38,26 @@ public sealed class SetRangeWithFilterOperators : DiagnosticAnalyzer
             return;
         }
 
-        CheckParameter(operation.Arguments[1].Value, ref operation, ref ctx);
-
-        if (operation.Arguments.Length == 3)
-            CheckParameter(operation.Arguments[2].Value, ref operation, ref ctx);
+        if (IsFilterExpression(operation.Arguments[1].Value) ||
+            (operation.Arguments.Length == 3 && IsFilterExpression(operation.Arguments[2].Value)))
+        {
+            ctx.ReportDiagnostic(Diagnostic.Create(
+                DiagnosticDescriptors.SetRangeWithFilterOperators,
+                operation.Syntax.GetLocation()));
+        }
     }
 
-    private void CheckParameter(IOperation operand, ref IInvocationExpression operation, ref OperationAnalysisContext context)
+    private bool IsFilterExpression(IOperation operand)
     {
         if (operand.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.String && operand.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.Joker)
-            return;
+            return false;
 
         if (operand.Syntax.Kind != EnumProvider.SyntaxKind.LiteralExpression)
-            return;
+            return false;
 
         string parameterString = operand.Syntax.ToString();
 
-        if (ContainsFilterOperators(parameterString))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.SetRangeWithFilterOperators,
-                operation.Syntax.GetLocation()));
-
-            return;
-        }
-
-        Match match = this.ReplacementFieldPatternLazy.Match(parameterString);
-        if (match.Success)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(
-                DiagnosticDescriptors.SetRangeWithFilterOperators,
-                operation.Syntax.GetLocation()));
-        }
+        return ContainsFilterOperators(parameterString) || this.ReplacementFieldPatternLazy.IsMatch(parameterString);
     }
 
     private static bool ContainsFilterOperators(string parameterString) =>
