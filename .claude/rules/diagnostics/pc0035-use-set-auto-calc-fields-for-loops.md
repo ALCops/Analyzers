@@ -22,11 +22,63 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | Decision | Rationale |
 |---|---|
 | Loops recognized: `FindSet`/`Find` + `repeat-until`, `while-do`, and report `OnAfterGetRecord` (the DataItem is the implicit loop variable) | These are the patterns that iterate over records |
-| Only `CalcFields` on the variable driving the loop is flagged | Avoids false positives on other records touched inside the loop |
+| Only `CalcFields` on the record driving the loop is flagged | Avoids false positives on other records touched inside the loop |
+| The loop record and the `CalcFields` receiver are compared by symbol (Common `GetReceiverRecordSymbol`), never by name | `this.Job` and a local `Job` are different records. In a table `Rec`, `this` and the bare form bind differently but are one record, so all three resolve to the table |
+| The current record of a table, tableextension or page is reported like any other record, in every receiver form | The loop costs the same queries, and `SetAutoCalcFields` works on the current record. The message calls it `Rec` |
 | `CalcFields` inside `if`/`case` within the loop is skipped; a nested loop resets the conditional depth so its own body counts as unconditional | A conditional `CalcFields` may not run every iteration; accepted false negative for zero false positives, while a nested loop is unconditional relative to itself |
 | Severity Warning | Stronger than Info because the perf impact in loops is significant |
 | An existing `SetAutoCalcFields` call does not suppress | Always flag `CalcFields` in a loop even if `SetAutoCalcFields` exists |
 | No version gate | `SetAutoCalcFields` available since runtime 1.0 |
+
+### Receiver-form verdicts
+
+"ok" and "fixed" both mean the form is handled and the named fixture pins it: `HasDiagnostic/` in the analyzer columns, `HasFix/` in the code fix columns, where `SetAutoCalcFields` gets the receiver form of the `CalcFields` call. "By design" and "known limitation" are not reported (or not fixed), pinned by a `NoDiagnostic/` (or `NoFix/`) fixture; a known limitation is a true positive that is missed. "n/a" means the form does not compile, or no diagnostic exists to fix.
+
+| Form and context | Analyzer | Fixture | Code fix | Fixture |
+|---|---|---|---|---|
+| Local variable in a codeunit | ok | `FindSetRepeatUntil` | ok | `FindSetRepeatUntil` |
+| Local variable in a table, tableextension | ok | `NamedVariableInTable`, `NamedVariableInTableExtension` | see Not pinned | |
+| Local variable in a page, pageextension, request page | ok | `NamedVariableInPage`, `NamedVariableInPageExtension`, `NamedVariableInRequestPage` | see Not pinned | |
+| Local variable in a data item or xmlport element trigger | ok | `NamedVariableInDataItem`, `NamedVariableInXmlPortElement` | see Not pinned | |
+| Global variable, parameter, named return value | ok | `GlobalVariable`, `ParameterVariable`, `ReturnValueVariable` | see Not pinned | |
+| `this.<Global>` in a codeunit | ok | `ThisQualifiedGlobalVariable` | ok | `ThisQualifiedGlobalVariable` |
+| `this.<Global>` beside a local of the same name | fixed: two records | `ThisQualifiedGlobalBesideLocal`; `CalcFields` on the local: `ThisQualifiedGlobalLoopLocalCalcFields` (`NoDiagnostic/`) | ok | `ThisQualifiedGlobalBesideLocalExistingCall` |
+| Namespaced fully qualified variable | ok | `NamespacedTableReference` | ok | `NamespacedTableReference` |
+| Variable in parentheses (`(X).CalcFields(F)`) | fixed | `ParenthesizedReceiver` | fixed | `ParenthesizedReceiver` |
+| Bare call in a `with` block | ok | `WithBlockBare` | fixed | `WithBlockBare` |
+| Bare call in a `with` block, record fetched before the block | ok | `WithBlockInsideFetch` (`NoFix/`) | by design, no fix | `WithBlockInsideFetch` |
+| `Rec` in a table, tableextension | ok | `RecSelf`, `RecSelfInTableExtension` | ok | `RecSelf`, `RecSelfInTableExtension` |
+| Bare self in a table, tableextension | fixed | `BareSelf`, `BareSelfInTableExtension` | fixed | `BareSelf`, `BareSelfInTableExtension` |
+| Bare self in a field trigger of a table, tableextension | fixed | `BareSelfInFieldTrigger`, `BareSelfInTableExtensionFieldTrigger` | fixed | `BareSelfInFieldTrigger` |
+| `this` in a table, tableextension | fixed | `ThisSelf`, `ThisSelfInTableExtension` | fixed | `ThisSelf`, `ThisSelfInTableExtension` |
+| `Rec`, bare and `this` mixed in one loop | fixed | `MixedSelfForms`, `MixedSelfFormsWithThis` | fixed | `BareSelfMixedForms`, `BareSelfExistingCallAppend`, `RecSelfExistingBareCallAppend`, `MixedSelfForms` (`HasFixAll/`) |
+| Self form in a loop over another record, and the reverse (`xRec` included) | by design | `SelfFormsInLoopOverOtherRecord`, `ThisSelfInLoopOverOtherRecord`, `OtherRecordInSelfLoop` | n/a | |
+| Self form in a `TableType = Temporary` table | by design | `TemporaryTableTypeSelfForms`, `TemporaryTableTypeThisSelf` | n/a | |
+| `Rec` in a `TableNo` codeunit `OnRun` | ok | `OnRunRec` | ok | `OnRunRec` |
+| Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare`, `OnRunRecMixedForms`, `OnRunRecNamespaced` | fixed | `OnRunRecBare`, `OnRunRecBareTwoLoops` (`HasFixAll/`) |
+| `Rec`, bare call, `this.Rec` on a page | ok | `PageRec`, `PageRecBare`, `PageThisRec` | ok (`Rec`, `this.Rec`), fixed (bare) | `PageRec`, `PageRecBare`, `PageThisRec` |
+| `Rec`, bare call on a page with `SourceTableTemporary` | by design | `TemporaryPageRec` | n/a | |
+| `Rec`, bare call on a pageextension | ok | `PageExtensionRec`, `PageExtensionRecBare` | fixed (bare) | `PageExtensionRecBare` |
+| `this.Rec` on a pageextension | n/a (AL0847) | | n/a | |
+| `Rec`, bare call, `this.Rec` on a report request page | ok | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec` | fixed (bare) | `RequestPageRecBare` |
+| `Rec` in the report body, on an xmlport request page | ok | `ReportBodyRec`, `XmlPortRequestPageRec` | see Not pinned | |
+| `Rec`, bare call on a reportextension request page | n/a (AL0161, AL0118) | | n/a | |
+| Data item in its `OnAfterGetRecord`, named, bare, `this.<DataItem>` | ok | `ReportOnAfterGetRecord`, `DataItemBare`, `DataItemThis` | by design, no fix (nothing in the trigger fetches the record) | `DataItemBareOnAfterGetRecord` |
+| Local named like the data item in `OnAfterGetRecord` | fixed: another record | `DataItemLocalNamedLikeDataItem` (`NoDiagnostic/`) | n/a | |
+| Data item in an explicit loop, named and bare | ok | `DataItemLoopNamed`, `DataItemLoopBare` | ok (named), fixed (bare) | `DataItemLoopNamed`, `DataItemLoopBare` |
+| Data item added by a reportextension, named and bare | ok | `ReportExtensionDataItemNamed`, `ReportExtensionDataItemBare` | see Not pinned | |
+| Data item modified by a reportextension | known limitation | `ReportExtensionModifiedDataItem` | n/a | |
+| Data item or xmlport element with `UseTemporary` | by design | `TemporaryDataItemBare`, `TemporaryXmlPortElement` | n/a | |
+| Query data item | n/a (a query has no data item triggers) | | n/a | |
+| Xmlport table element in an explicit loop, named | fixed | `XmlPortElement` | fixed | `XmlPortElement` |
+| Xmlport table element in its `OnAfterGetRecord` | known limitation | `XmlPortElementOnAfterGetRecord` | n/a | |
+| Xmlport table element, bare call | n/a (AL0118) | | n/a | |
+| Element of a record array | known limitation | `ArrayElement` | n/a | |
+
+**Not pinned:**
+
+- Analyzer: a local variable in a reportextension or xmlport request page trigger.
+- Code fix: a local variable outside a codeunit, a global, parameter or return value without `this`, `Rec` on a pageextension, request page or report body, `this.Rec` on a request page, and a loop in the trigger of an added data item. The fix copies the receiver as written and does not look at the containing object, so these take the path of the pinned cases.
 
 ## Deliberate non-reports
 
@@ -35,10 +87,12 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 - `CalcFields` on a record passed to another method (cross-method tracking is out of scope).
 - `RecordRef` and `foreach`: `RecordRef` has no `CalcFields`, and AL `foreach` works on List/Array only.
 - Elements of a record array (`Items[1].CalcFields(F)`): the receiver operation has no symbol to match with the loop variable. The CodeFix therefore never has to tell array elements apart.
-- `Rec`, `this` and bare self forms inside a table: the object's own record is always the loop variable there; no separate fixtures.
+- The `OnAfterGetRecord` trigger of an xmlport table element, and the `OnBeforeAfterGetRecord` and `OnAfterAfterGetRecord` triggers of a data item that a reportextension modifies: only the `OnAfterGetRecord` trigger of a report data item counts as an implicit loop. An explicit loop over an xmlport table element is reported.
 
 ## Known issues
 
+- The synthesized `Rec` of a pageextension or request page is typed as a regular record even when its source table is temporary, so a `CalcFields` loop over it is reported there although `SetAutoCalcFields` has no effect.
+- `SetAutoCalcFields` on the current record of a table, or on a `var` parameter, stays active on the caller's variable after the procedure returns: the caller's later reads calculate the FlowFields as well.
 - The search for an existing `SetAutoCalcFields` call does not see a reset through `ClearAll()` or in a procedure that receives the record as `var`. The fields are then appended to a call whose list may have been cleared, and running the fix again does not help because the `CalcFields` is gone: the developer has to add the field by hand. Accepted because it is rare, and stopping at every procedure call would make the append rule useless.
 - `Rec.Copy(Other)` is not treated as a reset, although it carries over the list of the other record.
 - An inserted call lands above the blank lines and comments that lead its target, because they are the target's leading trivia.
@@ -54,6 +108,8 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 ## Test notes
 
 - Fixtures using the `this` self-reference keyword are gated with `SkipTestIfVersionIsTooLow("14.0")` (runtime 14.0, BC 2024 wave 2).
+- Fixtures that extend a table, page or report of the same file are gated at 13.0: older compilers reject an extension of a same-module object.
+- The `HasFix` and `NoFix` tests assert the diagnostic at the markers first, because `TestCodeFix` and `NoCodeFix` do not need the analyzer to report it.
 
 ## CodeFix: UseSetAutoCalcFieldsForLoopsCodeFixProvider
 
@@ -73,6 +129,8 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | The first `CalcFields` passes its argument list through, separators and parentheses included; each argument that is added gets a comma in front of the last argument's trailing comment and keeps its own comments | A list rebuilt from the bare arguments lost comments behind a comma. A comma behind a line comment would become part of it. The lines of a multi-line list keep their original indentation |
 | A comment inside the removed statement that does not travel with an argument gets its own line in the statement's place | No comment may vanish. This covers a comment behind `(`, between `)` and `;`, and on a field the call already has |
 | No fix when the `CalcFields` call is the single statement of a loop body, or its return value is used | Neither can be removed as a statement: the body is a required child, and the assignment needs a value |
-| Reuse the receiver expression from the `CalcFields` member access (trivia stripped) instead of rebuilding it from text | `SyntaxFactory.IdentifierName(expression.ToString())` turned `this.Job` into the quoted identifier `"this.Job"` ([#428](https://github.com/ALCops/Analyzers/issues/428)) |
+| Reuse the receiver expression from the `CalcFields` member access (trivia stripped) instead of rebuilding it from text; a bare `CalcFields` gets a bare `SetAutoCalcFields` | `SyntaxFactory.IdentifierName(expression.ToString())` turned `this.Job` into the quoted identifier `"this.Job"` ([#428](https://github.com/ALCops/Analyzers/issues/428)) |
+| Calls are found and matched through their bound operation (`GetCall`, `GetCalledRecord`), in every receiver form and without parentheses | A table procedure can be named like a built-in method, and `FindSet()`, `Rec.FindSet()` and `this.FindSet()` fetch the same record |
+| No fix for a bare `CalcFields` in a `with` block when the insertion target lies outside that block | The bare call would bind to another record there, or not compile |
 | Attach `SyntaxFactory.ElasticMarker` leading trivia to the reused node | Without it the inserted statement loses its indentation (see SDK facts) |
 | An insertion target that is the single statement of a branch or loop body is wrapped in `begin..end` (Common `InsertStatementsBefore`) | Same helper and layout as PC0030; `InsertNodesBefore` alone would throw ([#398](https://github.com/ALCops/Analyzers/issues/398)) |
