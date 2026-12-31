@@ -99,6 +99,7 @@ Bare calls in `OnRun` also suppress like named ones: `OnRunRecBareSetLoadFields`
 
 ## Known issues
 
+- A parenthesized receiver is not recognised as the variable, because neither the walker nor the fix's `FieldAccessCollector` unwraps `Instance`. `(LoopRecord).Modify()` inside the loop does not suppress the diagnostic, and a field read as `(LoopRecord).MyField` is left out of the generated `SetLoadFields` list. Both compile; accepted as contrived.
 - A read on an element of a local record array (`Records[1].FindSet()`) is not reported: the receiver is an array element access without a symbol, and pairing the read with its `Next` would need the identity of the index expression.
 - Small loops that run very often (a few rows per call) lose the NST cache just like repeated single reads; the row count cannot be known statically, so they are still reported. Setup and reference tables are excluded as the common case.
 - Single pass over loops, no fixed point: a `Next` in a `while`/`for` body confirms reads made before the loop, but state changes late in a loop body do not flow back to its start.
