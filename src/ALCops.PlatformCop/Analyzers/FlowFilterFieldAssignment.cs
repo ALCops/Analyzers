@@ -26,7 +26,12 @@ public sealed class FlowFilterFieldAssignment : DiagnosticAnalyzer
         if (ctx.Operation is not IAssignmentStatement assignment)
             return;
 
-        if (assignment.Target is not IFieldAccess fieldAccess)
+        // An index write (Rec."My Filter"[1] := 'A') binds as a text index access that wraps the field access
+        var target = assignment.Target is ITextIndexAccess textIndexAccess
+            ? textIndexAccess.TextExpression
+            : assignment.Target;
+
+        if (target is not IFieldAccess fieldAccess)
             return;
 
         var fieldSymbol = fieldAccess.FieldSymbol;
