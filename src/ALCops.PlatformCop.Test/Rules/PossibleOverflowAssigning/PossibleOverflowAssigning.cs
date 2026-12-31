@@ -68,6 +68,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SetFilterQueryColumn")]
         [TestCase("SetFilterQueryColumnBareSelf")]
         [TestCase("ValidateParenthesizedValue")]
+        [TestCase("SetFilterPlaceholderAfterUnmeasurableValue")]
+        [TestCase("SetFilterParenthesizedFilter")]
+        [TestCase("GetMethodParenthesizedLengthArgument")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -118,6 +121,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("RecordAccessFittingValueRecSelf")]
         [TestCase("RecordAccessFittingValueThisSelf")]
         [TestCase("SetFilterFieldRefFilterVariable")]
+        [TestCase("ParenthesizedLengthArgument")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -182,6 +186,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ValidateThisSelfInTableExtension")]
         [TestCase("ValidateWithComments")]
         [TestCase("ValidateWithPragma")]
+        [TestCase("ValidateQuotedMethodName")]
+        [TestCase("SetFilterQuotedMethodName")]
+        [TestCase("ValidateWithActiveIfDirective")]
+        [TestCase("ValidateWithInactiveIfDirective")]
+        [TestCase("ValidateWithRegion")]
         public async Task HasFixCopyStr(string testCase)
         {
             SkipTestIfVersionIsTooLow(
