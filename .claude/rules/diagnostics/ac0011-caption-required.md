@@ -38,7 +38,7 @@ The receiver axis is the source expression of a page field control: it decides w
 | Report data item | n/a | n/a | ok, below SDK 18.0 see Known issues, `FieldCaptionDataItemInRequestPage` | ok, below SDK 18.0 see Known issues, `FieldCaptionDataItemInReportExtension` (item of the target report), `FieldCaptionAddedDataItemInReportExtension` (item added by the extension) |
 | Namespaced, fully qualified | ok, `FieldCaptionNamespacedRecSelf` (`SourceTable`), `FieldCaptionNamespacedNamedVariable` (variable type) | same path, not pinned | same path, not pinned | same path, not pinned |
 
-`this."Field"` does not apply: in a page `this` is the page, so the record is only reached through `this.Rec`. Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport elements have no control with a source expression.
+`this."Field"` does not apply: in a page `this` is the page, so the record is only reached through `this.Rec`. Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport elements have no control with a source expression. An xmlport request page takes the report request page path (same `SourceTable` global) and is not pinned.
 
 ## Deliberate non-reports
 
