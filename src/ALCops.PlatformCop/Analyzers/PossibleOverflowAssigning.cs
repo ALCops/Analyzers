@@ -431,7 +431,11 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
       int lengthArgPos,
       ref bool isError)
     {
+        // Only parentheses are stripped: a conversion marks a text argument, whose length TryGetLength reads from the operand
         IOperation operation = invocation.Arguments[lengthArgPos].Value;
+        while (operation is IParenthesizedExpression parenthesized)
+            operation = parenthesized.Operand;
+
         var kind = operation.Kind;
         switch (kind)
         {
@@ -523,6 +527,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
     private List<int> GetArgumentIndexes(IOperation operand)
     {
         List<int> results = new List<int>();
+        operand = operand.UnwrapConversions();
 
         if (operand.Syntax.Kind != EnumProvider.SyntaxKind.LiteralExpression)
             return results;
