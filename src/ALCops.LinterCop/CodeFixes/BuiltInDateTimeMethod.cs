@@ -171,8 +171,12 @@ public sealed class BuiltInDateTimeMethodCodeFixProvider : CodeFixProvider
     {
         var trivia = node.DescendantTrivia().Where(t => span.Contains(t.Span)).ToImmutableArray();
 
-        return trivia.Any(t => t.Kind == EnumProvider.SyntaxKind.CommentTrivia || t.Kind == EnumProvider.SyntaxKind.LineCommentTrivia)
-            ? trivia
-            : ImmutableArray<SyntaxTrivia>.Empty;
+        return trivia.Any(IsComment) ? trivia : ImmutableArray<SyntaxTrivia>.Empty;
     }
+
+    private static bool IsComment(SyntaxTrivia trivia) =>
+        trivia.Kind == EnumProvider.SyntaxKind.CommentTrivia
+        || trivia.Kind == EnumProvider.SyntaxKind.LineCommentTrivia
+        || trivia.Kind == EnumProvider.SyntaxKind.MultiLineDocumentationCommentTrivia
+        || trivia.Kind == EnumProvider.SyntaxKind.SingleLineDocumentationCommentTrivia;
 }

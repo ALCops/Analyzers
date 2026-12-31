@@ -143,6 +143,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("CommentAroundCall")]
         [TestCase("CommentInsideCall")]
         [TestCase("ConditionalExpression")]
+        [TestCase("DocumentationCommentInsideCall")]
         [TestCase("FieldBareSelf")]
         [TestCase("FieldNamedVariable")]
         [TestCase("FieldPageControl")]
@@ -156,6 +157,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("ProcedureCallNamedVariable")]
         [TestCase("ProcedureCallThisSelf")]
         [TestCase("RegionAroundStatement")]
+        [TestCase("SingleLineDocumentationCommentInsideCall")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
