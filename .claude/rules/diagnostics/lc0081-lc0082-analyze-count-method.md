@@ -67,11 +67,14 @@ Every fixture name below exists in the test folders of both ids unless the row s
 ## SDK facts
 
 - `PageObjectMembers` passes the page's `SourceTableTemporary` to the synthesized `Rec`; `PageExtensionBaseObjectMembers` and `RequestPageObjectMembers` pass `isTemporary: false`. `ReportDataItemSymbol` and `SourceXmlPortTableElementSymbol` honour `UseTemporary` (verified against SDK 12.0 and 18.0.41 in `../nav-sdk-source`).
-- A table can declare its own procedure named `Count`. `ObjectMembers.CheckIfBuiltInMemberIsColliding` looks built-ins up by metadata name, which for a built-in is `AL` plus its name, so only a procedure named `ALCount` collides (AL0755, or the error AL0754 from the runtime version in `ErrorFacts`). The check is the same in SDK 12.0, 15.0, 18.0.41 and 30.0 (verified in `../nav-sdk-source`).
+- A table can declare its own procedure named `Count`; no shape of it is a compile error (compiled on SDK 12.0, 16.0 and 18.0.41):
+  - `Count()` and `Count(): Integer` raise the warning AL0524 ("The base type already defines a method called 'Count' with the same parameter types"). `ObjectMembers.CheckMethod` compares name and parameters (`HasMatchingSignature`), not the return type.
+  - `Count(Value: Integer)`, with or without a return value, raises nothing: the parameters differ from the built-in's.
+  - The built-in member collision (AL0755, an error AL0754 from the runtime version in `ErrorFacts`) does not apply to `Count`. `ObjectMembers.CheckIfBuiltInMemberIsColliding` compares the metadata name, which for a built-in is `AL` plus its name, so only a procedure named `ALCount` collides.
 
 ## Test notes
 
-- `CountUserProcedureInTable` is valid AL and needs no version gate or `InDocumentWithErrors` arrangement (SDK facts). The harness would reject it otherwise: renaming the procedure to `ALCount` fails the test with AL0754.
+- `CountUserProcedureInTable` uses the overload `Count(MyParameter: Integer): Integer`, which compiles without a diagnostic on every SDK leg, so it needs no version gate or `InDocumentWithErrors` arrangement. The harness rejects compile errors but not warnings: a parameterless `Count()` would pass with the AL0524 warning unnoticed, and a procedure named `ALCount` fails with AL0754 on SDK 16.0 and later legs.
 - `this` and `this.Rec` fixtures are gated on runtime 14.0.
 - Tableextension, pageextension and reportextension fixtures are gated on SDK 13.0: older compilers reject an extension whose target is declared in the same module (AL0334).
 - The two `SourceTableTemporary` fixtures under `HasDiagnostic` pin a known limitation, not wanted behaviour; move them to `NoDiagnostic` when it is resolved.
