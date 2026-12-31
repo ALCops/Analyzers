@@ -43,11 +43,58 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Every read kind (`Find*`, `Get`, `GetBySystemId`) marks a partial read; the set is the analyzer's own `ReadMethods`, not PC0030's loop-entry set | Any read after `SetLoadFields` leaves a partial buffer, whether or not a loop follows |
 | `RecordRef` variables are included, without temporary/table-type checks | The opened table is not statically determinable; `RecordRef.SetLoadFields` followed by a JIT-load operation is the same anti-pattern |
 | Single pass over loops, no fixed-point iteration | Acceptable approximation; fixed-point adds complexity for rare edge cases |
-| Local variables only; bound receivers must be `SymbolKind.LocalVariable` before the name-keyed map is consulted, text lookups (argument names) stay name-based | `this.<Global>` and `this.<DataItem>` reach an object-scope symbol that may share a local's name, so without the kind check a global's operations were charged to the local. A bare identifier always binds innermost, so text lookups cannot alias. The synthesized `OnRun` `Rec` of a `TableNo` codeunit is a `LocalVariable` too |
+| Local variables only; receivers and arguments must bind to a `SymbolKind.LocalVariable` before the name-keyed map is consulted | `this.<Global>` and `this.<DataItem>` reach an object-scope symbol that may share a local's name, and a bare identifier can be a field with that name (inside `with X do`, or as a field argument, see SDK facts), so uses are matched by binding, never by identifier text. The synthesized `OnRun` `Rec` of a `TableNo` codeunit is a `LocalVariable` too |
 | Version gate `Spring2021OrGreater` (runtime 6.0, BC17); full netstandard2.1 support (`LoadFieldsInfo` has the `#if NETSTANDARD2_1` struct twin) | `SetLoadFields` was introduced with runtime 6.0; same gate as PC0030 |
+
+### Receiver-form verdicts
+
+"ok" and "fixed" both mean the form is handled and the named fixture pins it: the diagnostic is reported at the marker (`HasDiagnostic/`), and in the code fix columns the statement is removed (`HasFix/`). "By design" means the rule does not report the form, or the fix is not offered, pinned by a `NoDiagnostic/` or `NoFix/` fixture. "Known limitation" is an unreported true positive, pinned the same way. "n/a" means the form does not compile, or no diagnostic exists to fix. `PartialDelete` prefixes every analyzer fixture unless the full name is given.
+
+| Form and context | Analyzer | Fixture | Code fix | Fixture |
+|---|---|---|---|---|
+| Local record variable in a codeunit | ok | `SetLoadFieldsThenDelete` (full name) | ok | `RemoveSetLoadFields` |
+| Local `RecordRef` variable | ok | `RecordRefVariable` | see Not pinned | |
+| Local variable in a table, tableextension | ok | `NamedVariableInTable`, `NamedVariableInTableExtension` | see Not pinned | |
+| Local variable in a page, pageextension, request page | ok | `NamedVariableInPage`, `NamedVariableInPageExtension`, `NamedVariableInRequestPage` | see Not pinned | |
+| Local variable in a data item trigger, report and reportextension | ok | `NamedVariableInDataItem`, `NamedVariableInReportExtensionDataItem` | see Not pinned | |
+| Local variable in an xmlport element trigger | ok | `NamedVariableInXmlPortElement` | see Not pinned | |
+| Namespaced fully qualified variable | ok | `NamespacedNamedVariable` | see Not pinned | |
+| Bare call in a `with` block on a local variable | ok | `WithBlockBare` | ok | `WithBlockBare` |
+| `Rec` in a `TableNo` codeunit `OnRun` | ok | `OnRunRec` | ok | `OnRunRec` |
+| Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare` | ok | `OnRunRecBare`, `OnRunRecBareWithoutSemicolonInBlock`, `OnRunRecBareTwoDocuments` (`HasFixAll/`) |
+| Bare call without parentheses in `OnRun` (`SetBaseLoadFields;`, `Delete;`) | ok | `OnRunRecBareWithoutParentheses` | ok | `OnRunRecBareWithoutParentheses` |
+| `Rec` and bare calls mixed in `OnRun` | ok | `OnRunRecMixedForms` | ok | `OnRunRecBareAdjacentCalls` (`HasFixAll/`) |
+| `Rec` and bare call in `OnRun`, fully qualified `TableNo` | ok | `OnRunRecNamespaced`, `OnRunRecBareNamespaced` | ok (`Rec`) | `OnRunRecNamespaced` |
+| Field that shares the local's name, in a `with` block | fixed: not a use of the local | `WithBlockFieldNamedLikeLocal`; the local itself passed in the block: `WithBlockLocalPassed` (`NoDiagnostic/`) | see Not pinned | |
+| Field argument that shares the local's name | fixed: not a use of the local | `FieldNamedLikeLocalInLoadFields`, `FieldNamedLikeLocalInFilter`, `OnRunFieldNamedLikeLocalPassed` | see Not pinned | |
+| Parenthesized argument, `GetTable((MyRecord))` or a by-value `RecordRef` | fixed: a hand-off, not reported | `ParenthesizedGetTableArgument`, `ParenthesizedRecordRefArgument` | n/a | |
+| Parenthesized argument to a `var` parameter, `Clear` or `Codeunit.Run` | n/a (AL0130) | | n/a | |
+| `Rec`, bare self, `this` in a table | by design | `RecSelf`, `BareSelf`, `ThisSelf` | n/a | |
+| `Rec`, bare self, `this` in a tableextension | by design | `RecSelfInTableExtension`, `BareSelfInTableExtension`, `ThisSelfInTableExtension` | n/a | |
+| `Rec`, bare call, `this.Rec` on a page | by design | `PageRec`, `PageRecBare`, `PageRecBareBesideLocalNamedRec`, `PageThisRec` | n/a | |
+| `Rec`, bare call on a pageextension | by design | `PageExtensionRec`, `PageExtensionRecBare` | n/a | |
+| `this.Rec` on a pageextension | n/a (AL0847) | | n/a | |
+| `Rec`, bare call, `this.Rec` on a report request page | by design | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec` | n/a | |
+| `Rec` in the report body, on an xmlport request page | by design | `ReportBodyRec`, `XmlPortRequestPageRec` | n/a | |
+| `Rec`, bare call on a reportextension request page | n/a (AL0161, AL0118) | | n/a | |
+| Data item, named and bare | by design | `DataItemNamed`, `DataItemBare`, `DataItemBareBesideLocalNamedLikeDataItem` | n/a | |
+| Data item added by a reportextension, named and bare | by design | `ReportExtensionDataItemNamed`, `ReportExtensionDataItemBare` | n/a | |
+| Query data item | n/a (a query has no data item triggers) | | n/a | |
+| Xmlport table element, named | by design | `XmlPortElement` | n/a | |
+| Xmlport table element, bare call | n/a (AL0118) | | n/a | |
+| Global variable, `this.<Global>`, parameter | by design | `GlobalVariable`, `ThisGlobalVariable`, `ParameterVariable` | n/a | |
+| Element of a local record array | known limitation | `ArrayElement` | n/a | |
+
+Bare calls in `OnRun` also reset the load state like named ones: `OnRunRecBareReset`, `OnRunRecBareResetWithoutParentheses`, `OnRunRecBareTableProcedure`, `OnRunRecBareSetterPropertySyntax`, `OnRunRecBarePassed` (`NoDiagnostic/`). `OnRunRecBareModify` pins that a bare `Modify` is not a JIT-load trigger.
+
+**Not pinned:**
+
+- Analyzer: a local variable in a reportextension or xmlport request page trigger.
+- Code fix: a local variable outside a codeunit, a `RecordRef`, a namespaced variable or bare call, and the field-named-like-the-local shapes. The fix removes the reported statement and does not look at the receiver or the containing object.
 
 ## Deliberate non-reports
 
+- `Rec`, `this` and bare self forms inside tables, tableextensions, pages, pageextensions and request pages, data items and xmlport table elements: object-scope records, never in the local map. The `Rec` of a `TableNo` codeunit `OnRun` is a local and is reported.
 - Modify, ModifyAll, DeleteAll, Init and `:=` after a partial read: none of them needs all fields loaded.
 - Full-field operations that precede the first partial read, or sit between `SetLoadFields` and the next read.
 - Full-field operations inside conditional branches, including the not-found branch of `if not Rec.Get() then Insert()`.
@@ -62,14 +109,26 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 - Genuine JIT-load problems inside conditional branches are false negatives by design; straight-line and `repeat-until` cases are still caught.
 - A hand-off that only reads the record (a `var` helper that deletes without resetting) suppresses the finding: accepted false negative.
 - A built-in that only reads the variable (`Other.CopyFilters(MyTable)`) between the partial read and the write suppresses the finding: accepted false negative.
+- A write on an element of a local record array (`MyRecords[1].Delete()`) is not reported: the receiver is an array element access without a symbol, and pairing it with its read would need the identity of the index expression.
+- A hand-off or call inside a conditional, `is` or `as` expression (`Flag ? Reload(MyRecord) : true`) is not seen, because the SDK `OperationWalker` does not descend into those kinds. A record reloaded there is still reported: a false positive, not pinned.
+
+## SDK facts
+
+- A record built-in with a field parameter (`SetLoadFields`, `SetRange`) binds a bare identifier argument as a member of the receiver, whatever local shares the name, so in `Item.SetRange(Item)` the argument is the field `Item`, not the local (`Binder.BindMemberArgument`, present from the 12.0 floor, fixtures `FieldNamedLikeLocalInLoadFields` and `FieldNamedLikeLocalInFilter`).
+- A bare call inside `with X do` binds with `X` as its `Instance`, so a local `X` is tracked there like a named receiver.
 
 ## Test notes
 
-- The `this` fixtures are gated on runtime 14.0 (`SkipTestIfVersionIsTooLow`).
+- Gates (`SkipTestIfVersionIsTooLow`): `this` fixtures 14.0; fixtures that extend a table, page or report of the same file 13.0.
+- The `HasFix` and `NoFix` tests assert the diagnostic at the markers first, because `TestCodeFix` and `NoCodeFix` create it when the analyzer does not report it.
 
 ## CodeFix: PartialRecordsCauseJitLoadCodeFixProvider
 
 | Decision | Rationale |
 |---|---|
 | Remove the whole `ExpressionStatementSyntax` containing the load-fields call | Without partial records, full-field operations work normally; simple and safe |
-| FixAll via `WellKnownFixAllProviders.BatchFixer` | Standard pattern |
+| No fix when the call is part of a larger expression (`if SetLoadFields(...) then`, `Check(SetLoadFields(...))`) | Its result is used; removing the enclosing statement would delete the other call too |
+| No fix when the statement is the single statement of an `if`/`else` branch, case line or loop body | It is a required child: removing it needs a rewrite of the parent |
+| No fix when the statement `ContainsDirectives`; directives on the next statement are untouched | A directive before the statement is its leading trivia and would be deleted with it. One after it belongs to the next token, so it survives |
+| `KeepNoTrivia`: a trailing same-line comment and a comment or blank line directly before the statement go with it | Keeping the leading trivia would leave stray indentation before the next statement |
+| FixAll via `WellKnownFixAllProviders.BatchFixer` | Statements sit in a plain `SyntaxList`, where the merger keeps adjacent deletions (`HasFixAll/OnRunRecBareAdjacentCalls`) |
