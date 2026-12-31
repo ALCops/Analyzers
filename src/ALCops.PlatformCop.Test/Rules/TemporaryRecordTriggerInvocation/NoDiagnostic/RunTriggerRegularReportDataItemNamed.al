@@ -1,0 +1,22 @@
+report 50100 MyReport
+{
+    dataset
+    {
+        dataitem(MyDataItem; MyTable)
+        {
+            trigger OnAfterGetRecord()
+            begin
+                [|MyDataItem.Validate(MyField, 1)|];
+                [|MyDataItem.Insert(true)|];
+            end;
+        }
+    }
+}
+
+table 50100 MyTable
+{
+    fields
+    {
+        field(1; MyField; Integer) { }
+    }
+}
