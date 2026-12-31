@@ -16,7 +16,7 @@ Registers `SymbolAction` on `SymbolKind.Page`; main type `ApiPageCanonicalFieldN
 
 | Decision | Rationale |
 |---|---|
-| The table field comes from `IControlSymbol.RelatedFieldSymbol`, and the source expression is reported only when the bound `IFieldAccess.Instance` is the synthesized `Rec` global | The canonical names describe the entity the page exposes, which is the `SourceTable` record. Binding the expression treats `Rec."No."`, `this.Rec."No."` and a bare `"No."` alike, because all three bind to that global. It is the same test the compiler applies internally (`SourceControlSymbol.GetSourceRecordFieldAccess`). |
+| The table field comes from `IControlSymbol.RelatedFieldSymbol`, and the source expression is reported only when the bound `IFieldAccess.Instance` is the synthesized `Rec` global | The canonical names describe the entity the page exposes, which is the `SourceTable` record. Binding the expression treats `Rec."No."`, `this.Rec."No."` and a bare `"No."` alike, because all three bind to that global. It is the same test the compiler applies internally (`SourceControlSymbol.GetSourceRecordFieldAccess`), and it lives in Common's `IControlSymbol.IsSourceRecordField`, shared with PC0026. |
 | The receiver is identified by `IsSynthesized` and the name `Rec` together | `xRec` is synthesized too, so `IsSynthesized` alone is not enough. |
 | Only `SymbolKind.Page` is registered, no pageextension | API pages cannot be extended. |
 
