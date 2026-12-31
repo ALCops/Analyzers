@@ -41,7 +41,8 @@ public sealed class ExplicitlySetRunTrigger : DiagnosticAnalyzer
 
         foreach (var arg in invocation.Arguments)
         {
-            if (SemanticFacts.IsSameName(arg.Parameter.Name, RunTriggerParameterName))
+            // An argument the binder could not match to a parameter (code that does not compile) has a null Parameter.
+            if (arg.Parameter is null || SemanticFacts.IsSameName(arg.Parameter.Name, RunTriggerParameterName))
                 return;
         }
 

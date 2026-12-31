@@ -8,12 +8,18 @@ namespace ALCops.LinterCop.Test
     public class ExplicitlySetRunTrigger : NavCodeAnalysisBase
     {
         private AnalyzerTestFixture _fixture;
+        private AnalyzerTestFixture _errorTolerantFixture;
         private string _testCasePath;
 
         [SetUp]
         public void Setup()
         {
             _fixture = RoslynFixtureFactory.Create<Analyzers.ExplicitlySetRunTrigger>();
+            _errorTolerantFixture = RoslynFixtureFactory.Create<Analyzers.ExplicitlySetRunTrigger>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
 
             _testCasePath = Path.Combine(
                 Directory.GetParent(
@@ -119,6 +125,28 @@ namespace ALCops.LinterCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.ExplicitlySetRunTrigger);
+        }
+
+        [Test]
+        [TestCase("ValidCallBesideMistypedArgument")]
+        public async Task HasDiagnosticInDocumentWithErrors(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.ExplicitlySetRunTrigger);
+        }
+
+        [Test]
+        [TestCase("MistypedArgument")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.ExplicitlySetRunTrigger);
         }
 
         // Markers match on intersection, so only the location text proves that the name alone is reported.
