@@ -44,12 +44,10 @@ public sealed class OperatorAndPlaceholderInFilterExpression : DiagnosticAnalyze
         if (operation.Arguments[1].Value is not IOperation value)
             return;
 
-        var navTypeKind = value.Type.GetNavTypeKindSafe();
-        if (navTypeKind != EnumProvider.NavTypeKind.String &&
-            navTypeKind != EnumProvider.NavTypeKind.Joker)
-        {
+        // The filter expression parameter is a String. The second parameter of FieldRef.SetFilter is a
+        // substitution value (Joker), so a literal there is not a filter expression.
+        if (value.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.String)
             return;
-        }
 
         if (value.Syntax is not LiteralExpressionSyntax literal)
             return;
