@@ -90,6 +90,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("ConditionalFieldNamedLikeParameter")]
         [TestCase("IsExpressionGlobalNamedLikeParameterThis")]
         [TestCase("AsExpressionGlobalNamedLikeParameterThis")]
+        [TestCase("FieldArgumentXmlPortRequestPageBareSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireSdkV13Support();
