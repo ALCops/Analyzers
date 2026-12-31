@@ -26,7 +26,7 @@ public static class FlowTerminatingBuiltIns
     /// receiver type or, for a call without a receiver such as a bare <c>FieldError</c> in a table or
     /// tableextension, on the matching built-in class. This prevents analyzer flicker while a call is
     /// incomplete and keeps user-defined methods with the same name out, except for an incomplete call
-    /// in a table that overloads <c>FieldError</c> itself: the binder merges those candidates.
+    /// on a record of a table that overloads <c>FieldError</c>: the binder merges those candidates.
     /// </remarks>
     /// <remarks>
     /// Collectible <c>Error(ErrorInfo)</c> calls can return when invoked in an

@@ -243,6 +243,29 @@ public class FlowTerminatingBuiltInsTests
         }
         """;
 
+    private const string CodeunitWithOverloadingTable =
+        """
+        table 50100 MyTable
+        {
+            fields
+            {
+                field(1; "No."; Code[20]) { }
+            }
+
+            procedure FieldError(Value: Code[20])
+            begin
+            end;
+        }
+
+        codeunit 50100 MyCodeunit
+        {
+            procedure MyProcedure(MyTable: Record MyTable)
+            begin
+                $CALL$;
+            end;
+        }
+        """;
+
     // Keyed by name so the test case names stay readable.
     private static readonly Dictionary<string, string> Sources = new()
     {
@@ -259,6 +282,7 @@ public class FlowTerminatingBuiltInsTests
         [nameof(Namespaced)] = Namespaced,
         [nameof(CodeunitWithUserProcedure)] = CodeunitWithUserProcedure,
         [nameof(TableWithUserProcedure)] = TableWithUserProcedure,
+        [nameof(CodeunitWithOverloadingTable)] = CodeunitWithOverloadingTable,
     };
 
     [TestCase(nameof(CodeunitWithVariables), "MyTable.FieldError(MyTable.\"No.\")")]
@@ -325,8 +349,15 @@ public class FlowTerminatingBuiltInsTests
     [TestCase(nameof(TableWithUserProcedure), "FieldError(\"No.\")", false)]
     [TestCase(nameof(TableWithUserProcedure), "Rec.FieldError(\"No.\")", false)]
     [TestCase(nameof(TableWithUserProcedure), "this.FieldError(\"No.\")", false)]
+    [TestCase(nameof(CodeunitWithOverloadingTable), "MyTable.FieldError(MyTable.\"No.\")", false)]
     public void UserDefinedFieldError_IsNotTerminating(string sourceName, string call, bool expectErrors) =>
         Assert.That(Classify(sourceName, call, expectErrors), Is.Null);
+
+    // The binder merges the table's overload and the built-in into one error method while the call
+    // is incomplete, so the two cannot be told apart until it compiles.
+    [TestCase(nameof(CodeunitWithOverloadingTable), "MyTable.FieldError(Undefined)")]
+    public void IncompleteOverloadedFieldError_IsTerminating(string sourceName, string call) =>
+        Assert.That(Classify(sourceName, call, expectErrors: true), Is.EqualTo("FieldError"));
 
     private static string? Classify(string sourceName, string call, bool expectErrors)
     {

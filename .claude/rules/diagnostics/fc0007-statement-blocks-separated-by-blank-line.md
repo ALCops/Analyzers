@@ -68,7 +68,7 @@ Only the `FieldError` branch touches a record. The verdict belongs to the shared
 - Compiler-directive lines (`#region`/`#endregion`, `#pragma`) count as non-blank interior lines and do not satisfy the blank-line requirement.
 - A collectible `Error(ErrorInfo)` inside an `ErrorBehavior::Collect` scope is treated as scope-leaving although execution continues; inherited from the shared classifier (see PC0038's Known issues).
 - `MyFieldRef.FieldError;` (the text is optional) is not reported: a call without parentheses is a `MemberAccessExpressionSyntax`, and the rule registers on `InvocationExpression` only.
-- While a call is incomplete, a table's own `FieldError` overload cannot be told from the built-in one: the binder replaces the candidates with a single error method, so the call counts as terminating until it compiles.
+- An incomplete call on a record of a table that overloads `FieldError`, from any object, cannot be told from the built-in one: the binder replaces the candidates with a single error method, so the call counts as terminating until it compiles.
 
 ## Settings
 
