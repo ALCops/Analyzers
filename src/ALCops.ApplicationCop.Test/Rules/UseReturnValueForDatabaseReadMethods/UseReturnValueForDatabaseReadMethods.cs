@@ -54,6 +54,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("GetReportExtensionAddedDataItemNamed")]
         [TestCase("GetReportExtensionAddedDataItemBareSelf")]
         [TestCase("GetInAssertError")]
+        [TestCase("FindMethod")]
+        [TestCase("FindLastMethod")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -89,10 +91,12 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("IsolatedStorageGetInTable")]
         [TestCase("UserProcedureNamedLikeReadMethod")]
         [TestCase("RecordRefVariable")]
+        [TestCase("FindAssignmentSyntaxNotReported")]
+        [TestCase("FindAssignmentSyntaxThisSelfNotReported")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["GetThisSelf"],
+                ["GetThisSelf", "FindAssignmentSyntaxThisSelfNotReported"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
