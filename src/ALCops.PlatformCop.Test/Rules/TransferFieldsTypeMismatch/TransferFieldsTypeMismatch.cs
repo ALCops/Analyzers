@@ -56,17 +56,49 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TableExtensionTypeWithTypeLength")]
         [TestCase("InvocationBareSelfInTableExtension")]
         [TestCase("InvocationThisSelfInTable")]
+        [TestCase("InvocationBareSelfInTable")]
+        [TestCase("InvocationRecSelfInTableExtension")]
+        [TestCase("InvocationThisSelfInTableExtension")]
+        [TestCase("InvocationOnRunBareSelf")]
+        [TestCase("InvocationPageBareSelf")]
+        [TestCase("InvocationPageThisRec")]
+        [TestCase("InvocationPageExtensionRec")]
+        [TestCase("InvocationPageExtensionBareSelf")]
+        [TestCase("InvocationRequestPageRec")]
+        [TestCase("InvocationRequestPageBareSelf")]
+        [TestCase("InvocationRequestPageThisRec")]
+        [TestCase("InvocationXmlPortRequestPageRec")]
+        [TestCase("InvocationReportBodyRequestPageRec")]
+        [TestCase("InvocationReportExtensionRequestPageNamedVariable")]
+        [TestCase("InvocationReportDataItemNamed")]
+        [TestCase("InvocationReportDataItemBareSelf")]
+        [TestCase("InvocationReportDataItemNestedBareSelf")]
+        [TestCase("InvocationReportExtensionDataItemNamed")]
+        [TestCase("InvocationReportExtensionDataItemBareSelf")]
+        [TestCase("InvocationXmlPortElementNamed")]
+        [TestCase("InvocationArrayElement")]
+        [TestCase("InvocationNamespaced")]
+        [TestCase("InvocationSourceRecInTable")]
+        [TestCase("InvocationSourceXRecInTable")]
+        [TestCase("InvocationSourceRecInTableExtension")]
+        [TestCase("InvocationSourceOnRunRec")]
+        [TestCase("InvocationSourcePageRec")]
+        [TestCase("InvocationSourcePageThisRec")]
+        [TestCase("InvocationSourcePageExtensionRec")]
+        [TestCase("InvocationSourceRequestPageRec")]
+        [TestCase("InvocationSourceReportDataItem")]
+        [TestCase("InvocationSourceXmlPortElement")]
         [TestCase("ReverseOnlyPair_MicrosoftNamespace")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["CuratedPair_OwnExtensionField", "InvocationWithTableExtension", "InvocationBareSelfInTableExtension", "TableExt_Multiple_SameBase", "TableExtension", "TableExtensionTypeWithType", "TableExtensionTypeWithTypeLength"],
+                ["CuratedPair_OwnExtensionField", "InvocationWithTableExtension", "InvocationBareSelfInTableExtension", "InvocationRecSelfInTableExtension", "InvocationPageExtensionRec", "InvocationPageExtensionBareSelf", "InvocationReportExtensionRequestPageNamedVariable", "InvocationReportExtensionDataItemNamed", "InvocationReportExtensionDataItemBareSelf", "InvocationSourceRecInTableExtension", "InvocationSourcePageExtensionRec", "TableExt_Multiple_SameBase", "TableExtension", "TableExtensionTypeWithType", "TableExtensionTypeWithTypeLength"],
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
 
             SkipTestIfVersionIsTooLow(
-                ["InvocationThisSelfInTable"],
+                ["InvocationThisSelfInTable", "InvocationThisSelfInTableExtension", "InvocationPageThisRec", "InvocationRequestPageThisRec", "InvocationSourcePageThisRec"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -78,6 +110,8 @@ namespace ALCops.PlatformCop.Test
         }
 
         [Test]
+        [TestCase("InvocationNamedVariableInMismatchingTable")]
+        [TestCase("InvocationReportDataItemNestedBareSelf")]
         [TestCase("BuiltInInvocation")]
         [TestCase("CuratedPair_MicrosoftNamespace")]
         [TestCase("Invocation_ObsoleteStateRemoved")]
