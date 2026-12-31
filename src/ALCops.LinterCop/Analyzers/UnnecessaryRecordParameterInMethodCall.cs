@@ -71,7 +71,7 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.UnnecessaryRecordParameterInMethodCall,
                     argument.Syntax.GetLocation(),
-                    instanceSymbol.Name));
+                    IsThisReference(argumentValue) ? "this" : instanceSymbol.Name));
             }
         }
     }
@@ -102,12 +102,14 @@ public sealed class UnnecessaryRecordParameterInMethodCall : DiagnosticAnalyzer
 
         foreach (var argument in invocation.Arguments)
         {
-            if (IsCurrentRecord(argument.Value.UnwrapConversions()))
+            var argumentValue = argument.Value.UnwrapConversions();
+
+            if (IsCurrentRecord(argumentValue))
             {
                 ctx.ReportDiagnostic(Diagnostic.Create(
                     DiagnosticDescriptors.UnnecessaryRecordParameterInMethodCall,
                     argument.Syntax.GetLocation(),
-                    "Rec"));
+                    IsThisReference(argumentValue) ? "this" : "Rec"));
             }
         }
     }

@@ -53,6 +53,7 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 | Page's own `local` procedure, bare | ok | `InternalPageMethodCall`, `InternalPageExtensionMethodCall` |
 | Page's own `local` procedure through `this` | fixed | `PageThisSelf`, `PageThisSelfWithThisRecArgument`, `PageExtensionThisSelf` |
 | Page's own non-`local` procedure, bare and `this` | by design | `PublicPageMethodWithRec`, `PublicPageMethodThisSelf` |
+| `this` (the page) as argument to the page's own `local` procedure | by design | `PageThisArgument` |
 | `Rec` and bare source-table procedure in pageextension | ok | `PageExtensionRec`, `PageExtensionBare` |
 | `this.Rec` in pageextension | n/a | does not compile (AL0847) |
 | `Rec`, `this.Rec` and bare source-table procedure on request page | ok | `RequestPageRec`, `RequestPageThisRec`, `RequestPageBare`; an xmlport request page takes the same path, not pinned |
@@ -88,5 +89,6 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 
 ## Test notes
 
+- `PageThisArgument` passes `this` to a `Variant` parameter: the compiler rejects `this` for a `Page MyPage` parameter (AL0133).
 - Version gates: 13.0 for fixtures whose extension target is declared in the same file, 14.0 for every fixture that uses `this` (including the extension ones).
 - The cross-module non-report needs the callee in a second workspace project, so `NoDiagnosticWithDependencyProject` uses `AnalyzerTestFixtureConfig.DependencyProjects` and asserts `NoException` before the marker check; a single-document fixture cannot place the callee in another module.
