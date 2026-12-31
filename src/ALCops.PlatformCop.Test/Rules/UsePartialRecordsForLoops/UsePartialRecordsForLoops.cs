@@ -43,6 +43,19 @@ namespace ALCops.PlatformCop.Test
         [TestCase("LocalRecordFindPlus")]
         [TestCase("LocalRecordFindSet")]
         [TestCase("LocalRecordRefFindSetLoop")]
+        [TestCase("LoopReadNamedVariableInDataItem")]
+        [TestCase("LoopReadNamedVariableInPage")]
+        [TestCase("LoopReadNamedVariableInPageExtension")]
+        [TestCase("LoopReadNamedVariableInReportExtensionDataItem")]
+        [TestCase("LoopReadNamedVariableInRequestPage")]
+        [TestCase("LoopReadNamedVariableInTable")]
+        [TestCase("LoopReadNamedVariableInTableExtension")]
+        [TestCase("LoopReadNamedVariableInXmlPortElement")]
+        [TestCase("LoopReadOnRunRecBare")]
+        [TestCase("LoopReadOnRunRecBareWithoutParentheses")]
+        [TestCase("LoopReadOnRunRecMixedForms")]
+        [TestCase("LoopReadOnRunRecNamespaced")]
+        [TestCase("LoopReadWithBlockBare")]
         [TestCase("NamespacedTableReference")]
         [TestCase("NestedLoopsTwoVariables")]
         [TestCase("NextAsStatementInWhileBody")]
@@ -75,6 +88,16 @@ namespace ALCops.PlatformCop.Test
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "LoopReadNamedVariableInPageExtension",
+                    "LoopReadNamedVariableInReportExtensionDataItem",
+                    "LoopReadNamedVariableInTableExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -113,6 +136,35 @@ namespace ALCops.PlatformCop.Test
         [TestCase("HasTransferFields")]
         [TestCase("IfBothBranchesSetLoadFields")]
         [TestCase("IsEmptyOnly")]
+        [TestCase("LoopReadBareSelf")]
+        [TestCase("LoopReadBareSelfInTableExtension")]
+        [TestCase("LoopReadDataItemBare")]
+        [TestCase("LoopReadDataItemBareBesideLocalNamedLikeDataItem")]
+        [TestCase("LoopReadDataItemNamed")]
+        [TestCase("LoopReadOnRunRecBareModifyInLoop")]
+        [TestCase("LoopReadOnRunRecBareModifyWithoutParenthesesInLoop")]
+        [TestCase("LoopReadOnRunRecBareRecPassedInLoop")]
+        [TestCase("LoopReadOnRunRecBareSetLoadFields")]
+        [TestCase("LoopReadOnRunRecBareSetterPropertySyntaxInLoop")]
+        [TestCase("LoopReadOnRunRecBareTableProcedureInLoop")]
+        [TestCase("LoopReadPageExtensionRec")]
+        [TestCase("LoopReadPageExtensionRecBare")]
+        [TestCase("LoopReadPageRec")]
+        [TestCase("LoopReadPageRecBare")]
+        [TestCase("LoopReadPageRecBareBesideLocalNamedRec")]
+        [TestCase("LoopReadPageThisRec")]
+        [TestCase("LoopReadRecSelf")]
+        [TestCase("LoopReadRecSelfInTableExtension")]
+        [TestCase("LoopReadReportBodyRec")]
+        [TestCase("LoopReadReportExtensionDataItemBare")]
+        [TestCase("LoopReadReportExtensionDataItemNamed")]
+        [TestCase("LoopReadRequestPageRec")]
+        [TestCase("LoopReadRequestPageRecBare")]
+        [TestCase("LoopReadRequestPageThisRec")]
+        [TestCase("LoopReadThisSelf")]
+        [TestCase("LoopReadThisSelfInTableExtension")]
+        [TestCase("LoopReadXmlPortElement")]
+        [TestCase("LoopReadXmlPortRequestPageRec")]
         [TestCase("LoopSetLoadFieldsBefore")]
         [TestCase("NamePrimaryKeyGet")]
         [TestCase("NextOutsideLoop")]
@@ -149,10 +201,31 @@ namespace ALCops.PlatformCop.Test
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ThisQualifiedGlobalRead", "ThisQualifiedDataItemRead", "ThisSelfNextToLocalNamedLikeTable"],
+                [
+                    "LoopReadPageThisRec",
+                    "LoopReadRequestPageThisRec",
+                    "LoopReadThisSelf",
+                    "LoopReadThisSelfInTableExtension",
+                    "ThisQualifiedDataItemRead",
+                    "ThisQualifiedGlobalRead",
+                    "ThisSelfNextToLocalNamedLikeTable"
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "LoopReadBareSelfInTableExtension",
+                    "LoopReadPageExtensionRec",
+                    "LoopReadPageExtensionRecBare",
+                    "LoopReadRecSelfInTableExtension",
+                    "LoopReadReportExtensionDataItemBare",
+                    "LoopReadReportExtensionDataItemNamed"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -193,6 +266,21 @@ namespace ALCops.PlatformCop.Test
         [TestCase("AssertErrorEmbeddedIf")]
         [TestCase("ElseAfterConditionalDirective")]
         [TestCase("RegionAroundEmbeddedStatement")]
+        [TestCase("OnRunRec")]
+        [TestCase("OnRunRecBare")]
+        [TestCase("OnRunRecBareActiveDirective")]
+        [TestCase("OnRunRecBareEmbedded")]
+        [TestCase("OnRunRecBareFilterFieldExcluded")]
+        [TestCase("OnRunRecBareInIfCondition")]
+        [TestCase("OnRunRecBareInactiveDirective")]
+        [TestCase("OnRunRecBareLocalNamedLikeField")]
+        [TestCase("OnRunRecBareNoFieldAccess")]
+        [TestCase("OnRunRecBareNoKeysSection")]
+        [TestCase("OnRunRecBarePragma")]
+        [TestCase("OnRunRecBareRegion")]
+        [TestCase("OnRunRecMixedForms")]
+        [TestCase("OnRunRecNamespaced")]
+        [TestCase("WithBlockBare")]
         public async Task HasFix(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -206,6 +294,9 @@ namespace ALCops.PlatformCop.Test
 
             var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "expected.al"))
                 .ConfigureAwait(false);
+
+            // TestCodeFix synthesizes a diagnostic the analyzer does not report.
+            _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.UsePartialRecordsForLoops);
 
             var fixture = RoslynFixtureFactory.Create<UsePartialRecordsForLoopsCodeFixProvider>(
                 new CodeFixTestFixtureConfig
@@ -223,6 +314,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("InsertInsideWrap")]
         [TestCase("WrapInsideWrapWithElse")]
         [TestCase("BothBranchesWrapped")]
+        [TestCase("OnRunRecBareBothBranchesWrapped")]
+        [TestCase("OnRunRecBareNested")]
         public async Task HasFixAll(string testCase)
         {
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
@@ -251,10 +344,15 @@ namespace ALCops.PlatformCop.Test
         [TestCase("WrapAroundPragma")]
         [TestCase("ReadWithoutParentheses")]
         [TestCase("InsertAfterConditionalDirective")]
+        [TestCase("OnRunRecBareInsertAfterConditionalDirective")]
+        [TestCase("OnRunRecBareWithoutParentheses")]
+        [TestCase("OnRunRecBareWrapAroundConditionalDirective")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
                 .ConfigureAwait(false);
+
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.UsePartialRecordsForLoops);
 
             var fixture = RoslynFixtureFactory.Create<UsePartialRecordsForLoopsCodeFixProvider>(
                 new CodeFixTestFixtureConfig
