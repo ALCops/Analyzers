@@ -6,36 +6,38 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 
 namespace ALCops.LinterCop.Analyzers;
 
+/// <summary>
+/// The call graph of the compilation, keyed on the declaration syntax of each procedure.
+/// </summary>
+/// <remarks>
+/// <see cref="IMethodSymbol.Id"/> cannot identify a procedure: it hashes the name, return type and parameters but
+/// not the containing object, so procedures with the same signature on two objects share it. The declaration node is
+/// unique, leads straight to the body, and stays the same when callers resolve symbols through another semantic model.
+/// </remarks>
 internal sealed class CognitiveComplexityRecursionGraphService
 {
     private readonly Compilation _compilation;
     private readonly ConcurrentDictionary<SyntaxTree, SemanticModel> _semanticModels = new();
-    private readonly ConcurrentDictionary<int, Lazy<ImmutableArray<int>>> _invocationIds = new();
-    private readonly Lazy<ImmutableDictionary<int, MethodDeclarationInfo>> _methodDeclarationInfo;
+    private readonly ConcurrentDictionary<MethodDeclarationSyntax, Lazy<ImmutableArray<MethodDeclarationSyntax>>> _invokedMethods = new();
 
     public CognitiveComplexityRecursionGraphService(Compilation compilation)
     {
         _compilation = compilation ?? throw new ArgumentNullException(nameof(compilation));
-        _methodDeclarationInfo =
-            new Lazy<ImmutableDictionary<int, MethodDeclarationInfo>>(
-                BuildMethodDeclarationInfoIndex,
-                LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    public ImmutableArray<int> GetInvocationIds(IMethodSymbol methodSymbol)
-    {
-        if (methodSymbol is null)
-            throw new ArgumentNullException(nameof(methodSymbol));
+    /// <summary>
+    /// Returns the declaration of a procedure, or <see langword="null"/> when it has none (built-in methods,
+    /// procedures of a symbol package).
+    /// </summary>
+    public static MethodDeclarationSyntax? GetDeclaration(IMethodSymbol method)
+        => method.DeclaringSyntaxReference?.GetSyntax() as MethodDeclarationSyntax;
 
-        return GetInvocationIds(methodSymbol.Id);
-    }
-
-    public ImmutableArray<int> GetInvocationIds(int methodId)
+    public ImmutableArray<MethodDeclarationSyntax> GetInvokedMethods(MethodDeclarationSyntax method)
     {
-        var lazy = _invocationIds.GetOrAdd(
-            methodId,
-            id => new Lazy<ImmutableArray<int>>(
-                () => BuildInvocationIds(id),
+        var lazy = _invokedMethods.GetOrAdd(
+            method,
+            declaration => new Lazy<ImmutableArray<MethodDeclarationSyntax>>(
+                () => BuildInvokedMethods(declaration),
                 LazyThreadSafetyMode.ExecutionAndPublication));
 
         return lazy.Value;
@@ -44,18 +46,20 @@ internal sealed class CognitiveComplexityRecursionGraphService
     private SemanticModel GetCachedSemanticModel(SyntaxTree tree)
         => _semanticModels.GetOrAdd(tree, t => _compilation.GetSemanticModel(t));
 
-    private ImmutableArray<int> BuildInvocationIds(int methodId)
+    private ImmutableArray<MethodDeclarationSyntax> BuildInvokedMethods(MethodDeclarationSyntax method)
     {
-        if (!_methodDeclarationInfo.Value.TryGetValue(methodId, out var methodInfo))
-            return ImmutableArray<int>.Empty;
-
-        var body = methodInfo.Declaration.Body;
+        var body = method.Body;
         if (body is null || body.Statements.Count == 0)
-            return ImmutableArray<int>.Empty;
+            return ImmutableArray<MethodDeclarationSyntax>.Empty;
 
-        var semanticModel = GetCachedSemanticModel(methodInfo.Tree);
+        // The syntax tree of a procedure in a project-referenced app belongs to that app's compilation;
+        // GetSemanticModel throws for it. Such an app cannot call back into this one.
+        if (!_compilation.ContainsSyntaxTree(method.SyntaxTree))
+            return ImmutableArray<MethodDeclarationSyntax>.Empty;
 
-        var builder = ImmutableArray.CreateBuilder<int>();
+        var semanticModel = GetCachedSemanticModel(method.SyntaxTree);
+
+        var builder = ImmutableArray.CreateBuilder<MethodDeclarationSyntax>();
 
         foreach (var node in body.DescendantNodes())
         {
@@ -77,56 +81,12 @@ internal sealed class CognitiveComplexityRecursionGraphService
             var invokedSymbol = symbol is null
                 ? semanticModel.GetMethodInvokedByAssignmentSyntax(target)
                 : symbol as IMethodSymbol;
-            if (invokedSymbol is not null)
+            if (invokedSymbol is not null && GetDeclaration(invokedSymbol) is { } declaration)
             {
-                builder.Add(invokedSymbol.Id);
-            }
-        }
-
-        return builder.Count == 0 ? ImmutableArray<int>.Empty : builder.ToImmutable();
-    }
-
-    private ImmutableDictionary<int, MethodDeclarationInfo> BuildMethodDeclarationInfoIndex()
-    {
-        var builder = ImmutableDictionary.CreateBuilder<int, MethodDeclarationInfo>();
-
-        foreach (var tree in _compilation.SyntaxTrees)
-        {
-            var root = tree.GetRoot();
-            var semanticModel = GetCachedSemanticModel(tree);
-
-            foreach (var node in root.DescendantNodes())
-            {
-                if (node is not MethodDeclarationSyntax methodDeclaration)
-                    continue;
-
-                var body = methodDeclaration.Body;
-                if (body is null || body.Statements.Count == 0)
-                    continue;
-
-                if (semanticModel.GetDeclaredSymbol(methodDeclaration) is not IMethodSymbol methodSymbol)
-                    continue;
-
-                builder[methodSymbol.Id] = new MethodDeclarationInfo(tree, methodDeclaration);
+                builder.Add(declaration);
             }
         }
 
         return builder.ToImmutable();
     }
-
-#if NETSTANDARD2_1
-    private readonly struct MethodDeclarationInfo
-    {
-        public SyntaxTree Tree { get; }
-        public MethodDeclarationSyntax Declaration { get; }
-
-        public MethodDeclarationInfo(SyntaxTree tree, MethodDeclarationSyntax declaration)
-        {
-            Tree = tree;
-            Declaration = declaration;
-        }
-    }
-#else
-    private readonly record struct MethodDeclarationInfo(SyntaxTree Tree, MethodDeclarationSyntax Declaration);
-#endif
 }

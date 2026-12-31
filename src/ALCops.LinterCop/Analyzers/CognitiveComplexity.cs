@@ -244,38 +244,32 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         CodeBlockAnalysisContext context,
         CodeExpressionSyntax codeExpression)
     {
-        return codeExpression switch
+        // A call without parentheses is the callee itself: `continue`, `CurrReport.Skip`, `MyFieldRef.FieldError`.
+        var callee = codeExpression is InvocationExpressionSyntax invocation
+            ? invocation.Expression
+            : codeExpression;
+
+        string? methodName;
+        switch (callee)
         {
+            case MemberAccessExpressionSyntax memberAccess:
+                if (IsGuardCommand(memberAccess))
+                    return true;
+
+                methodName = memberAccess.Name.GetIdentifierOrLiteralValue();
+                break;
+
             // if not <condition> then continue;
-            IdentifierNameSyntax identifier when identifier.GetIdentifierOrLiteralValue() is { } value
-                => guardClauseExitCommands.Contains(value),
+            case IdentifierNameSyntax identifier:
+                methodName = identifier.GetIdentifierOrLiteralValue();
+                if (methodName is not null && guardClauseExitCommands.Contains(methodName))
+                    return !IsUserProcedure(context, codeExpression);
 
-            InvocationExpressionSyntax invocation => IsGuardInvocation(context, invocation),
-            _ => false
-        };
-    }
+                break;
 
-    private static bool IsGuardInvocation(
-        CodeBlockAnalysisContext context,
-        InvocationExpressionSyntax invocation)
-    {
-        switch (invocation.Expression)
-        {
-            case MemberAccessExpressionSyntax memberAccess when IsGuardCommand(memberAccess):
-                return true;
-
-            // if not <condition> then break/continue/quit/skip;
-            case IdentifierNameSyntax identifier when identifier.GetIdentifierOrLiteralValue() is { } value
-                && guardClauseExitCommands.Contains(value):
-                return true;
+            default:
+                return false;
         }
-
-        var methodName = invocation.Expression switch
-        {
-            IdentifierNameSyntax identifier => identifier.GetIdentifierOrLiteralValue(),
-            MemberAccessExpressionSyntax memberAccess => memberAccess.Name.GetIdentifierOrLiteralValue(),
-            _ => null
-        };
 
         if (methodName is null ||
             (!SemanticFacts.IsSameName(methodName, ErrorMethodName) &&
@@ -285,8 +279,14 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         }
 
         return FlowTerminatingBuiltIns.IsFlowTerminatingCall(
-            context.SemanticModel.GetOperation(invocation, context.CancellationToken));
+            context.SemanticModel.GetOperation(codeExpression, context.CancellationToken));
     }
+
+    // `continue` is not a keyword for the parser: the binder reads it as the loop statement only when no
+    // procedure of that name is in scope, and then the identifier has no symbol.
+    private static bool IsUserProcedure(CodeBlockAnalysisContext context, CodeExpressionSyntax call) =>
+        context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol is IMethodSymbol method &&
+        method.MethodKind != EnumProvider.MethodKind.BuiltInMethod;
 
     private static bool IsGuardCommand(MemberAccessExpressionSyntax memberAccess)
     {
@@ -305,13 +305,12 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         if (recursion is null)
             return 0;
 
-        if (context.OwningSymbol is not IMethodSymbol currentMethod)
+        if (context.CodeBlock is not MethodDeclarationSyntax currentMethod)
             return 0;
 
         int increment = 0;
-        int currentId = currentMethod.Id;
 
-        var visited = new HashSet<int>();
+        var visited = new HashSet<MethodDeclarationSyntax>();
 
         foreach (var node in root.DescendantNodes())
         {
@@ -333,11 +332,14 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
             var invokedMethod = symbol is null
                 ? context.SemanticModel.GetMethodInvokedByAssignmentSyntax(target, context.CancellationToken)
                 : symbol as IMethodSymbol;
-            if (invokedMethod is null)
+            if (invokedMethod is null ||
+                CognitiveComplexityRecursionGraphService.GetDeclaration(invokedMethod) is not { } invokedDeclaration)
+            {
                 continue;
+            }
 
             visited.Clear();
-            if (IsPathTo(recursion, invokedMethod.Id, currentId, visited))
+            if (IsPathTo(recursion, invokedDeclaration, currentMethod, visited))
             {
                 increment++;
                 RaiseIncrementDiagnostic(context, GetKeywordLocation(target, target.SpanStart), "RecursionCycle", 0, isIncrementDiagnosticsEnabled);
@@ -347,21 +349,17 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         return increment;
     }
 
-    private static bool IsPathTo(CognitiveComplexityRecursionGraphService recursion, int fromId, int targetId, HashSet<int> visited)
+    private static bool IsPathTo(CognitiveComplexityRecursionGraphService recursion, MethodDeclarationSyntax from, MethodDeclarationSyntax target, HashSet<MethodDeclarationSyntax> visited)
     {
-        if (fromId == targetId)
+        if (from == target)
             return true;
 
-        if (!visited.Add(fromId))
+        if (!visited.Add(from))
             return false;
 
-        var invokedIds = recursion.GetInvocationIds(fromId);
-        if (invokedIds.IsDefaultOrEmpty)
-            return false;
-
-        foreach (var nextId in invokedIds)
+        foreach (var next in recursion.GetInvokedMethods(from))
         {
-            if (IsPathTo(recursion, nextId, targetId, visited))
+            if (IsPathTo(recursion, next, target, visited))
                 return true;
         }
 
