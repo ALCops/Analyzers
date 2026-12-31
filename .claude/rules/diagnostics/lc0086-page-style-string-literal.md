@@ -95,6 +95,7 @@ Still reported: assignment to a non-field variable (including array elements and
 
 - `IFieldSymbol` is implemented only for fields of tables and tableextensions (`FieldSymbol` and its subclasses, same at the 12.0 floor), so the symbol alone identifies a table field. `ContainingType` is the declaring object: `NavTypeKind.Record` for a table, `NavTypeKind.TableExtension` for a tableextension.
 - `GetSymbolInfo` returns no symbol for the target of a setter call in assignment syntax (`symbol-resolution.md`, Property-style setter calls), so such a target never counts as a field.
+- In a tableextension, `this` cannot reach a field or variable the extension itself declares (AL0847), while its procedures compile as `this.MyProc()` and `this.MyProc := Value`; the call without parentheses (`this.MyProc;`) is AL0847 again. `Binder.BindMemberOfType` runs `ReportDiagnosticsIfNotInSameContainer` on the `ExpressionSymbol` of the bound member, which is null for the method group of an invoked call and of a setter target, but set once a call without parentheses is bound as an invocation. Confirmed by compiling each form on SDK 18.0.41 (net10.0) and 16.0.27 (net8.0).
 
 ## Test notes
 
