@@ -6,6 +6,7 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
 namespace ALCops.PlatformCop.CodeFixes;
@@ -112,7 +113,8 @@ public sealed class PossibleOverflowAssigningApplyCopyStrCodeFixProvider : CodeF
         // A bare call inside the record is a lone identifier, without a member access
         var methodName = (invocation.Expression as MemberAccessExpressionSyntax)?.Name ?? invocation.Expression as IdentifierNameSyntax;
 
-        return methodName?.Identifier.ValueText is { } name &&
+        // ValueText keeps the quotes of MyTable."Validate"(...)
+        return methodName?.Identifier.ValueText?.UnquoteIdentifier() is { } name &&
             (SemanticFacts.IsSameName(name, ValidateMethodName) || SemanticFacts.IsSameName(name, SetFilterMethodName));
     }
 

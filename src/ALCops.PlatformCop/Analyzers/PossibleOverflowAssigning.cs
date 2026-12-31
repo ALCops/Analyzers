@@ -57,7 +57,7 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (sourceOperand?.Type.GetNavTypeKindSafe() != EnumProvider.NavTypeKind.Label)
             return;
 
-        if (sourceOperand.GetSymbol() is not IVariableSymbol variableSymbol)
+        if (sourceOperand.GetSymbolSafe() is not IVariableSymbol variableSymbol)
             return;
 
         if (variableSymbol.Type.GetTypeSymbol() is not ILabelTypeSymbol labelTypeSymbol)
@@ -192,8 +192,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
 
             var arg = invocation.Arguments[argumentIndex];
 
-            int expressionLength = this.CalculateMaxExpressionLength(arg.Value.UnwrapConversions(), ref isError);
-            if (isError)
+            // A value without a known length must not silence the placeholders after it
+            bool isArgumentError = false;
+            int expressionLength = this.CalculateMaxExpressionLength(arg.Value.UnwrapConversions(), ref isArgumentError);
+            if (isArgumentError)
                 continue;
 
             if (expressionLength > typeLength)
