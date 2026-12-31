@@ -20,7 +20,7 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 |---|---|
 | Matched on the built-in method name, not on the `Table` class | `Query.SetFilter` has the same signature (column, filter, values) as the record method. The receiver is never read, so every receiver form binds the same way. |
 | The second argument must be typed `String` | The filter parameter of the record and query method is a `String`. The second argument of `FieldRef.SetFilter` is a substitution value (`Joker`), where an operator and a placeholder are plain data. |
-| Only a literal filter expression is read | A label, constant or concatenation would need value tracking. |
+| Only a literal filter expression is read, with or without parentheses around it | A label, constant or concatenation would need value tracking. |
 | The literal is read without its trivia (`ToString()`, not `GetText()`) | `SyntaxNode.GetText()` writes leading and trailing trivia, so the delimiters and text of a neighbouring comment would count as filter operators and placeholders. |
 | Obsolete code is reported (no `IsObsolete()` check) | The published rule page documents the rule as not ignoring obsolete code: the filter is wrong at runtime either way. |
 
@@ -47,6 +47,7 @@ The CodeFix replaces only the argument list and keeps the receiver as written; a
 | Namespaced, fully qualified variable | ok | `Namespaced` | ok, `Namespaced` |
 | `FieldRef`, literal passed as substitution value | fixed, no longer reported | `FieldRefValueArgument` (`NoDiagnostic/`) | n/a |
 | `FieldRef`, literal passed as filter expression | known limitation | `FieldRefFilterArgument` (`NoDiagnostic/`) | n/a |
+| Parenthesized literal, any nesting depth | fixed, now reported | `ParenthesizedLiteral`; valid shapes in `NoDiagnostic/ParenthesizedLiteral` | ok, `ParenthesizedLiteral`, `ParenthesizedLiteralNested`, `ParenthesizedLiteralWithComments` |
 | Valid literal next to a comment with filter characters or a placeholder | fixed, no longer reported | `CommentBesideLiteral` (`NoDiagnostic/`) | n/a |
 | User-defined `SetFilter` (named, bare, `this`) | by design, not reported | `UserDefinedProcedure`, `UserDefinedProcedureThisSelf` (`NoDiagnostic/`) | n/a |
 
@@ -71,6 +72,8 @@ The CodeFix replaces only the argument list and keeps the receiver as written; a
 |---|---|
 | Wraps the literal and all values in `StrSubstNo(...)` by moving the existing arguments and separators | Comments and line breaks between the arguments stay. The trivia after the last value moves behind the new closing parenthesis, or a line comment there would comment it out. |
 | Locates the call through the argument list around the literal, without checking the method name | The analyzer already bound the method; a name check on syntax fails on bare and quoted method names. |
+| Parentheses around the literal are kept, around the new call: `(StrSubstNo('*%1*', MyValue))` | Only the literal is replaced, so every token and comment the author wrote stays. Dropping the parentheses would mean relocating the comments attached to them. |
+| Known limitation: wrapping can change the meaning of a value in a term without a wildcard | The whole expression is wrapped, so in `SetFilter(Name, '*%1*\|%2', A, B)` the value `B` is no longer passed as a value but inserted into the filter text, where `&`, `\|` or `..` in it is read as filter syntax. The developer has to review the values. |
 | Not offered without a substitution value | `StrSubstNo` would have nothing to substitute. |
 | Not offered when a directive sits inside the argument list | The new closing parenthesis could land in one branch of an `#if`. Directives around the statement are untouched. |
 
