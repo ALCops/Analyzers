@@ -34,6 +34,7 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [TestCase("NamedReturnInPageTrigger")]
     [TestCase("CompoundAssignmentNamedReturn")]
     [TestCase("TextIndexWriteNamedReturn")]
+    [TestCase("ArrayElementWriteNamedReturn")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -83,6 +84,8 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
     [TestCase("LoopVariableNamedReturn")]
     [TestCase("TextIndexWriteFieldSameNameRecSelf")]
     [TestCase("TextIndexReadNamedReturn")]
+    [TestCase("ArrayElementWriteGlobalVariableThisSelf")]
+    [TestCase("ArrayElementFieldWriteNamedReturn")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -100,6 +103,7 @@ public class MixedExitAndNamedReturnAssignment : NavCodeAnalysisBase
              "FieldSameNameRequestPageThisRec",
              "FieldSameNameXmlportRequestPageThisRec",
              "GlobalVariableSameNameThisSelf",
+             "ArrayElementWriteGlobalVariableThisSelf",
              "SetterCallSameNameThisSelf"],
             testCase,
             "14.0",
