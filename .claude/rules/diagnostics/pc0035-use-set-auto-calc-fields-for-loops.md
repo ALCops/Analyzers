@@ -38,12 +38,17 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 
 ## Known issues
 
-- Multiple `CalcFields` in the same loop are reported individually, not merged; the CodeFix handles one at a time and Fix All covers the rest.
-- No CodeFix is offered when the insertion target is not an element of a statement list (an unblocked then-branch such as `if X then if Y.FindSet() then repeat ...`, [#398](https://github.com/ALCops/Analyzers/issues/398)); wrapping the branch in `begin..end` was rejected as over-engineering because the pattern does not occur in the BaseApp. The diagnostic still appears.
+- The search for an existing `SetAutoCalcFields` call ignores what happens to the variable between that call and the loop. After `Clear(Rec)`, a record assignment or a no-argument call inside a branch, the fields are still appended to the earlier call, although its list may no longer apply.
+- The insertion target is the statement before the `repeat` only when both sit in a `begin..end` block. In a `repeat` body without one, the target is the inner `repeat` itself, so the call lands after the `FindSet`.
+- A `CalcFields` on the outer loop's variable inside a nested loop gets its `SetAutoCalcFields` before the nested loop, not before the outer one.
+- An inserted call lands above the blank lines and comments that lead its target, because they are the target's leading trivia.
 
 ## SDK facts
 
 - `InsertNodesBefore` throws `InvalidOperationException` in the SDK `SyntaxReplacer` when the target node is not in a statement list (`BlockSyntax` or `RepeatStatementSyntax` body).
+- `SetAutoCalcFields` accumulates: fields are added to those set earlier, and only a call without arguments clears the list. Documented in the [NAV 2018 reference](https://learn.microsoft.com/en-us/previous-versions/dynamicsnav-2018-developer/setautocalcfields-function--record-); the current AL reference page no longer says it.
+- `SyntaxNodeRemover` prepends the trivia it keeps to the next token's leading trivia, in front of that token's own indentation. `KeepLeadingTrivia | KeepTrailingTrivia | AddElasticMarker` therefore leaves an extra whitespace-only line, which the formatter does not remove.
+- The formatter re-indents comments inside a formatted span. In a `begin..end` wrap, a comment that ends up directly before `until` gets the indentation of `until`, because it is that token's leading trivia. A comment outside a formatted span keeps its position.
 - The SDK `CodeAction` post-formats only elastic-annotated spans; source nodes (unlike factory-created tokens) carry no elastic trivia.
 
 ## Test notes
@@ -55,6 +60,13 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | Decision | Rationale |
 |---|---|
 | Remove the `CalcFields` statement and insert `SetAutoCalcFields(fields)` before the `FindSet` statement (or the loop itself), passing the arguments through unqualified | Mirrors the recommended pattern; field names are already unqualified in `CalcFields` |
+| Append the fields to an existing `SetAutoCalcFields` on the same variable (symbol identity) instead of inserting a second call, when that call always runs before the insertion target: the nearest one among the preceding siblings of the target and of each statement around it | One call per variable reads better; a second call would be equally correct because the list accumulates. A call inside a branch is not a sibling, so it is never extended |
+| Insert a new call when the nearest existing call has no arguments, contains a directive, or is separated from the loop by a statement that starts with a directive | A no-argument call clears the list. A call in an `#if` block may not be compiled, and the `#endif` sits on a later statement |
+| All `CalcFields` calls with the same destination and variable become one call: union of the fields in source order, deduplicated by field symbol, source spelling kept | Two calls in one loop, or two loops behind one existing call, share a destination |
+| Custom `FixAllProvider.Create` that applies every edit through one `SyntaxEditor`; the single fix runs the same path | `BatchFixer` drops one of two inserts at the same position, so the second `CalcFields` stayed in the loop ([#556](https://github.com/ALCops/Analyzers/issues/556)). Removals run after insertions, because the statement before a loop can itself be a `CalcFields` call to remove |
+| Blank lines and comments around the removed statement stay; only its own indentation and line go. A trailing comment takes the statement's place on the line | They belong to the surrounding code ([#556](https://github.com/ALCops/Analyzers/issues/556)). The statement's trivia is reduced to what has to stay, then it is removed with `KeepLeadingTrivia`; keeping all trivia doubles the line (see SDK facts) |
+| No fix when the `CalcFields` statement or the insertion target carries a directive (Common `BlocksStatementInsertion`) | Preserve-or-bail policy of `codefix-development.md` |
+| No fix when the `CalcFields` call is the single statement of a loop body, or its return value is used | Neither can be removed as a statement: the body is a required child, and the assignment needs a value |
 | Reuse the receiver expression from the `CalcFields` member access (trivia stripped) instead of rebuilding it from text | `SyntaxFactory.IdentifierName(expression.ToString())` turned `this.Job` into the quoted identifier `"this.Job"` ([#428](https://github.com/ALCops/Analyzers/issues/428)) |
 | Attach `SyntaxFactory.ElasticMarker` leading trivia to the reused node | Without it the inserted statement loses its indentation (see SDK facts) |
-| Return null (no fix) when the insertion target is not in a statement list | `InsertNodesBefore` would throw; see Known issues |
+| An insertion target that is the single statement of a branch or loop body is wrapped in `begin..end` (Common `InsertStatementsBefore`) | Same helper and layout as PC0030; `InsertNodesBefore` alone would throw ([#398](https://github.com/ALCops/Analyzers/issues/398)) |
