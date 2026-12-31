@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -46,6 +47,10 @@ public sealed class UseParenthesisForMethodAssignmentCodeFix : CodeFixProvider
         if (node is not AssignmentStatementSyntax assignment)
             return;
 
+        // The closing parenthesis would land in one branch of an #if inside the statement.
+        if (assignment.GetFirstDirective(directive => directive.SpanStart >= assignment.SpanStart) is not null)
+            return;
+
         context.RegisterCodeFix(CreateCodeAction(assignment, document, generateFixAll: true), context.Diagnostics[0]);
     }
 
@@ -66,18 +71,50 @@ public sealed class UseParenthesisForMethodAssignmentCodeFix : CodeFixProvider
         if (root is null)
             return document;
 
-        CodeExpressionSyntax target = assignment.Target.WithoutTrivia();
-        CodeExpressionSyntax argument = assignment.Source.WithoutTrivia();
+        CodeExpressionSyntax target = assignment.Target;
+        SyntaxToken assignmentToken = assignment.AssignmentToken;
+        CodeExpressionSyntax source = assignment.Source;
+        SyntaxToken semicolon = assignment.SemicolonToken;
+        bool hasSemicolon = semicolon.IsKind(EnumProvider.SyntaxKind.SemicolonToken);
+
+        // The parentheses take over the comments around the assignment operator and the value.
+        SyntaxToken openParenthesis = SyntaxFactory.Token(
+            KeepComments(target.GetTrailingTrivia(), assignmentToken.LeadingTrivia),
+            EnumProvider.SyntaxKind.OpenParenToken,
+            KeepComments(assignmentToken.TrailingTrivia, source.GetLeadingTrivia()));
+
+        // Without a semicolon (before else, end or until) the value ends the statement, so its trailing trivia,
+        // including the line break, belongs behind the closing parenthesis.
+        SyntaxToken closeParenthesis = hasSemicolon
+            ? SyntaxFactory.Token(
+                KeepComments(source.GetTrailingTrivia(), semicolon.LeadingTrivia),
+                EnumProvider.SyntaxKind.CloseParenToken,
+                SyntaxFactory.TriviaList())
+            : SyntaxFactory.Token(
+                SyntaxFactory.TriviaList(),
+                EnumProvider.SyntaxKind.CloseParenToken,
+                source.GetTrailingTrivia());
 
         InvocationExpressionSyntax invocation = SyntaxFactory.InvocationExpression(
-            target,
-            SyntaxFactory.ArgumentList().AddArguments(argument));
+            target.WithoutTrailingTrivia(),
+            SyntaxFactory.ArgumentList()
+                .WithOpenParenthesisToken(openParenthesis)
+                .AddArguments(source.WithoutTrivia())
+                .WithCloseParenthesisToken(closeParenthesis));
 
-        ExpressionStatementSyntax newStatement = SyntaxFactory
-            .ExpressionStatement(invocation, assignment.SemicolonToken)
-            .WithLeadingTrivia(assignment.GetLeadingTrivia());
+        ExpressionStatementSyntax newStatement = SyntaxFactory.ExpressionStatement(
+            invocation,
+            hasSemicolon ? semicolon.WithLeadingTrivia(SyntaxFactory.TriviaList()) : semicolon);
 
         SyntaxNode newRoot = root.ReplaceNode(assignment, newStatement);
         return document.WithSyntaxRoot(newRoot);
+    }
+
+    private static SyntaxTriviaList KeepComments(SyntaxTriviaList before, SyntaxTriviaList after)
+    {
+        SyntaxTriviaList trivia = before.AddRange(after);
+        return trivia.All(t => t.Kind == EnumProvider.SyntaxKind.WhiteSpaceTrivia || t.Kind == EnumProvider.SyntaxKind.EndOfLineTrivia)
+            ? SyntaxFactory.TriviaList()
+            : trivia;
     }
 }
