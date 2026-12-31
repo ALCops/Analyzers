@@ -54,7 +54,7 @@ dotnet test src/ALCops.LinterCop.Test/ --filter "FullyQualifiedName~{RuleName}.H
 
 - New rule → create `.claude/rules/diagnostics/{id}-{slug}.md` from `.claude/skills/new-analyzer/references/rule-doc.md`. New CodeFix → add a `## CodeFix` section to that file. Changed or added design decision, deliberate non-report, non-obvious workaround, or accepted limitation → update the matching section. Deferred ideas go to a GitHub issue, not a Roadmap section.
 - New shared component or convention → new `.claude/rules/<area>.md` with a `paths:` frontmatter scoped as narrowly as possible. Never add a rules file without `paths:` (it would load in every session).
-- Rules files document *why*, not *what*: no diagnostic-property tables, test-case lists, or file inventories — the code is the source of truth for those.
+- Rules files document *why*, not *what*: no diagnostic-property tables, test-case lists, or file inventories — the code is the source of truth for those. The one exception is a verdict table (receiver forms, extension objects) that names the fixture pinning each verdict, so a reader can find the proof.
 - Knowledge needed whenever you edit matching files lives in `.claude/rules/`; procedural templates and checklists used only while running a skill live in `.claude/skills/*/references/`. Never keep the same content in both — leave a pointer.
 - A new house convention that reviewers must enforce also gets a row in `REVIEW.md`.
 - Before opening a PR that touches `.claude/`, run `pwsh .claude/scripts/Validate-Rules.ps1`: it checks frontmatter, live `paths:` globs, rule-doc sections, link targets, and stale-fact patterns in the general guides.
