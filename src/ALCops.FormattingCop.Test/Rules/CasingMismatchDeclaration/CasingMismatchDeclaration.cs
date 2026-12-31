@@ -391,6 +391,20 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("ExtendsSameNamedInterfaces")]
+        public async Task HasDiagnosticWithDependencyProject(string testCase)
+        {
+            RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = await CreateFixtureWithDependencyProject(testCase).ConfigureAwait(false);
+
+            fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
+        }
+
+        [Test]
+        [TestCase("ExtendsDifferentlySpelledInterfaces")]
         public async Task NoDiagnosticWithDependencyProject(string testCase)
         {
             RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");
@@ -398,14 +412,7 @@ namespace ALCops.FormattingCop.Test
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
-            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
-                .ConfigureAwait(false);
-
-            var fixture = RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
-                new AnalyzerTestFixtureConfig
-                {
-                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
-                });
+            var fixture = await CreateFixtureWithDependencyProject(testCase).ConfigureAwait(false);
 
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.CasingMismatch);
         }
@@ -471,6 +478,18 @@ namespace ALCops.FormattingCop.Test
                 });
 
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.CasingMismatch);
+        }
+
+        private async Task<AnalyzerTestFixture> CreateFixtureWithDependencyProject(string testCase)
+        {
+            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            return RoslynFixtureFactory.Create<Analyzers.CasingMismatchIdentifier>(
+                new AnalyzerTestFixtureConfig
+                {
+                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
+                });
         }
     }
 }

@@ -762,7 +762,8 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
 
     // GetSymbolInfo has no symbol for an entry in the extends list of an interface. The interface symbol has the
     // interfaces its entries resolved to, but not the unresolved ones, so an entry is matched by name, not by index.
-    // A namespace qualifier is always complete. A name that fits two of the interfaces is not compared.
+    // A namespace qualifier is always complete. Interfaces of different apps can share a name: an
+    // unqualified entry is then only compared when they all spell it the same.
     private static void ResolveInterfaceExtends(SymbolAnalysisContext ctx, List<CodeExpressionSyntax> interfaceExtends)
     {
         if (interfaceExtends.Count == 0 || ctx.Symbol is not IInterfaceTypeSymbol interfaceSymbol)
@@ -780,13 +781,14 @@ public sealed class CasingMismatchIdentifier : DiagnosticAnalyzer
             var qualifiedName = reference as QualifiedNameSyntax;
             var name = (qualifiedName?.Right ?? reference as IdentifierNameSyntax)?.Identifier.ValueText?.UnquoteIdentifier();
 
-            var matches = extendedInterfaces
+            var spellings = extendedInterfaces
                 .Where(candidate => candidate.Name.IsSameName(name)
                     && (qualifiedName is null || IsNamespaceOf(candidate, qualifiedName.Left)))
+                .Select(candidate => qualifiedName is null ? [candidate.Name] : GetQualifiedNameParts(candidate) ?? [])
                 .ToArray();
 
-            if (matches.Length == 1 && GetQualifiedNameParts(matches[0]) is string[] nameParts)
-                CompareNameParts(ctx, reference, nameParts);
+            if (spellings.Length > 0 && spellings.All(spelling => spelling.SequenceEqual(spellings[0])))
+                CompareNameParts(ctx, reference, spellings[0]);
         }
     }
 
