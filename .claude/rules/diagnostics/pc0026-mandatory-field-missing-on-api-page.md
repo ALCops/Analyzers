@@ -16,27 +16,72 @@ Registers `RegisterSymbolAction` on `SymbolKind.Page`; one diagnostic per missin
 
 | Decision | Rationale |
 |---|---|
-| Existence is decided from `IPageTypeSymbol.FlattenedControls` as `(RelatedFieldSymbol.Name, control Name)` pairs, not from syntax | The source expression can be `Rec.SystemId`, `this.Rec.SystemId`, `Rec."SystemId"` or a bare `SystemId`; only the bound field symbol is spelling-independent. `FlattenedControls` also covers controls outside the repeater |
+| Existence is decided from `IPageTypeSymbol.FlattenedControls` (`RelatedFieldSymbol.Name` and control `Name`), not from the source text | The source expression can be `Rec.SystemId`, `this.Rec.SystemId`, `Rec."SystemId"` or a bare `SystemId`; only the bound field symbol is spelling-independent. `FlattenedControls` also covers controls outside the repeater |
+| The control must also read the page's own source record (Common's `IControlSymbol.IsSourceRecordField`, shared with LC0063) | `RelatedFieldSymbol` is set for a field of any record variable. The `SystemId` of another record, or of a second variable of the same table, does not identify the entity the page exposes, and neither does `xRec` |
 | A field exposed under another control name still reports | The API contract needs the exact property names `id` and `lastModifiedDateTime`, not just the fields |
 | Pages with `SourceTableTemporary = true` are skipped | A temporary source has no persisted `SystemId`/`SystemModifiedAt` to expose |
+| Pages without a `SourceTable` are skipped | There is no `Rec` whose system fields the page could expose |
+| A page with a `SourceTable` whose only table fields come from other record variables still reports | It has an entity and exposes data, so the contract applies; the receiver only matters for the two mandatory fields |
+
+### Receiver-form verdicts
+
+The receiver axis is the source expression of a field control on the API page. "ok" and "fixed" both mean that the form is handled and that the named fixture pins it; "fixed" forms were wrong before. "By design" forms do not count as exposing the field, so the page is reported. `HD` is `HasDiagnostic/`, `ND` is `NoDiagnostic/`.
+
+| Form | Verdict | Fixture | CodeFix fixture (`HasFix/` unless stated) |
+|---|---|---|---|
+| `Rec."Field"` | ok | HD `MissingExposedAsId`, ND `FieldsIdAndLastModifiedDateTimeDeclared` | `MissingSystemModifiedAt`, `ExistingIdQuotedField` |
+| Bare `"Field"` (implicit with) | ok | HD `MissingExposedAsIdBareSelf`, ND `ExposedFieldsBareSelf` | `ExistingIdImplicitRec` |
+| `this.Rec."Field"` (runtime 14.0+) | ok | HD `MissingExposedAsIdThisRecSelf`, ND `ExposedFieldsThisRecSelf` | `ExistingIdThisQualified` |
+| Named record variable of another table | fixed, by design not an exposure | HD `ExposedIdNamedVariable`, `ExposedLastModifiedDateTimeNamedVariable` | `ControlNameUsedByNamedVariable`, `NoFix/ControlNameUsedByNamedVariable` |
+| Named record variable of the source table | fixed, by design not an exposure | HD `ExposedIdNamedVariableOfSourceTable` | same path, see below |
+| `this.OtherRec."Field"` (runtime 14.0+) | fixed, by design not an exposure | HD `ExposedIdThisNamedVariable` | same path, see below |
+| `xRec."Field"` | fixed, by design not an exposure | HD `ExposedIdXRec` | same path, see below |
+| Named record variable next to the exposed `Rec` fields | ok | ND `ExposedFieldsNextToNamedVariable` | n/a, nothing is missing |
+| Only named record variable fields, with a `SourceTable` | ok, reported | HD `MissingFieldsNamedVariable` | same path, see below |
+| Named record variable, page without `SourceTable` | fixed, not reported | ND `MissingFieldsNamedVariableWithoutSourceTable`, `ExposedFieldsNamedVariableWithoutSourceTable` | n/a, no diagnostic |
+| Namespaced, fully qualified `SourceTable`, `Rec` | ok | HD `MissingExposedAsIdNamespacedRecSelf`, ND `ExposedFieldsNamespacedRecSelf` | `ExistingIdNamespacedRecSelf` |
+| Namespaced, fully qualified `SourceTable`, bare | ok | HD `MissingExposedAsIdNamespacedBareSelf`, ND `ExposedFieldsNamespacedBareSelf` | `ExistingIdNamespacedBareSelf` |
+| Namespaced, fully qualified named variable | fixed, by design not an exposure | HD `ExposedIdNamespacedNamedVariable` | same path, see below |
+
+n/a:
+
+- `this."Field"`: in a page `this` is the page, so the record is only reached through `this.Rec`.
+- Table, tableextension, `TableNo` `OnRun`, data item, xmlport: no page control with a source expression.
+- Page extension and request page: API pages cannot be extended, and a request page is not a `SymbolKind.Page`, the only kind the rule registers.
+
+Not pinned:
+
+- The CodeFix for the "same path" rows. The fix reads control names only, never the receiver, so those forms cannot differ from `ControlNameUsedByNamedVariable`.
 
 ## Deliberate non-reports
 
 - Obsolete pages and pages whose `PageType` is not `API`.
+- API pages without a `SourceTable`.
 - API pages without any field control bound to a table field (nothing to check against).
 
 ## Known issues
 
-- The analyzer's pair set uses the default (ordinal) tuple comparer, while the CodeFix compares case-insensitively. A control whose name differs from `id` only in casing can therefore still report, and the fix then leaves the page alone instead of inserting an `id` control that would duplicate the control name.
+- The analyzer compares control names ordinally, because the API property names are exact, while the CodeFix compares them case-insensitively, because AL names are. A control named `ID` therefore reports, and no fix is offered (`NoFix/ControlNameInOtherCasing`): a second `id` would duplicate the control name.
+- A control named `id` or `lastModifiedDateTime` inside an inactive `#if` branch does not exist in the syntax tree, so the page reports in that configuration and the fix inserts a control that duplicates it when the symbol is defined.
+
+## SDK facts
+
+- `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever its receiver; the compiler makes the distinction internally in `GetSourceRecordFieldAccess`, with the same test as `IsSourceRecordField`.
+- A repeater needs a `SourceTable` (AL0429), so a page without one shows its fields in a `group`.
 
 ## Test notes
 
-- The `this.Rec.SystemId` CodeFix fixture is gated on runtime 14.0 (`SkipTestIfVersionIsTooLow`).
+- The `this` fixtures are gated on runtime 14.0 (`SkipTestIfVersionIsTooLow`) in `HasDiagnostic`, `NoDiagnostic` and `HasFix`. No other gates are needed.
+- Both missing fields report at the page name, so the `HasFixAll` fixtures split that name over two adjacent markers to match the diagnostic count.
+- The fix's formatter indents `#region`/`#endregion` lines inside the inserted text, so the region fixtures indent them; `#if` and `#pragma` lines stay at column 0.
 
 ## CodeFix: MandatoryFieldMissingOnApiPageCodeFix
 
 | Decision | Rationale |
 |---|---|
-| The fix decides which pairs already exist from the same symbol view as the analyzer (`GetDeclaredSymbol(PageSyntax)` as `IPageTypeSymbol`, field controls in `FlattenedControls`), compared with `SemanticFacts.IsSameName` | Comparing the control's expression text against `Rec.<Field>` missed qualified, quoted and implicit-`Rec` spellings and controls outside the repeater, so applying the fix for one field inserted a duplicate of the other. If the semantic model or page symbol is unavailable the document is returned unchanged |
-| Insert the missing controls only when the layout has exactly one repeater, appended to it with the first existing field's leading trivia and end-of-line | With zero or several repeaters the right target is ambiguous; returning the document unchanged is safer than guessing |
-| New controls are written as `field(<control>; Rec.<Field>) { }` | The canonical form for API pages |
+| A mandatory control is inserted only when no control in `FlattenedControls` has its name (`SemanticFacts.IsSameName`) | A control with the name either exposes the field, in any spelling and also outside the repeater, or shows something else, such as a field of another record variable. A second control with the same name does not compile, and rewriting the existing one would change what the API returns |
+| The fix is not offered when nothing can be inserted, instead of returning an unchanged document | The author has to rename or repoint the existing control, so a quick fix that does nothing would mislead |
+| Insert only when the page has exactly one repeater, appended after its last control | With zero or several repeaters the right target is ambiguous; not offering the fix is safer than guessing |
+| Only the indentation and end-of-line of the first field are copied | The rest of its leading trivia, comments and directives, belongs to that field; copying it duplicated them |
+| Directives between the last control and the next token stay before the inserted controls | They close a block around the last control (`#endif`, `#endregion`, `#pragma warning restore`); inserting before them would put the mandatory fields inside that block |
+| New controls are written as `field(<control>; Rec.<Field>) { }`, existing controls keep the author's spelling | The canonical form for API pages |
