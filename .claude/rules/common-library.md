@@ -138,7 +138,7 @@ Common is a **private dependency**: it is compiled into every cop package and AL
 - When adding reflection for a new SDK version, keep the fallback path for older versions.
 
 ### Testing
-`src/ALCops.Common.Test` holds unit tests for pure helpers (settings provider, acronym registry, `NaturalStringComparer`) plus the CM0001 analyzer tests (a manual `Compilation.Create` + `CompilationWithAnalyzers` harness in `Analyzers/`, because RoslynTestKit's marker-based asserts cannot match `Location.None`); everything else that needs an AL compilation is tested through the 6 cop test projects. The shared `Conventions/` tests run here too now that Common ships an analyzer. When modifying Common:
+`src/ALCops.Common.Test` holds unit tests for pure helpers (settings provider, acronym registry, `NaturalStringComparer`) plus the CM0001 analyzer tests (a manual `Compilation.Create` + `CompilationWithAnalyzers` harness in `Analyzers/`, because RoslynTestKit's marker-based asserts cannot match `Location.None`) and `FlowTerminatingBuiltInsTests`, which compiles inline AL to pin the classifier shared by several cops; everything else that needs an AL compilation is tested through the 6 cop test projects. The shared `Conventions/` tests run here too now that Common ships an analyzer. When modifying Common:
 - Run the full test suite (`dotnet test` at the solution level) to verify no regressions.
 - If adding a new utility, write tests in the cop test project that will use it.
 - Pay special attention to conditional compilation paths; CI builds both `net8.0` and `netstandard2.1`.

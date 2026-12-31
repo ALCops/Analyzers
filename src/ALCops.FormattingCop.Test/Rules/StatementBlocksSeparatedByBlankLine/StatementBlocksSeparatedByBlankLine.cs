@@ -106,8 +106,84 @@ namespace ALCops.FormattingCop.Test
                 .NoDiagnosticAtAllMarkers(code, DiagnosticIds.StatementBlocksSeparatedByBlankLine);
         }
 
+        // Receiver forms of the record method FieldError; every form is the same terminator.
+        [Test]
+        [TestCase("FieldErrorNamedVariable")]
+        [TestCase("FieldErrorRecSelf")]
+        [TestCase("FieldErrorBareSelf")]
+        [TestCase("FieldErrorThisSelf")]
+        [TestCase("FieldErrorRecSelfInTableExtension")]
+        [TestCase("FieldErrorBareSelfInTableExtension")]
+        [TestCase("FieldErrorThisSelfInTableExtension")]
+        [TestCase("FieldErrorOnRunRec")]
+        [TestCase("FieldErrorOnRunBareSelf")]
+        [TestCase("FieldErrorPageRec")]
+        [TestCase("FieldErrorPageBareSelf")]
+        [TestCase("FieldErrorPageThisRec")]
+        [TestCase("FieldErrorPageRecInPageExtension")]
+        [TestCase("FieldErrorPageBareSelfInPageExtension")]
+        [TestCase("FieldErrorRequestPageRec")]
+        [TestCase("FieldErrorRequestPageBareSelf")]
+        [TestCase("FieldErrorRequestPageThisRec")]
+        [TestCase("FieldErrorDataItemNamed")]
+        [TestCase("FieldErrorDataItemBareSelf")]
+        [TestCase("FieldErrorDataItemNamedInReportExtension")]
+        [TestCase("FieldErrorDataItemBareSelfInReportExtension")]
+        [TestCase("FieldErrorXmlPortElement")]
+        [TestCase("FieldErrorNamespaced")]
+        public async Task HasDiagnosticForReceiverForm(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "FieldErrorRecSelfInTableExtension",
+                    "FieldErrorBareSelfInTableExtension",
+                    "FieldErrorPageRecInPageExtension",
+                    "FieldErrorPageBareSelfInPageExtension",
+                    "FieldErrorDataItemNamedInReportExtension",
+                    "FieldErrorDataItemBareSelfInReportExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+            SkipTestIfVersionIsTooLow(
+                [
+                    "FieldErrorThisSelf",
+                    "FieldErrorThisSelfInTableExtension",
+                    "FieldErrorPageThisRec",
+                    "FieldErrorRequestPageThisRec"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await LoadFixtureAsync(testCase);
+
+            CreateFixture(null)
+                .HasDiagnosticAtAllMarkers(code, DiagnosticIds.StatementBlocksSeparatedByBlankLine);
+        }
+
+        [Test]
+        [TestCase("UserDefinedFieldErrorBareSelf")]
+        [TestCase("UserDefinedFieldErrorThisSelf")]
+        // Known limitation: a call without parentheses is not an InvocationExpression node.
+        [TestCase("FieldRefFieldErrorWithoutParentheses")]
+        public async Task NoDiagnosticForReceiverForm(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(
+                ["UserDefinedFieldErrorThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var code = await LoadFixtureAsync(testCase);
+
+            CreateFixture(null)
+                .NoDiagnosticAtAllMarkers(code, DiagnosticIds.StatementBlocksSeparatedByBlankLine);
+        }
+
         [Test]
         [TestCase("FieldErrorSpacingMissingInvalid")]
+        [TestCase("FieldErrorBareSelfInvalid")]
         public async Task HasDiagnosticInDocumentWithErrors(string fixtureName)
         {
             var code = await LoadFixtureAsync(fixtureName);

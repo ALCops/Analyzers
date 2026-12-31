@@ -21,10 +21,15 @@ public static class FlowTerminatingBuiltIns
     /// </summary>
     /// <remarks>
     /// Valid calls must match the exact built-in class and method pair: <c>Dialog.Error</c>,
-    /// <c>Table.FieldError</c>, or <c>FieldRef.FieldError</c>. Invalid calls are accepted only for
-    /// the corresponding built-in receiver types the binder synthesizes while one of these calls is
-    /// incomplete. This prevents analyzer flicker while preserving the distinction from user-defined
-    /// methods with the same name.
+    /// <c>Table.FieldError</c>, or <c>FieldRef.FieldError</c>. Invalid calls are accepted only when
+    /// the binder's error method sits on the matching <c>Dialog</c>, <c>Record</c> or <c>FieldRef</c>
+    /// receiver type or, for a call without a receiver such as a bare <c>FieldError</c> in a table or
+    /// tableextension, on the matching built-in class. This prevents analyzer flicker while a call is
+    /// incomplete and keeps user-defined methods with the same name out, except where a table or one
+    /// of its extensions overloads <c>FieldError</c>: the binder merges those candidates, so an
+    /// incomplete call counts as terminating through any receiver (variable, <c>Rec</c>, <c>this</c>),
+    /// and bare in the table or in an extension of a table that declares the overload. Only a bare call
+    /// in a tableextension that declares the overload itself does not count.
     /// </remarks>
     /// <remarks>
     /// Collectible <c>Error(ErrorInfo)</c> calls can return when invoked in an
@@ -54,6 +59,9 @@ public static class FlowTerminatingBuiltIns
 
     private static bool IsKnownBuiltInMethod(IMethodSymbol method) =>
         method.MethodKind == EnumProvider.MethodKind.BuiltInMethod &&
+        IsKnownBuiltInMember(method);
+
+    private static bool IsKnownBuiltInMember(IMethodSymbol method) =>
         method.ContainingSymbol is IClassTypeSymbol containingClass &&
         ((SemanticFacts.IsSameName(method.Name, ErrorMethodName) &&
           SemanticFacts.IsSameName(containingClass.Name, DialogClassName)) ||
@@ -63,6 +71,13 @@ public static class FlowTerminatingBuiltIns
 
     private static bool IsKnownInvalidBinding(IMethodSymbol method)
     {
+        // A bare call in a table or tableextension has no receiver, so the binder's error method
+        // falls back to the class of the first candidate: the built-in class, not the record type.
+        if (IsKnownBuiltInMember(method))
+        {
+            return true;
+        }
+
         if (method.ContainingSymbol is not ITypeSymbol containingType)
         {
             return false;
