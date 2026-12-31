@@ -47,6 +47,13 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("GetReportExtensionDataItemBareSelf")]
         [TestCase("GetXmlPortTableElementNamed")]
         [TestCase("GetNamespacedQualifiedRecordVariable")]
+        [TestCase("GetReportRec")]
+        [TestCase("GetReportBareSelf")]
+        [TestCase("GetXmlPortRec")]
+        [TestCase("GetXmlPortBareSelf")]
+        [TestCase("GetReportExtensionAddedDataItemNamed")]
+        [TestCase("GetReportExtensionAddedDataItemBareSelf")]
+        [TestCase("GetInAssertError")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -56,7 +63,7 @@ namespace ALCops.ApplicationCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["GetRecSelfInTableExtension", "GetBareSelfInTableExtension", "GetPageExtensionRec", "GetPageExtensionBareSelf", "GetReportExtensionDataItemNamed", "GetReportExtensionDataItemBareSelf"],
+                ["GetRecSelfInTableExtension", "GetBareSelfInTableExtension", "GetPageExtensionRec", "GetPageExtensionBareSelf", "GetReportExtensionDataItemNamed", "GetReportExtensionDataItemBareSelf", "GetReportExtensionAddedDataItemNamed", "GetReportExtensionAddedDataItemBareSelf"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
