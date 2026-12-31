@@ -47,6 +47,7 @@ Fixtures are in `HasDiagnostic/` unless stated otherwise. `FieldWithNo*` fixture
 
 ## SDK facts
 
+- `IsSourceRecordField` returns false for a control whose syntax tree belongs to another compilation (project reference), because binding it would throw; the rule only passes controls of the page it analyzes.
 - `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever the receiver, so it is also set for a named record variable and for `xRec`; the receiver needs its own check.
 - `SemanticModel.GetOperation` on `PageFieldSyntax.Expression` returns the bound source expression, also at the 12.0 floor (`SyntaxTreeSemanticModel.GetMemberModel` has a `PageField` case).
 

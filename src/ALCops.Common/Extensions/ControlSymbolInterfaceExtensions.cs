@@ -13,17 +13,21 @@ public static class ControlSymbolInterfaceExtensions
     /// <remarks>
     /// All three spellings bind to the synthesized <c>Rec</c> global; for the bare field the binder inserts that
     /// receiver. <c>xRec</c> is synthesized as well, hence the name check.
+    /// A control declared in another compilation (a project reference) returns false: binding its syntax would throw.
     /// </remarks>
     /// <param name="control">The control to test.</param>
-    /// <param name="compilation">The compilation that declares the control.</param>
+    /// <param name="compilation">The compilation being analyzed; only controls it declares can return true.</param>
     /// <param name="semanticModel">Reused between calls, because <c>GetSemanticModel</c> is uncached. Pass the same
     ///   variable, initially null, for all controls of one page: they share a syntax tree.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public static bool IsSourceRecordField(
         this IControlSymbol control, Compilation compilation, ref SemanticModel? semanticModel, CancellationToken cancellationToken)
     {
-        if (control.DeclaringSyntaxReference?.GetSyntax(cancellationToken) is not PageFieldSyntax { Expression: { } expression })
+        if (control.DeclaringSyntaxReference?.GetSyntax(cancellationToken) is not PageFieldSyntax { Expression: { } expression } ||
+            !compilation.ContainsSyntaxTree(expression.SyntaxTree))
+        {
             return false;
+        }
 
         semanticModel ??= compilation.GetSemanticModel(expression.SyntaxTree);
 
