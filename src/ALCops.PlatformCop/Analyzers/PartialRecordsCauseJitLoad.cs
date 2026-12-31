@@ -7,7 +7,6 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Semantics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 
 namespace ALCops.PlatformCop.Analyzers;
 
@@ -18,6 +17,13 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         .Union(ImmutableHashSet.Create(SemanticFacts.NameEqualityComparer, "FindSet"));
 
     private static readonly ImmutableHashSet<string> LoadFieldsMethods = RecordMethodClassification.LoadFieldsMethods;
+
+    /// <summary>
+    /// Methods that leave the receiver without partial-records state. Open, Close and GetTable exist on
+    /// RecordRef only: the variable no longer refers to the record that was partially loaded.
+    /// </summary>
+    private static readonly ImmutableHashSet<string> ReinitializingMethods =
+        ImmutableHashSet.Create(SemanticFacts.NameEqualityComparer, "Reset", "Open", "Close", "GetTable");
 
     private static readonly ImmutableHashSet<string> WriteMethods = RecordMethodClassification.WriteMethods;
 
@@ -208,6 +214,19 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
             base.VisitInvocationExpression(operation);
         }
 
+        public override void VisitAssignmentStatement(IAssignmentStatement operation)
+        {
+            base.VisitAssignmentStatement(operation);
+
+            // Assigning a RecordRef points it at another table instance; assigning a Record copies the buffer.
+            if (operation.Target?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef &&
+                GetLocalVariableName(operation.Target) is { } name &&
+                _flowState.TryGetValue(name, out var flags))
+            {
+                flags.ResetFlags();
+            }
+        }
+
         #region Control flow overrides
 
         /// <summary>
@@ -380,7 +399,7 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 HandleLoadFieldsMethod(operation, flowFlags, methodName);
             else if (WriteMethods.Contains(methodName))
                 HandleWriteMethod(name, flowFlags, methodName);
-            else if (SemanticFacts.IsSameName(methodName, "Reset"))
+            else if (ReinitializingMethods.Contains(methodName))
                 flowFlags.ResetFlags();
         }
 
@@ -450,7 +469,7 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         #endregion
 
         /// <summary>
-        /// Name of the local variable an argument references, or null. Resolved by binding: a bare identifier
+        /// Name of the local variable an expression references, or null. Resolved by binding: a bare identifier
         /// that spells the local's name can be a field, in a <c>with</c> block or as a field argument.
         /// </summary>
         private static string? GetLocalVariableName(IOperation? value)

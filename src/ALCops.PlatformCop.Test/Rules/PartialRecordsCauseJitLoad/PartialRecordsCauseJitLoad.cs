@@ -56,6 +56,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteFieldNamedLikeLocalInLoadFields")]
         [TestCase("PartialDeleteFieldNamedLikeLocalInFilter")]
         [TestCase("PartialDeleteOnRunFieldNamedLikeLocalPassed")]
+        [TestCase("PartialDeleteRecordRefSetLoadFieldsAfterReopen")]
+        [TestCase("PartialDeleteRecordRefReopenedAfterDelete")]
+        [TestCase("PartialDeleteRecordRefAssignedToOther")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -140,6 +143,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteOnRunRecBareTableProcedure")]
         [TestCase("PartialDeleteOnRunRecBareSetterPropertySyntax")]
         [TestCase("PartialDeleteOnRunRecBareModify")]
+        [TestCase("PartialDeleteRecordRefReopened")]
+        [TestCase("PartialDeleteRecordRefOpened")]
+        [TestCase("PartialDeleteRecordRefClosed")]
+        [TestCase("PartialDeleteRecordRefGetTable")]
+        [TestCase("PartialDeleteRecordRefAssigned")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -207,6 +215,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnRunRecBareAfterInactiveConditionalDirective")]
         [TestCase("OnRunRecBareInPragma")]
         [TestCase("OnRunRecBareInRegion")]
+        [TestCase("OnRunRecBareSingleStatementOfAssertError")]
+        [TestCase("SingleStatementOfWithBlock")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
