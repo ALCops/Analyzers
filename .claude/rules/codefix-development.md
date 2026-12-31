@@ -63,6 +63,8 @@ Trigger conditions:
 - One fix's result depends on what the other fixes remove: a parent that must go when its last child goes (`DuplicatePropertyBetweenActionAndRunObject` removes an emptied `modify` block). Each batch-fixer run sees only its own diagnostic, so every single fix keeps the parent.
 - One diagnostic's node can contain another's (`Date2DMY(DT2Date(x), 1)`). The batch fixer merges the two text edits into broken code; `root.ReplaceNodes(nodes, (original, rewritten) => ...)` hands the outer rewrite the already rewritten inner node (`BuiltInDateTimeMethodCodeFixProvider`).
 
+A replacement whose text starts or ends with a line break (moved leading or trailing trivia) crashes the host's `SyntaxDiffer.GetCommonEdgeLengths` on SDK 14.0 to 15.x with an `IndexOutOfRangeException` when it computes the text changes (fixed in 16.0). Keep moved trivia so the new text begins at a token or a comment and ends before the line break (`BuiltInDateTimeMethodCodeFixProvider`). RoslynTestKit replays host edits only in `TestFixAll` and skips that replay on those versions, so a green test run does not prove an edit is free of it; emulate the 14.0 loop over the change records when in doubt.
+
 Not a trigger: removing siblings from a plain `SyntaxList`, such as `PropertyListSyntax.Properties`. The tree diff records one deletion per removed sibling, and `TextChangeMerger` keeps touching deletions (it only rejects overlapping overwrites and pure insertions that touch another change), so `BatchFixer` removes two adjacent properties correctly.
 
 Pattern — one syntax rewrite per document, executed in `FixAllAsync`:
