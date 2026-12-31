@@ -59,6 +59,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PartialDeleteRecordRefSetLoadFieldsAfterReopen")]
         [TestCase("PartialDeleteRecordRefReopenedAfterDelete")]
         [TestCase("PartialDeleteRecordRefAssignedToOther")]
+        [TestCase("PartialDeleteRecordAssigned")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
