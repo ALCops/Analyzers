@@ -176,9 +176,10 @@ public sealed class OptionTypeShouldBeEnum : DiagnosticAnalyzer
 
         // Every built-in method belongs to the platform, so what it is called on decides. A bare record method in a
         // table or tableextension has no instance; a static method (Message, Format) has neither instance nor table.
+        // A platform type (Dialog, FieldRef, JsonObject) has no module, and nothing in it dictates an option.
         ITypeSymbol? receiver = invocation.Instance?.Type ?? invocation.GetReceiverTableType(variable, out _);
 
-        return receiver is not null && receiver.OriginalDefinition.ContainingModule != variable.ContainingModule;
+        return receiver?.OriginalDefinition.ContainingModule is { } module && module != variable.ContainingModule;
     }
 
     /// <summary>Text pre-filter that keeps calls without the variable from being bound.</summary>

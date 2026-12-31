@@ -34,6 +34,10 @@ namespace ALCops.LinterCop.Test
         [TestCase("OptionParameterLocalVar")]
         [TestCase("OptionReturnValue")]
         [TestCase("OptionVariable")]
+        [TestCase("PlatformTypeDialog")]
+        [TestCase("PlatformTypeFieldRefArgument")]
+        [TestCase("PlatformTypeFieldRefSetter")]
+        [TestCase("PlatformTypeJsonObject")]
         [TestCase("PropertySyntax")]
         [TestCase("PropertySyntaxThisSelf")]
         [TestCase("RecordArgumentBareSelf")]
@@ -120,7 +124,6 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
-        [TestCase("BuiltInTypeReceiver")]
         [TestCase("CDSDocument")]
         [TestCase("EventSubscriberOption")]
         [TestCase("FlowField")]
