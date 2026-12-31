@@ -128,6 +128,86 @@ public class FlowTerminatingBuiltInsTests
         }
         """;
 
+    private const string PageExtension = Table +
+        """
+
+        page 50100 MyPage
+        {
+            SourceTable = MyTable;
+        }
+
+        pageextension 50101 MyPageExtension extends MyPage
+        {
+            procedure MyProcedure()
+            begin
+                $CALL$;
+            end;
+        }
+        """;
+
+    private const string RequestPage = Table +
+        """
+
+        report 50100 MyReport
+        {
+            ProcessingOnly = true;
+
+            requestpage
+            {
+                SourceTable = MyTable;
+
+                trigger OnOpenPage()
+                begin
+                    $CALL$;
+                end;
+            }
+        }
+        """;
+
+    private const string ReportExtension = Table +
+        """
+
+        report 50100 MyReport
+        {
+            ProcessingOnly = true;
+
+            dataset
+            {
+                dataitem(MyDataItem; MyTable) { }
+            }
+        }
+
+        reportextension 50101 MyReportExtension extends MyReport
+        {
+            dataset
+            {
+                modify(MyDataItem)
+                {
+                    trigger OnAfterAfterGetRecord()
+                    begin
+                        $CALL$;
+                    end;
+                }
+            }
+        }
+        """;
+
+    private const string Namespaced =
+        """
+        namespace MyPublisher.MyExtension.MyAppDomain;
+
+        """ + Table +
+        """
+
+        codeunit 50100 MyCodeunit
+        {
+            procedure MyProcedure(MyTable: Record MyPublisher.MyExtension.MyAppDomain.MyTable)
+            begin
+                $CALL$;
+            end;
+        }
+        """;
+
     private const string CodeunitWithUserProcedure =
         """
         codeunit 50100 MyCodeunit
@@ -173,6 +253,10 @@ public class FlowTerminatingBuiltInsTests
         [nameof(Page)] = Page,
         [nameof(DataItem)] = DataItem,
         [nameof(XmlPortElement)] = XmlPortElement,
+        [nameof(PageExtension)] = PageExtension,
+        [nameof(RequestPage)] = RequestPage,
+        [nameof(ReportExtension)] = ReportExtension,
+        [nameof(Namespaced)] = Namespaced,
         [nameof(CodeunitWithUserProcedure)] = CodeunitWithUserProcedure,
         [nameof(TableWithUserProcedure)] = TableWithUserProcedure,
     };
@@ -196,6 +280,14 @@ public class FlowTerminatingBuiltInsTests
     [TestCase(nameof(DataItem), "MyDataItem.FieldError(\"No.\")")]
     [TestCase(nameof(DataItem), "FieldError(\"No.\")")]
     [TestCase(nameof(XmlPortElement), "MyElement.FieldError(\"No.\")")]
+    [TestCase(nameof(PageExtension), "Rec.FieldError(\"No.\")")]
+    [TestCase(nameof(PageExtension), "FieldError(\"No.\")")]
+    [TestCase(nameof(RequestPage), "Rec.FieldError(\"No.\")")]
+    [TestCase(nameof(RequestPage), "FieldError(\"No.\")")]
+    [TestCase(nameof(RequestPage), "this.Rec.FieldError(\"No.\")")]
+    [TestCase(nameof(ReportExtension), "MyDataItem.FieldError(\"No.\")")]
+    [TestCase(nameof(ReportExtension), "FieldError(\"No.\")")]
+    [TestCase(nameof(Namespaced), "MyTable.FieldError(\"No.\")")]
     public void BuiltInFieldError_IsTerminating(string sourceName, string call) =>
         Assert.That(Classify(sourceName, call, expectErrors: false), Is.EqualTo("FieldError"));
 
@@ -215,6 +307,14 @@ public class FlowTerminatingBuiltInsTests
     [TestCase(nameof(DataItem), "MyDataItem.FieldError(Undefined)")]
     [TestCase(nameof(DataItem), "FieldError(Undefined)")]
     [TestCase(nameof(XmlPortElement), "MyElement.FieldError(Undefined)")]
+    [TestCase(nameof(PageExtension), "Rec.FieldError(Undefined)")]
+    [TestCase(nameof(PageExtension), "FieldError(Undefined)")]
+    [TestCase(nameof(RequestPage), "Rec.FieldError(Undefined)")]
+    [TestCase(nameof(RequestPage), "FieldError(Undefined)")]
+    [TestCase(nameof(RequestPage), "this.Rec.FieldError(Undefined)")]
+    [TestCase(nameof(ReportExtension), "MyDataItem.FieldError(Undefined)")]
+    [TestCase(nameof(ReportExtension), "FieldError(Undefined)")]
+    [TestCase(nameof(Namespaced), "MyTable.FieldError(Undefined)")]
     public void IncompleteBuiltInFieldError_IsTerminating(string sourceName, string call) =>
         Assert.That(Classify(sourceName, call, expectErrors: true), Is.EqualTo("FieldError"));
 
@@ -236,7 +336,7 @@ public class FlowTerminatingBuiltInsTests
             Assert.Ignore("The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
         }
 
-        if (sourceName == nameof(TableExtension) &&
+        if (sourceName is nameof(TableExtension) or nameof(PageExtension) or nameof(ReportExtension) &&
             typeof(Compilation).Assembly.GetName().Version < new Version(13, 0))
         {
             Assert.Ignore("No support for extensions when the target itself is declared in the same module");
