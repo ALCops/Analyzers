@@ -26,13 +26,72 @@ namespace ALCops.LinterCop.Test
         [TestCase("InternalPageExtensionMethodCall")]
         [TestCase("MultipleArguments")]
         [TestCase("XRecSelfArgument")]
+        [TestCase("BareSelfWithThisArgument")]
+        [TestCase("BareSelfWithThisArgumentInTableExtension")]
+        [TestCase("DataItemBare")]
+        [TestCase("DataItemInReportExtension")]
+        [TestCase("DataItemNamed")]
+        [TestCase("DataItemNestedBare")]
+        [TestCase("ExternalThisSelfMethodCall")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("PageBare")]
+        [TestCase("PageExtensionBare")]
+        [TestCase("PageExtensionRec")]
+        [TestCase("PageExtensionThisSelf")]
+        [TestCase("PageRec")]
+        [TestCase("PageThisRec")]
+        [TestCase("PageThisSelf")]
+        [TestCase("PageThisSelfWithThisRecArgument")]
+        [TestCase("RecSelf")]
+        [TestCase("RecSelfInTableExtension")]
+        [TestCase("RecSelfPropertySyntax")]
+        [TestCase("RecSelfWithThisArgument")]
+        [TestCase("RecSelfWithThisArgumentInTableExtension")]
+        [TestCase("RequestPageBare")]
+        [TestCase("RequestPageRec")]
+        [TestCase("RequestPageThisRec")]
+        [TestCase("TableNoOnRunBare")]
+        [TestCase("TableNoOnRunRec")]
+        [TestCase("ThisGlobalVariable")]
+        [TestCase("ThisSelfInTableExtension")]
+        [TestCase("ThisSelfWithRecArgument")]
+        [TestCase("ThisSelfWithRecArgumentInTableExtension")]
+        [TestCase("XmlPortElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["InternalPageExtensionMethodCall", "InternalTableExtensionMethodCall"],
+                [
+                    "DataItemInReportExtension",
+                    "InternalPageExtensionMethodCall",
+                    "InternalTableExtensionMethodCall",
+                    "PageExtensionBare",
+                    "PageExtensionRec",
+                    "RecSelfInTableExtension",
+                ],
                 testCase,
                 "13.0",
-                "No support for tableextensions when target itself is already declared in the same module");
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "BareSelfWithThisArgument",
+                    "BareSelfWithThisArgumentInTableExtension",
+                    "ExternalThisSelfMethodCall",
+                    "PageExtensionThisSelf",
+                    "PageThisRec",
+                    "PageThisSelf",
+                    "PageThisSelfWithThisRecArgument",
+                    "RecSelfWithThisArgument",
+                    "RecSelfWithThisArgumentInTableExtension",
+                    "RequestPageThisRec",
+                    "ThisGlobalVariable",
+                    "ThisSelfInTableExtension",
+                    "ThisSelfWithRecArgument",
+                    "ThisSelfWithRecArgumentInTableExtension",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -48,14 +107,33 @@ namespace ALCops.LinterCop.Test
         [TestCase("FieldAccessExpression")]
         [TestCase("PublicPageMethodWithRec")]
         [TestCase("DatabaseObjectReference")]
-        [TestCase("ExternalThisSelfMethodCall")]
         [TestCase("XRecArgumentInTable")]
         [TestCase("XRecArgumentOnPage")]
         [TestCase("RecordRefArgument")]
+        [TestCase("DataItemNestedBareWithOuterArgument")]
+        [TestCase("CodeunitThisArgument")]
+        [TestCase("PublicPageMethodThisSelf")]
+        [TestCase("RequestPageLocalMethodWithRec")]
+        [TestCase("RequestPageThisSelfLocalMethodWithRec")]
+        [TestCase("TableNoOnRunCodeunitMethodThisSelfWithRec")]
+        [TestCase("TableNoOnRunCodeunitMethodWithRec")]
+        [TestCase("ThisSelfWithShadowedRecArgument")]
+        [TestCase("ThisSelfWithXRecArgument")]
+        [TestCase("XRecWithRecArgument")]
+        [TestCase("XRecWithThisArgument")]
+        [TestCase("XmlPortElementWithOtherElementArgument")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ExternalThisSelfMethodCall"],
+                [
+                    "CodeunitThisArgument",
+                    "PublicPageMethodThisSelf",
+                    "RequestPageThisSelfLocalMethodWithRec",
+                    "TableNoOnRunCodeunitMethodThisSelfWithRec",
+                    "ThisSelfWithShadowedRecArgument",
+                    "ThisSelfWithXRecArgument",
+                    "XRecWithThisArgument",
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
