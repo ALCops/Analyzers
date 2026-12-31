@@ -391,6 +391,7 @@ namespace ALCops.FormattingCop.Test
 
         [Test]
         [TestCase("ExtendsSameNamedInterfaces")]
+        [TestCase("ExtendsQualifiedNextToAmbiguousName")]
         public async Task HasDiagnosticWithDependencyProject(string testCase)
         {
             RequireMinimumVersion("14.0", "Interface extends requires runtime version 14.0 (BC 2024 wave 2).");

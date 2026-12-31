@@ -98,7 +98,7 @@ Registers `RegisterSymbolAction` on the application object symbol kinds, includi
 - The `ContinueStatement` and `ContinueVariableAndStatementInDifferentScopes` cases are gated at 15.0 because a bare `continue;` only compiles from runtime Spring2025.
 - `OptionAccessEnumExtensionValue` and `OptionAccessFieldValueInTableExtension` declare the extended object in the same file and are gated at 13.0. So are the `NamespacedExtends*Extension` cases.
 - Every case with an interface `extends` list is gated at 14.0, the first runtime with that syntax.
-- `ExtendsSameNamedInterfaces` and `ExtendsDifferentlySpelledInterfaces` need a dependency project, because one app cannot declare two interfaces with the same name. `ExtendsUnresolvedNamespace` needs a fixture that accepts compile errors.
+- `ExtendsSameNamedInterfaces`, `ExtendsDifferentlySpelledInterfaces` and `ExtendsQualifiedNextToAmbiguousName` need a dependency project, because one app cannot declare two interfaces with the same name. `ExtendsUnresolvedNamespace` needs a fixture that accepts compile errors.
 - The `HasDiagnostic` case `OptionAccessFilterObjectNamedAfterTable` is gated at 15.0 because of the lookup order on SDK 13.0 to 14.x (see Known issues). The `NoDiagnostic` case is not gated, because it guards those versions.
 - The `HasDiagnostic` case `OptionAccessValueMethodName` is gated at 16.0, because earlier versions give no symbol for the method (see SDK facts). `OptionAccessEnumMethodWithoutParentheses` needs no gate: it passes on 12.x.
 
