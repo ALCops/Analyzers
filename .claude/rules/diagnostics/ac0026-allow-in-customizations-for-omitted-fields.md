@@ -32,14 +32,20 @@ The receiver axis is the source expression of a page field control: it decides w
 |---|---|---|
 | `Rec."Field"` | ok, `FieldOnPage` | ok, `TableExtension` |
 | Bare `"Field"` (implicit with) | ok, `FieldOnPageBareSelf` | ok, `FieldOnPageBareSelfInPageExtension` |
+| `this.Rec."Field"` (runtime 14.0+) | ok, `FieldOnPageThisRecSelf` | n/a, does not compile (AL0847, see SDK facts) |
 | Named record variable of the page's source table | ok, `FieldOnPageNamedVariable` | ok, `FieldOnPageNamedVariableInPageExtension` |
 | Named record variable of another table, same field name | ok, does not place the source table's field, `OtherTableFieldOnPageNamedVariable` | same path, not pinned |
 | Named record variable on a page sourced on another table | by design, does not place the field, `FieldOnOtherTablePageNamedVariable` | same path, not pinned |
 | Namespaced, fully qualified | ok, `FieldOnPageNamespacedRecSelf` (`SourceTable`), `FieldOnPageNamespacedNamedVariable` (variable type), `FieldOmittedPageNamespaced` (reported) | same path, not pinned |
 
-A request page is not indexed, so a field shown only there is still reported (by design, `FieldOnRequestPageRecSelf`): a page customization extends a page, never a request page.
+Request pages are not indexed, because a page customization extends a page, never a request page. A field shown only there is still reported:
 
-`this` does not apply: in a page it is the page, not the record. Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport elements have no page control.
+| Form | Request page | Request page control added by a report extension |
+|---|---|---|
+| `Rec."Field"` | by design, `FieldOnRequestPageRecSelf` | n/a, does not compile: the extension has no `Rec` of its own and the request page's is inaccessible (AL0161) |
+| Named record variable | same path, not pinned | by design, `FieldOnRequestPageNamedVariableInReportExtension` |
+
+`this."Field"` does not apply: in a page `this` is the page, not the record. Tables, table extensions, codeunit `OnRun`, data item triggers and xmlport elements have no page control.
 
 ## Deliberate non-reports
 
@@ -50,6 +56,7 @@ A request page is not indexed, so a field shown only there is still reported (by
 ## SDK facts
 
 - `SourceControlSymbol.RelatedFieldSymbol` is the `FieldSymbol` of the bound source expression whenever that is a `BoundFieldAccess`, whatever its receiver (the same at 12.0). A method call or a computed expression gives null, so such a control does not place a field.
+- In a page `this` binds to the page and `this.Rec` to its synthesized `Rec` global, so `this.Rec."Field"` is a `BoundFieldAccess` like `Rec."Field"`. In a page extension `this` binds to the target page while `Rec` is a global of the extension itself, so `Binder.ReportDiagnosticsIfNotInSameContainer` rejects `this.Rec` with AL0847 (the same at 14.0).
 - A page customization cannot declare variables (`ERR_CannotHaveVariablesOnPageCustomization`), and a field control it adds must have a field access as its source expression (`PageCustomizationObjectMembers.ValidateControlFieldSource`).
 - Page controls reference a field's `OriginalDefinition`, not the field instance seen through a table extension; compare on `field.OriginalDefinition as IFieldSymbol`.
 - `ITableTypeSymbol` keys use default reference equality, which is stable within one compilation's symbol set.
