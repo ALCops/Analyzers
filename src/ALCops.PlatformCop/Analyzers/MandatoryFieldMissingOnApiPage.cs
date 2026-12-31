@@ -36,6 +36,10 @@ public sealed class MandatoryFieldMissingOnApiPage : DiagnosticAnalyzer
         if (pageTypeSymbol.GetBooleanPropertyValue(EnumProvider.PropertyKind.SourceTableTemporary).GetValueOrDefault())
             return;
 
+        // Without a source table there is no record whose system fields the page could expose.
+        if (pageTypeSymbol.RelatedTable is null)
+            return;
+
         var fieldControls = pageTypeSymbol.FlattenedControls
             .Where(c => c.ControlKind == EnumProvider.ControlKind.Field && c.RelatedFieldSymbol is not null)
             .ToArray();
@@ -43,24 +47,23 @@ public sealed class MandatoryFieldMissingOnApiPage : DiagnosticAnalyzer
         if (fieldControls.Length == 0)
             return;
 
-        var exposed = new HashSet<(string FieldName, string ControlName)>();
-        foreach (var c in fieldControls)
-        {
-            var fieldName = c.RelatedFieldSymbol!.Name;
-            var controlName = c.Name;
-
-            if (!string.IsNullOrEmpty(fieldName) && !string.IsNullOrEmpty(controlName))
-                exposed.Add((fieldName, controlName));
-        }
+        SemanticModel? semanticModel = null;
 
         foreach (var mf in MandatoryFields)
         {
-            if (exposed.Contains((mf.Key, mf.Value)))
+            // A field of another record variable does not expose the entity of the page, whatever its name.
+            if (fieldControls.Any(c =>
+                    c.RelatedFieldSymbol!.Name == mf.Key &&
+                    c.Name == mf.Value &&
+                    c.IsSourceRecordField(ctx.Compilation, ref semanticModel, ctx.CancellationToken)))
+            {
                 continue;
+            }
 
             ctx.ReportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.MandatoryFieldMissingOnApiPage,
                 pageTypeSymbol.GetLocation(),
+                ImmutableDictionary<string, string>.Empty.Add("ControlName", mf.Value),
                 mf.Key,
                 mf.Value));
         }
