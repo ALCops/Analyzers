@@ -276,6 +276,10 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (invocation.GetReceiverTableType(ctx.ContainingSymbol, out _) is not ITableTypeSymbol table)
             return;
 
+        // Null when the compiler cannot build a key, such as for a table without fields in a document with errors
+        if (table.PrimaryKey is null)
+            return;
+
         if (invocation.Arguments.Length < table.PrimaryKey.Fields.Length)
             return;
 
