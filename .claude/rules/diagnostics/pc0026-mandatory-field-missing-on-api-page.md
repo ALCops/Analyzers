@@ -66,7 +66,7 @@ Not pinned:
 
 ## SDK facts
 
-- `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever its receiver; the compiler makes the distinction internally in `GetSourceRecordFieldAccess`, with the same test as `IsSourceRecordField`.
+- `SourceControlSymbol.RelatedFieldSymbol` is the field of the bound field access whatever its receiver; the compiler makes the distinction internally in `GetSourceRecordFieldAccess`, with the same test as `IsSourceRecordField`. That helper returns false for a control whose syntax tree belongs to another compilation (project reference), because binding it would throw; the rule only passes controls of the page it analyzes.
 - A repeater needs a `SourceTable` (AL0429), so a page without one shows its fields in a `group`.
 
 ## Test notes
@@ -86,7 +86,7 @@ Not pinned:
 | A name that a control, action, group or procedure has in the page's disabled text (`(<name>;`, `(<name>)`, `procedure <name>(`, any casing, spacing or quoting) counts as taken | The inserted control would clash with it once the preprocessor symbol is defined. The match is textual, so it also hits commented-out code and a call such as `Foo(id)` in that branch; the only cost is that no fix is offered |
 | Insert only when the page has exactly one repeater, appended after its last control | With zero or several repeaters the right target is ambiguous; not offering the fix is safer than guessing |
 | Only the indentation of the first field is copied | The rest of its leading trivia, comments and directives, belongs to that field; copying it duplicated them |
-| Without a field that starts its own line, the new controls go one level deeper than the repeater, where a level is what the repeater is indented deeper than its parent. When the last token before them does not end its line (`repeater(Group) { }`), it gets a line break and the closing brace moves to its own line | The file's own unit keeps tabs and other widths intact |
+| Without a field that starts its own line, the new controls go one level deeper than the repeater, where a level is what the repeater is indented deeper than its parent, or four spaces (a tab in a tab-indented file) when either does not start its own line. Indentation is always read from the start of the line, so a comment or an outer element before the node does not distort it. When the last token before them does not end its line (`repeater(Group) { }`), it gets a line break and the closing brace moves to its own line | The file's own unit keeps tabs and other widths intact |
 | Every token of a new control has explicit, non-elastic trivia | The host formats elastic spans and then indents with spaces in steps of four, whatever the file uses |
 | Directives between the last control and the next token stay before the inserted controls | They close a block around the last control (`#endif`, `#endregion`, `#pragma warning restore`); inserting before them would put the mandatory fields inside that block |
 | New controls are written as `field(<control>; Rec.<Field>) { }`, existing controls keep the author's spelling | The canonical form for API pages |

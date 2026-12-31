@@ -7,6 +7,7 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
 namespace ALCops.PlatformCop.CodeFixes;
@@ -97,6 +98,7 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
         if (FindSingleRepeater(page) is not { } repeater)
             return;
 
+        var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         if (semanticModel?.GetDeclaredSymbol(page, cancellationToken) is not IPageTypeSymbol pageTypeSymbol)
             return;
@@ -114,7 +116,7 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
             new MandatoryFieldMissingOnApiPageCodeAction(
                 PlatformCopAnalyzers.MandatoryFieldMissingOnApiPageCodeAction,
                 _ => Task.FromResult(document.WithSyntaxRoot(
-                    syntaxRoot.ReplaceNode(repeater, InsertFields(repeater, insertable, syntaxRoot.GetLineBreak())))),
+                    syntaxRoot.ReplaceNode(repeater, InsertFields(repeater, insertable, text, syntaxRoot.GetLineBreak())))),
                 nameof(MandatoryFieldMissingOnApiPageCodeFix),
                 generateFixAll: true),
             fixableDiagnostics);
@@ -163,14 +165,14 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
             RegexTimeout);
 
     private static PageGroupSyntax InsertFields(
-        PageGroupSyntax repeater, List<(string RecField, string ControlName)> fields, SyntaxTrivia lineBreak)
+        PageGroupSyntax repeater, List<(string RecField, string ControlName)> fields, SourceText text, SyntaxTrivia lineBreak)
     {
-        var repeaterIndentation = GetIndentation(repeater.GetLeadingTrivia());
+        string repeaterIndentation = GetLineIndentation(text, repeater);
 
         // Align with the first field when it starts its own line, otherwise go one level deeper than the repeater.
-        var indentation = repeater.Controls.FirstOrDefault() is { } first && EndsLine(first.GetFirstToken().GetPreviousToken())
-            ? GetIndentation(first.GetLeadingTrivia())
-            : repeaterIndentation.AddRange(GetIndentationUnit(repeater, repeaterIndentation));
+        var indentation = ToTrivia(repeater.Controls.FirstOrDefault() is { } first && StartsLine(first)
+            ? GetLineIndentation(text, first)
+            : repeaterIndentation + GetIndentationUnit(text, repeater, repeaterIndentation));
 
         var newControls = fields
             .Select(f => (ControlBaseSyntax)CreatePageField(f.ControlName, f.RecField, lineBreak).WithLeadingTrivia(indentation))
@@ -203,7 +205,7 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
                     .SkipWhile(t => t.IsKind(EnumProvider.SyntaxKind.WhiteSpaceTrivia))
                     .Reverse()
                     .Append(lineBreak)));
-            newNextToken = nextToken.WithLeadingTrivia(repeaterIndentation.AddRange(nextToken.LeadingTrivia));
+            newNextToken = nextToken.WithLeadingTrivia(ToTrivia(repeaterIndentation).AddRange(nextToken.LeadingTrivia));
         }
 
         repeater = repeater.ReplaceTokens(
@@ -226,23 +228,34 @@ public sealed class MandatoryFieldMissingOnApiPageCodeFix : CodeFixProvider
     private static bool EndsLine(SyntaxToken token) =>
         token.TrailingTrivia.Any(t => t.IsKind(EnumProvider.SyntaxKind.EndOfLineTrivia));
 
-    // One level is what the repeater is indented deeper than the area or group around it, in tabs or spaces.
-    private static SyntaxTriviaList GetIndentationUnit(PageGroupSyntax repeater, SyntaxTriviaList repeaterIndentation)
+    // A comment before the node on the same line does not change that the node starts the line.
+    private static bool StartsLine(SyntaxNode node) => EndsLine(node.GetFirstToken().GetPreviousToken());
+
+    // The whitespace at the start of the line the node sits on, also when a comment or another element precedes the node.
+    private static string GetLineIndentation(SourceText text, SyntaxNode node)
     {
-        string inner = repeaterIndentation.ToFullString();
-        string outer = repeater.Parent is null ? string.Empty : GetIndentation(repeater.Parent.GetLeadingTrivia()).ToFullString();
-
-        string unit = inner.Length > outer.Length && inner.StartsWith(outer, StringComparison.Ordinal)
-            ? inner.Substring(outer.Length)
-            : "    ";
-
-        return SyntaxFactory.TriviaList(SyntaxFactory.WhiteSpace(unit, elastic: false));
+        string line = text.Lines.GetLineFromPosition(node.SpanStart).ToString();
+        return line.Substring(0, line.Length - line.TrimStart().Length);
     }
 
-    // Only the whitespace: the rest of the leading trivia (comments, directives) belongs to the token that carries it.
-    private static SyntaxTriviaList GetIndentation(SyntaxTriviaList leadingTrivia) =>
-        SyntaxFactory.TriviaList(
-            leadingTrivia.Reverse().TakeWhile(t => t.IsKind(EnumProvider.SyntaxKind.WhiteSpaceTrivia)));
+    // One level is what the repeater is indented deeper than the area around it, in tabs or spaces. That only says
+    // something when both start their own line.
+    private static string GetIndentationUnit(SourceText text, PageGroupSyntax repeater, string repeaterIndentation)
+    {
+        if (repeater.Parent is { } parent && StartsLine(repeater) && StartsLine(parent))
+        {
+            string outer = GetLineIndentation(text, parent);
+            if (repeaterIndentation.Length > outer.Length && repeaterIndentation.StartsWith(outer, StringComparison.Ordinal))
+                return repeaterIndentation.Substring(outer.Length);
+        }
+
+        return repeaterIndentation.Contains('\t') ? "\t" : "    ";
+    }
+
+    private static SyntaxTriviaList ToTrivia(string indentation) =>
+        indentation.Length == 0
+            ? SyntaxFactory.TriviaList()
+            : SyntaxFactory.TriviaList(SyntaxFactory.WhiteSpace(indentation, elastic: false));
 
     // Builds: field(<ControlName>; Rec.<FieldName>) { }
     // Every token has explicit trivia. Elastic trivia would make the host format the control, which indents with spaces in
