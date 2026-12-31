@@ -141,7 +141,8 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
         TextSpan span, Document document)
     {
         var node = syntaxRoot.FindNode(span);
-        var objectSyntax = node.FirstAncestorOrSelf<ObjectSyntax>();
+        // A requestpage is itself an ObjectSyntax, but only the report or xmlport around it can declare Permissions.
+        var objectSyntax = node.FirstAncestorOrSelf<ApplicationObjectSyntax>();
         if (objectSyntax is null)
             return;
 
