@@ -17,12 +17,12 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 | Decision | Rationale |
 |---|---|
 | The receiver must resolve to a table through `GetReceiverTableType` | It covers every receiver form with one check and leaves out the same-named built-ins of `FieldRef` and `Query` |
-| The whole call is the location | The method name and the literal are both part of the mistake |
+| The whole call is the location, reported once per call | The method name and the literal are both part of the mistake, and one rename resolves an operator in either value argument |
 | No object-kind gate, so extension objects are covered | The rule looks at calls, which every object with code can contain |
 
 ### Receiver-form verdicts
 
-"Fixed" means the code fix was offered but left the document unchanged. The `HasDiagnostic` fixtures carry the prefix `SetRange` unless named in full.
+"Fixed" means the receiver-form audit corrected the form and the code fix rewrites the call. The `HasDiagnostic` fixtures carry the prefix `SetRange` unless named in full.
 
 | Form | Analyzer | Fixture | CodeFix | `HasFix` fixture |
 |---|---|---|---|---|
@@ -60,11 +60,11 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 
 ## Known issues
 
-- A call whose from and to values both contain an operator is reported twice at the same location, once per argument.
-- The fix renames the method and keeps the arguments. In `SetRange(Field, 'A..B', 'C')` the third argument becomes an unused placeholder value of `SetFilter`, so the developer has to review a call with a from and a to value.
+- A literal in which `&`, `*`, `<`, `>`, `|` or `..` is ordinary data is reported too: `SetRange(Description, 'R&D')` filters on exactly that text, and the fix turns it into a filter expression with another meaning. The literal does not show which of the two the developer meant.
 
 ## Test notes
 
+- `HasFixAll/FromToCallUnchanged` pins the single report per call: `TestFixAll` compares the number of diagnostics with the number of markers, which `HasDiagnostic` (`SetRangeFilterOperatorInFromAndTo`) does not.
 - `this` and `this.Rec` fixtures are gated on runtime 14.0, in `HasDiagnostic` and `HasFix`.
 - Fixtures with a tableextension, pageextension or reportextension of a same-module object are gated on 13.0; the tableextension `this` fixtures fall under the 14.0 gate.
 - `UserProcedureNamedSetRange` stays green when only the `BuiltInMethod` check is removed: the argument of a typed parameter is wrapped in a conversion, which the literal check rejects as well.
@@ -73,8 +73,9 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 
 | Decision | Rationale |
 |---|---|
-| Replace only the method name node, not the invocation | The receiver, the arguments and every comment and directive around them stay as written, and all receiver forms share one path; rebuilding the member access dropped comments next to the dot and the name |
+| Replace only the method name node, not the invocation | The receiver, the arguments and every comment and directive around them stay as written, and all receiver forms share one path. Rebuilding the member access would drop comments next to the dot and the name |
 | `WithTriviaFrom` on the new name | In a bare call the name is the first token of the statement and carries its indentation, comments and directives |
 | `FindNode` with `getInnermostNodeForTie` | Without a semicolon (before `else` or `end`) the call and its statement have the same span, and the default returns the statement |
+| No action for a call with a from and a to value (`SetRange(Field, 'A..B', 'C')`), single fix and Fix All alike | `SetFilter` reads the third argument as the value for `%1`, so the upper bound would silently disappear, and a from value that is not text may not compile. A second argument that is a literal containing `%1` is not a from value: the third argument is then its substitution value and the rename is what the developer meant |
 | No action when the node is not a call with a plain or member-access name | An action that changes nothing is worse than none |
 | `WellKnownFixAllProviders.BatchFixer` | Each diagnostic replaces its own name node; no shared ancestor |
