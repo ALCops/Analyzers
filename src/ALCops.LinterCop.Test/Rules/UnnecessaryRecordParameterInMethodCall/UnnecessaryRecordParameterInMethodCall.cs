@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
 namespace ALCops.LinterCop.Test
@@ -26,13 +29,72 @@ namespace ALCops.LinterCop.Test
         [TestCase("InternalPageExtensionMethodCall")]
         [TestCase("MultipleArguments")]
         [TestCase("XRecSelfArgument")]
+        [TestCase("BareSelfWithThisArgument")]
+        [TestCase("BareSelfWithThisArgumentInTableExtension")]
+        [TestCase("DataItemBare")]
+        [TestCase("DataItemInReportExtension")]
+        [TestCase("DataItemNamed")]
+        [TestCase("DataItemNestedBare")]
+        [TestCase("ExternalThisSelfMethodCall")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("PageBare")]
+        [TestCase("PageExtensionBare")]
+        [TestCase("PageExtensionRec")]
+        [TestCase("PageExtensionThisSelf")]
+        [TestCase("PageRec")]
+        [TestCase("PageThisRec")]
+        [TestCase("PageThisSelf")]
+        [TestCase("PageThisSelfWithThisRecArgument")]
+        [TestCase("RecSelf")]
+        [TestCase("RecSelfInTableExtension")]
+        [TestCase("RecSelfPropertySyntax")]
+        [TestCase("RecSelfWithThisArgument")]
+        [TestCase("RecSelfWithThisArgumentInTableExtension")]
+        [TestCase("RequestPageBare")]
+        [TestCase("RequestPageRec")]
+        [TestCase("RequestPageThisRec")]
+        [TestCase("TableNoOnRunBare")]
+        [TestCase("TableNoOnRunRec")]
+        [TestCase("ThisGlobalVariable")]
+        [TestCase("ThisSelfInTableExtension")]
+        [TestCase("ThisSelfWithRecArgument")]
+        [TestCase("ThisSelfWithRecArgumentInTableExtension")]
+        [TestCase("XmlPortElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["InternalPageExtensionMethodCall", "InternalTableExtensionMethodCall"],
+                [
+                    "DataItemInReportExtension",
+                    "InternalPageExtensionMethodCall",
+                    "InternalTableExtensionMethodCall",
+                    "PageExtensionBare",
+                    "PageExtensionRec",
+                    "RecSelfInTableExtension",
+                ],
                 testCase,
                 "13.0",
-                "No support for tableextensions when target itself is already declared in the same module");
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "BareSelfWithThisArgument",
+                    "BareSelfWithThisArgumentInTableExtension",
+                    "ExternalThisSelfMethodCall",
+                    "PageExtensionThisSelf",
+                    "PageThisRec",
+                    "PageThisSelf",
+                    "PageThisSelfWithThisRecArgument",
+                    "RecSelfWithThisArgument",
+                    "RecSelfWithThisArgumentInTableExtension",
+                    "RequestPageThisRec",
+                    "ThisGlobalVariable",
+                    "ThisSelfInTableExtension",
+                    "ThisSelfWithRecArgument",
+                    "ThisSelfWithRecArgumentInTableExtension",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -48,14 +110,36 @@ namespace ALCops.LinterCop.Test
         [TestCase("FieldAccessExpression")]
         [TestCase("PublicPageMethodWithRec")]
         [TestCase("DatabaseObjectReference")]
-        [TestCase("ExternalThisSelfMethodCall")]
         [TestCase("XRecArgumentInTable")]
         [TestCase("XRecArgumentOnPage")]
+        [TestCase("RecordArrayElement")]
         [TestCase("RecordRefArgument")]
+        [TestCase("DataItemNestedBareWithOuterArgument")]
+        [TestCase("CodeunitThisArgument")]
+        [TestCase("PageThisArgument")]
+        [TestCase("PublicPageMethodThisSelf")]
+        [TestCase("RequestPageLocalMethodWithRec")]
+        [TestCase("RequestPageThisSelfLocalMethodWithRec")]
+        [TestCase("TableNoOnRunCodeunitMethodThisSelfWithRec")]
+        [TestCase("TableNoOnRunCodeunitMethodWithRec")]
+        [TestCase("ThisSelfWithShadowedRecArgument")]
+        [TestCase("ThisSelfWithXRecArgument")]
+        [TestCase("XRecWithRecArgument")]
+        [TestCase("XRecWithThisArgument")]
+        [TestCase("XmlPortElementWithOtherElementArgument")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ExternalThisSelfMethodCall"],
+                [
+                    "CodeunitThisArgument",
+                    "PageThisArgument",
+                    "PublicPageMethodThisSelf",
+                    "RequestPageThisSelfLocalMethodWithRec",
+                    "TableNoOnRunCodeunitMethodThisSelfWithRec",
+                    "ThisSelfWithShadowedRecArgument",
+                    "ThisSelfWithXRecArgument",
+                    "XRecWithThisArgument",
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
@@ -87,6 +171,50 @@ namespace ALCops.LinterCop.Test
 
             fixture.NoException(code.Replace("[|", "").Replace("|]", ""));
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.UnnecessaryRecordParameterInMethodCall);
+        }
+
+        [Test]
+        [TestCase("BareSelfWithThisArgument", "this")]
+        [TestCase("ExternalThisSelfMethodCall", "this")]
+        [TestCase("RecSelfWithThisArgument", "this")]
+        [TestCase("ThisSelfWithRecArgument", "Rec")]
+        [TestCase("RecSelf", "Rec")]
+        [TestCase("InternalTableMethodCall", "Rec")]
+        [TestCase("ExternalRecordMethodCall", "MyTable")]
+        [TestCase("XmlPortElementNamed", "MyElement")]
+        public async Task MessageNamesArgumentAsWritten(string testCase, string argumentName)
+        {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "BareSelfWithThisArgument",
+                    "ExternalThisSelfMethodCall",
+                    "RecSelfWithThisArgument",
+                    "ThisSelfWithRecArgument",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var markup = new CodeMarkup(await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false));
+
+            var diagnostics = new DiagnosticFixture().GetDiagnostics(markup.Code);
+
+            Assert.That(diagnostics, Has.Length.EqualTo(1));
+            Assert.That(diagnostics[0].GetMessage(), Does.StartWith($"The record variable '{argumentName}' "));
+        }
+
+        private sealed class DiagnosticFixture : AnalyzerTestFixture
+        {
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override DiagnosticAnalyzer CreateAnalyzer() => new Analyzers.UnnecessaryRecordParameterInMethodCall();
+
+            public ImmutableArray<Diagnostic> GetDiagnostics(string code) =>
+                CreateDocumentFromCode(code).Project
+                    .GetCompilationAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult()!
+                    .WithAnalyzers(ImmutableArray.Create(CreateAnalyzer()), cancellationToken: CancellationToken.None)
+                    .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
         }
     }
 }
