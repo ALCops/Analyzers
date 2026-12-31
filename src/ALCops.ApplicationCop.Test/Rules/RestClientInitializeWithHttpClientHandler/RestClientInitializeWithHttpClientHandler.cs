@@ -165,6 +165,8 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("PassedToTargetTableBareSelfInTableExtension")]
         [TestCase("PassedToTargetTableRecSelfInTableExtension")]
         [TestCase("PassedToTargetTableThisSelfInTableExtension")]
+        [TestCase("PassedToTargetPageBareSelfInPageExtension")]
+        [TestCase("PassedToTargetReportBareSelfInReportExtension")]
         [TestCase("PassedToOtherObjectPropertySyntax")]
         [TestCase("PassedToPageRecBareSelf")]
         public async Task NoDiagnostic(string testCase)
@@ -197,6 +199,8 @@ namespace ALCops.ApplicationCop.Test
                     "PassedToTargetTableBareSelfInTableExtension",
                     "PassedToTargetTableRecSelfInTableExtension",
                     "PassedToTargetTableThisSelfInTableExtension",
+                    "PassedToTargetPageBareSelfInPageExtension",
+                    "PassedToTargetReportBareSelfInReportExtension",
                 ],
                 testCase,
                 "13.0",

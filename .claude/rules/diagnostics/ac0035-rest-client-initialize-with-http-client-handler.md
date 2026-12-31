@@ -37,6 +37,7 @@ The axis is the call to a procedure of the same object that receives the tracked
 | Bare, `Rec`, `this` in a table | ok | `PassedNeverInitializedBareSelf`, `...RecSelf`, `...ThisSelf`; `PassedToSetup*` pairs |
 | Bare, `Rec`, `this` in a tableextension, procedure declared in the extension | ok | `PassedNeverInitializedBareSelfInTableExtension`, `...RecSelfInTableExtension`, `...ThisSelfInTableExtension`; `PassedToSetup*` pairs |
 | Bare, `Rec`, `this` in a tableextension, procedure declared in the target table | by design, not followed (another object) | `NoDiagnostic/PassedToTargetTableBareSelfInTableExtension`, `...RecSelfInTableExtension`, `...ThisSelfInTableExtension` |
+| Bare in a pageextension or reportextension, procedure declared in the extended page or report | by design, not followed (another object) | `NoDiagnostic/PassedToTargetPageBareSelfInPageExtension`, `NoDiagnostic/PassedToTargetReportBareSelfInReportExtension` |
 | Bare, `this` in a codeunit | ok | `LocalPassedToSameObjectProcedureNeverInitialized`, `ThisReceiverProcedureCall` |
 | Bare, `this` on a page, pageextension, request page, own procedure | ok | `PassedNeverInitializedPageBareSelf`, `...PageThisSelf`, `...PageExtensionBareSelf`, `...PageExtensionThisSelf`, `...RequestPageBareSelf`, `...RequestPageThisSelf`; `PassedToSetup*` pairs |
 | Request page calling a procedure of its report | ok | `PassedNeverInitializedRequestPageToReportProcedure` |
@@ -59,7 +60,7 @@ The axis is the call to a procedure of the same object that receives the tracked
 ## Deliberate non-reports
 
 - Parameters and return values of type `Codeunit "Rest Client"` (not roots).
-- A root passed to `Clear` or any other built-in, to another object (including the source table of a page or request page, the `TableNo` table of a codeunit and the target table of a tableextension), an interface method or an event publisher (unknown).
+- A root passed to `Clear` or any other built-in, to another object (including the source table of a page or request page, the `TableNo` table of a codeunit and the target object of an extension), an interface method or an event publisher (unknown).
 - `Codeunit::"Rest Client"` object references without a variable.
 - `array[n] of Codeunit "Rest Client"`, `List of [...]` and interface-typed variables: the variable type is not the codeunit symbol.
 - A declared but never used root without an `Initialize`/`Create` call.
