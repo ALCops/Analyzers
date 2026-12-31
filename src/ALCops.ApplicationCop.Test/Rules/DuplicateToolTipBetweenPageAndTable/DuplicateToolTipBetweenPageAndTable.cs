@@ -19,8 +19,18 @@ namespace ALCops.ApplicationCop.Test
         }
 
         [Test]
+        [TestCase("BareSelf")]
+        [TestCase("BareSelfInPageExtension")]
+        [TestCase("NamedVariable")]
+        [TestCase("NamedVariableInPageExtension")]
+        [TestCase("NamedVariableOtherTable")]
+        [TestCase("NamedVariableOtherTableInPageExtension")]
+        [TestCase("NamedVariableWithoutSourceTable")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("NamespacedRecSelf")]
         [TestCase("PageExtensionWithToolTip")]
         [TestCase("PageWithToolTip")]
+        [TestCase("ThisSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             RequireMinimumVersion(
@@ -34,8 +44,23 @@ namespace ALCops.ApplicationCop.Test
         }
 
         [Test]
+        [TestCase("BareSelf")]
+        [TestCase("BareSelfInPageExtension")]
+        [TestCase("BareSelfInRequestPage")]
+        [TestCase("DataItemInRequestPage")]
+        [TestCase("NamedVariable")]
+        [TestCase("NamedVariableInPageExtension")]
+        [TestCase("NamedVariableInRequestPage")]
+        [TestCase("NamedVariableInRequestPageExtension")]
+        [TestCase("NamedVariableOtherTable")]
+        [TestCase("NamedVariableOtherTableInPageExtension")]
+        [TestCase("NamedVariableWithoutSourceTable")]
+        [TestCase("NamespacedNamedVariable")]
+        [TestCase("NamespacedRecSelf")]
         [TestCase("PageExtensionWithToolTip")]
         [TestCase("PageWithToolTip")]
+        [TestCase("RecSelfInRequestPage")]
+        [TestCase("ThisSelf")]
         public async Task NoDiagnostic(string testCase)
         {
             RequireMinimumVersion(
