@@ -160,6 +160,42 @@ public static class OperationSafeExtensions
         return null;
     }
 
+    /// <summary>
+    /// The symbol that identifies the record <paramref name="invocation"/> is called on, or null when it has no
+    /// record receiver. Calls on the same record yield equal symbols, whatever receiver form they use. In a table
+    /// or table extension <c>Rec</c>, <c>this</c> and the bare form bind differently, so all three yield the table.
+    /// </summary>
+    /// <param name="invocation">The call whose receiver is identified.</param>
+    /// <param name="containingSymbol">The symbol whose body contains the call; used only for the bare form.</param>
+    public static ISymbol? GetReceiverRecordSymbol(this IInvocationExpression invocation, ISymbol? containingSymbol) =>
+        invocation.Instance is { } instance
+            ? instance.GetRecordSymbol()
+            : invocation.GetReceiverTableType(containingSymbol, out _);
+
+    /// <summary>
+    /// The symbol that identifies the record a receiver, an argument or an assignment target refers to: a variable,
+    /// a parameter, a report data item, an xmlport table element, or the table for the current record
+    /// (see <see cref="GetReceiverRecordSymbol"/>). Null for an expression without such a symbol, such as an array element.
+    /// </summary>
+    public static ISymbol? GetRecordSymbol(this IOperation operation)
+    {
+        operation = operation.UnwrapConversions();
+
+        if (operation is IXmlPortNodeAccess xmlPortNodeAccess)
+            return xmlPortNodeAccess.XmlPortNodeSymbol;
+
+        var thisKind = EnumProvider.OperationKind.ThisReference;
+        bool isThis = thisKind != default && operation.Kind == thisKind;
+        var symbol = operation.GetSymbolSafe();
+
+        // Outside a table the synthesized Rec is the only form of the current record, so its table identifies it as well.
+        bool isRec = symbol is { IsSynthesized: true } &&
+            symbol.Kind == EnumProvider.SymbolKind.GlobalVariable &&
+            SemanticFacts.IsSameName(symbol.Name, "Rec");
+
+        return isThis || isRec ? (operation.Type as IRecordTypeSymbol)?.OriginalDefinition : symbol;
+    }
+
     public static bool IsNamedReturnTarget(this IOperation? target, string returnVariableName)
     {
         if (target is null)
