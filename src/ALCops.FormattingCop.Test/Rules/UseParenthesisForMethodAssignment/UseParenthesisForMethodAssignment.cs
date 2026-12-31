@@ -132,6 +132,7 @@ namespace ALCops.FormattingCop.Test
         [TestCase("ActiveIfDirective")]
         [TestCase("InactiveIfDirective")]
         [TestCase("PragmaWarning")]
+        [TestCase("PragmaWarningBeforeEnd")]
         [TestCase("Region")]
         public async Task HasFix(string testCase)
         {
@@ -158,6 +159,8 @@ namespace ALCops.FormattingCop.Test
         [TestCase("InactiveIfDirectiveBeforeSource")]
         [TestCase("PragmaWarningBeforeSource")]
         [TestCase("RegionBeforeSource")]
+        [TestCase("ActiveIfDirectiveAfterSourceWithoutSemicolon")]
+        [TestCase("InactiveIfDirectiveAfterSourceWithoutSemicolon")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))

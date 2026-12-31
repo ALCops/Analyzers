@@ -1092,6 +1092,8 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.SyntaxKind>(nameof(NavCodeAnalysis.SyntaxKind.DataType)));
         private static readonly Lazy<NavCodeAnalysis.SyntaxKind> _dotToken =
             new(() => ParseEnum<NavCodeAnalysis.SyntaxKind>(nameof(NavCodeAnalysis.SyntaxKind.DotToken)));
+        private static readonly Lazy<NavCodeAnalysis.SyntaxKind> _disabledTextTrivia =
+            new(() => ParseEnum<NavCodeAnalysis.SyntaxKind>(nameof(NavCodeAnalysis.SyntaxKind.DisabledTextTrivia)));
         private static readonly Lazy<NavCodeAnalysis.SyntaxKind> _elifKeyword =
             new(() => ParseEnum<NavCodeAnalysis.SyntaxKind>(nameof(NavCodeAnalysis.SyntaxKind.ElifKeyword)));
         private static readonly Lazy<NavCodeAnalysis.SyntaxKind> _emptyProperty =
@@ -1435,6 +1437,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.SyntaxKind ColonColonToken => _colonColonToken.Value;
         public static NavCodeAnalysis.SyntaxKind DataType => _dataType.Value;
         public static NavCodeAnalysis.SyntaxKind DotToken => _dotToken.Value;
+        public static NavCodeAnalysis.SyntaxKind DisabledTextTrivia => _disabledTextTrivia.Value;
         public static NavCodeAnalysis.SyntaxKind ElifKeyword => _elifKeyword.Value;
         public static NavCodeAnalysis.SyntaxKind EmptyProperty => _emptyProperty.Value;
         public static NavCodeAnalysis.SyntaxKind EqualsExpression => _equalsExpression.Value;

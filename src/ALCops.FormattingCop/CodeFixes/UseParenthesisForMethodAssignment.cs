@@ -48,8 +48,11 @@ public sealed class UseParenthesisForMethodAssignmentCodeFix : CodeFixProvider
             return;
 
         // The closing parenthesis would land in one branch of an #if inside the statement.
-        if (assignment.GetFirstDirective(directive => directive.SpanStart >= assignment.SpanStart) is not null)
+        if (assignment.GetFirstDirective(directive => directive.SpanStart >= assignment.SpanStart) is not null ||
+            CanContinueInDisabledText(assignment))
+        {
             return;
+        }
 
         context.RegisterCodeFix(CreateCodeAction(assignment, document, generateFixAll: true), context.Diagnostics[0]);
     }
@@ -109,6 +112,12 @@ public sealed class UseParenthesisForMethodAssignmentCodeFix : CodeFixProvider
         SyntaxNode newRoot = root.ReplaceNode(assignment, newStatement);
         return document.WithSyntaxRoot(newRoot);
     }
+
+    // Without a semicolon the value can continue in an inactive #if branch, which is trivia of the next token.
+    private static bool CanContinueInDisabledText(AssignmentStatementSyntax assignment) =>
+        !assignment.SemicolonToken.IsKind(EnumProvider.SyntaxKind.SemicolonToken) &&
+        assignment.GetLastToken().GetNextToken().LeadingTrivia
+            .Any(t => t.Kind == EnumProvider.SyntaxKind.DisabledTextTrivia);
 
     private static SyntaxTriviaList KeepComments(SyntaxTriviaList before, SyntaxTriviaList after)
     {
