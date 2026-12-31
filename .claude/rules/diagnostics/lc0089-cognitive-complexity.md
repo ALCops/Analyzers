@@ -62,7 +62,7 @@ Two parts of the metric depend on the receiver. **Recursion** resolves user proc
 
 - LC0089 and LC0089i are never emitted unless explicitly enabled via `.editorconfig` or a ruleset.
 - Guard clauses (`if cond then exit/error/fielderror/continue`, and `CurrReport`/`currXMLport` `Break`/`Skip`/`Quit`) add no complexity, so methods made of early exits stay below the threshold.
-- A call through an interface is not recursion, even inside a procedure that implements the called member: the implementation behind the variable is unknown, and a wrapper that delegates to an inner implementation is not a cycle.
+- A call to an abstract interface member is not recursion, even inside a procedure that implements that member: the implementation behind the variable is unknown, and a wrapper that delegates to an inner implementation is not a cycle. An interface method with a default body (runtime 18.0+) is followed like any other procedure, so a default body that calls the same method on a variable of its own interface type does score a point.
 
 ## Known issues
 
