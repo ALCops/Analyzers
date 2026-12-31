@@ -35,7 +35,7 @@ Registers `SyntaxNodeAction` on `SyntaxKind.StringLiteralValue`; main type `Page
 
 ### Receiver-form verdicts
 
-The receiver matters only for the table-field check (`IsWritingToTableField`). A literal in the argument list of a record method or a user procedure is denied by its syntax position, whatever the receiver; those fixtures cover `SetRange` and a table procedure together.
+The receiver matters only for the table-field check (`IsWritingToTableField`). A literal in the argument list of a record method or a user procedure is denied by its syntax position, whatever the receiver; the `MethodArgument*` fixtures cover `SetRange` and a table procedure together, while the pre-existing named-variable fixtures cover `SetRange`/`SetFilter` (`RecordMethodInvocation`) and codeunit or local procedures (`MethodArgument`) separately.
 
 | Form and context | Write to a field of the table | Write to a field declared in a tableextension | Method argument |
 |---|---|---|---|
