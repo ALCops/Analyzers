@@ -112,6 +112,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("DatabaseObjectReference")]
         [TestCase("XRecArgumentInTable")]
         [TestCase("XRecArgumentOnPage")]
+        [TestCase("RecordArrayElement")]
         [TestCase("RecordRefArgument")]
         [TestCase("DataItemNestedBareWithOuterArgument")]
         [TestCase("CodeunitThisArgument")]

@@ -39,6 +39,7 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 | Form and context | Verdict | Fixture |
 |---|---|---|
 | Named variable | ok | `ExternalRecordMethodCall`, `MultipleArguments` |
+| Record array element, `MyTables[1].Proc(MyTables[1])` | known limitation | `RecordArrayElement` |
 | `this.Variable` for a global, compared with the bare name | ok | `ThisGlobalVariable` |
 | Namespaced, fully qualified `Record` type | ok | `NamespacedNamedVariable` |
 | `Rec.Proc(Rec)` in table | ok | `RecSelf`; as a setter call `RecSelfPropertySyntax` |
@@ -80,6 +81,7 @@ Registers `OperationAction` on `OperationKind.InvocationExpression`; main type `
 
 ## Known issues
 
+- `MyTables[1].MyProc(MyTables[1])` on an `array[n] of Record` is a false negative: the element access is an `IArrayElementReferenceExpression`, for which `GetSymbolSafe()` returns null, so the external-call path exits before it compares anything. Reporting it means comparing the symbol of `ArrayReference` and requiring equal constant `Indexes`; a variable index is not enough to prove the same element. Pinned by `NoDiagnostic/RecordArrayElement.al`.
 - `DATABASE::MyTable` as an argument relies on `GetSymbolSafe()` (see `.claude/rules/symbol-resolution.md`); covered by the `DatabaseObjectReference` NoDiagnostic fixture.
 
 ## SDK facts
