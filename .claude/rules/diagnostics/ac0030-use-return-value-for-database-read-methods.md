@@ -1,0 +1,66 @@
+---
+paths:
+  - "src/ALCops.ApplicationCop/**/UseReturnValueForDatabaseReadMethods*"
+  - "src/ALCops.ApplicationCop.Test/Rules/UseReturnValueForDatabaseReadMethods/**"
+---
+
+# AC0030: UseReturnValueForDatabaseReadMethods
+
+## Purpose
+
+Flags a single-record read (`Get`, `GetBySystemId`, `Find`, `FindFirst`, `FindLast`) called as a statement, so its Boolean result is discarded. The runtime then raises its generic "record not found" error instead of one the developer controls.
+
+Registers `RegisterOperationAction` on `InvocationExpression`; main type `UseReturnValueForDatabaseReadMethods`.
+
+## Design decisions
+
+| Decision | Rationale |
+|---|---|
+| The receiver is resolved with `GetReceiverTableType`, with no syntax pre-filter and no `Instance` gate | One resolver covers every receiver form. A non-null `Instance` gate would drop bare calls in tables and tableextensions, where the instance is null. |
+| Method set is `RecordMethodClassification.SingleRecordReadMethods`, not `ReadMethods` | `FindSet` belongs to the loop pattern and has different return value semantics (`record-method-classification.md`). |
+| Discarded means that the parent of the invocation syntax is an `ExpressionStatement` | Any other parent consumes the value, so no list of consuming constructs is needed. A call without parentheses has the same parent, whether it is a member access or a lone identifier. |
+
+### Receiver-form verdicts
+
+Fixtures are in `HasDiagnostic/` unless noted. Those added for this table call both `Get()` and `FindFirst` without parentheses.
+
+| Form and context | Verdict | Fixture |
+|---|---|---|
+| Named variable, with and without parentheses | ok | `GetMethod`, `GetBySystemIdMethod`, `GetMethodWithoutParentheses`, `FindFirstMethodWithoutParentheses` |
+| Named variable, namespaced fully qualified type | ok | `GetNamespacedQualifiedRecordVariable` |
+| `Rec` in a table, tableextension | ok | `GetRecSelf`, `GetRecSelfInTableExtension` |
+| Bare self in a table, tableextension | ok | `GetBareSelf`, `GetBareSelfInTableExtension` |
+| Bare self without parentheses (lone identifier) in a table | ok | `FindFirstBareSelfWithoutParentheses` |
+| `this` in a table, tableextension | ok | `GetThisSelf`, `GetThisSelfInTableExtension` |
+| `Rec` and bare in a `TableNo` codeunit `OnRun` | ok | `GetOnRunRec`, `GetOnRunBareSelf` |
+| `this` in a `TableNo` codeunit `OnRun` | n/a: `this` is the codeunit (AL0132) | none |
+| `Rec`, bare and `this.Rec` on a page | ok | `GetPageRec`, `GetPageBareSelf`, `GetPageThisRec` |
+| `Rec` and bare in a pageextension | ok | `GetPageExtensionRec`, `GetPageExtensionBareSelf` |
+| `this.Rec` in a pageextension | n/a: does not compile (AL0847) | none |
+| `Rec`, bare and `this.Rec` on a request page | ok | `GetRequestPageRec`, `GetRequestPageBareSelf`, `GetRequestPageThisRec` |
+| `Rec` and bare on a reportextension request page | n/a: do not compile (AL0161, AL0118) | none |
+| Report data item, named and bare | ok | `GetReportDataItemNamed`, `GetReportDataItemBareSelf` |
+| Bare in a nested data item | ok | `GetReportNestedDataItemBareSelf` |
+| Data item modified in a reportextension, named and bare | ok | `GetReportExtensionDataItemNamed`, `GetReportExtensionDataItemBareSelf` |
+| Query data item | n/a: a query has no data item triggers | none |
+| Xmlport table element, named | ok | `GetXmlPortTableElementNamed` |
+| Xmlport table element, bare | n/a: does not compile (AL0118) | none |
+| Return value consumed, per form | by design, silent | `NoDiagnostic/`: `GetMethod`, `GetBareSelf`, `GetBareSelfInTableExtension`, `GetThisSelf`, `GetOnRunBareSelf`, `GetPageBareSelf`, `GetReportDataItemBareSelf` |
+
+## Deliberate non-reports
+
+- `FindSet` as a statement (`NoDiagnostic/FindSetStatement`); see Design decisions.
+- `IsEmpty` as a statement: the compiler already rejects it (AL0192), so the rule has nothing to add.
+- `RecordRef` reads (`NoDiagnostic/RecordRefVariable`): the receiver has no table type, and the rule covers records only.
+- Static built-ins with the same name, such as `IsolatedStorage.Get`. Inside a table their null instance looks like bare self, and `GetReceiverTableType` rejects them (`NoDiagnostic/IsolatedStorageGetInTable`).
+- User procedures named like a read method (`NoDiagnostic/UserProcedureNamedLikeReadMethod`).
+- Obsolete code (`IsObsolete()`).
+
+## SDK facts
+
+- `TableClassTypeSymbol` declares `FindFirst`, `FindSet` and `GetBySystemId` with `returnValueIsOptional: true` and `IsEmpty` without it. `Binder.BindInvocationExpression` raises AL0192 when a statement discards a return value that is not optional (verified against SDK 30.0.47 in `../nav-sdk-source`; `IsEmpty` as a statement is also rejected by SDK 18.0.41).
+
+## Test notes
+
+- `this` fixtures are gated on runtime 14.0.
+- Tableextension, pageextension and reportextension fixtures are gated on SDK 13.0: older compilers reject an extension whose target is declared in the same module (AL0334).
