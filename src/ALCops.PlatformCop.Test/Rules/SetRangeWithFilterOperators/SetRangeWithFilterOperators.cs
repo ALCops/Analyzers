@@ -147,6 +147,9 @@ namespace ALCops.PlatformCop.Test
             var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "expected.al"))
                 .ConfigureAwait(false);
 
+            // TestCodeFix creates the diagnostic at the marker itself, so check first that the rule reports the call.
+            _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.SetRangeWithFilterOperators);
+
             var fixture = RoslynFixtureFactory.Create<SetRangeWithFilterOperatorsCodeFix>(
                 new CodeFixTestFixtureConfig
                 {
