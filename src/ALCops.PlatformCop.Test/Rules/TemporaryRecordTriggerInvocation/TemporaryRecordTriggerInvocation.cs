@@ -21,8 +21,49 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("TempVar")]
+        [TestCase("RunTriggerArrayElement")]
+        [TestCase("RunTriggerGlobalVariable")]
+        [TestCase("RunTriggerNamedVariableInTable")]
+        [TestCase("RunTriggerNamespaced")]
+        [TestCase("RunTriggerPageBareSelf")]
+        [TestCase("RunTriggerPageExtensionNamedVariable")]
+        [TestCase("RunTriggerPageRec")]
+        [TestCase("RunTriggerPageThisRec")]
+        [TestCase("RunTriggerPageXRec")]
+        [TestCase("RunTriggerParameter")]
+        [TestCase("RunTriggerReportDataItemBareSelf")]
+        [TestCase("RunTriggerReportDataItemNamed")]
+        [TestCase("RunTriggerReportDataItemNestedBareSelf")]
+        [TestCase("RunTriggerReportExtensionAddedDataItem")]
+        [TestCase("RunTriggerReportExtensionDataItemBareSelf")]
+        [TestCase("RunTriggerReportExtensionDataItemNamed")]
+        [TestCase("RunTriggerReportExtensionRequestPageNamedVariable")]
+        [TestCase("RunTriggerReturnValue")]
+        [TestCase("RunTriggerThisGlobalVariable")]
+        [TestCase("RunTriggerXmlPortElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RunTriggerPageThisRec",
+                    "RunTriggerThisGlobalVariable"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RunTriggerPageExtensionNamedVariable",
+                    "RunTriggerReportExtensionAddedDataItem",
+                    "RunTriggerReportExtensionDataItemBareSelf",
+                    "RunTriggerReportExtensionDataItemNamed",
+                    "RunTriggerReportExtensionRequestPageNamedVariable"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -37,13 +78,47 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ValidateRecSelf")]
         [TestCase("ValidateBareSelf")]
         [TestCase("ValidateThisSelf")]
+        [TestCase("RunTriggerBareSelfInTableExtension")]
+        [TestCase("RunTriggerOnRunBareSelf")]
+        [TestCase("RunTriggerOnRunRec")]
+        [TestCase("RunTriggerPageExtensionBareSelf")]
+        [TestCase("RunTriggerPageExtensionRec")]
+        [TestCase("RunTriggerPageRecOfTemporaryTable")]
+        [TestCase("RunTriggerRecSelfInTableExtension")]
+        [TestCase("RunTriggerRegularPageBareSelf")]
+        [TestCase("RunTriggerRegularPageRec")]
+        [TestCase("RunTriggerRegularReportDataItemBareSelf")]
+        [TestCase("RunTriggerRegularReportDataItemNamed")]
+        [TestCase("RunTriggerRegularXmlPortElementNamed")]
+        [TestCase("RunTriggerReportBodyRequestPageRec")]
+        [TestCase("RunTriggerReportDataItemNestedBareSelf")]
+        [TestCase("RunTriggerRequestPageBareSelf")]
+        [TestCase("RunTriggerRequestPageRec")]
+        [TestCase("RunTriggerRequestPageThisRec")]
+        [TestCase("RunTriggerThisSelfInTableExtension")]
+        [TestCase("RunTriggerXmlPortRequestPageRec")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ValidateThisSelf"],
+                [
+                    "ValidateThisSelf",
+                    "RunTriggerRequestPageThisRec",
+                    "RunTriggerThisSelfInTableExtension"
+                ],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "RunTriggerBareSelfInTableExtension",
+                    "RunTriggerPageExtensionBareSelf",
+                    "RunTriggerPageExtensionRec",
+                    "RunTriggerRecSelfInTableExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
