@@ -1,10 +1,14 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
+using ALCops.Common.Helpers;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Editing;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
 namespace ALCops.PlatformCop.CodeFixes;
@@ -12,6 +16,16 @@ namespace ALCops.PlatformCop.CodeFixes;
 [CodeFixProvider(nameof(UseSetAutoCalcFieldsForLoopsCodeFixProvider))]
 public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvider
 {
+    private const string SetAutoCalcFieldsMethodName = "SetAutoCalcFields";
+
+    /// <summary>The built-in methods that can fetch the first record of a loop.</summary>
+    private static readonly HashSet<string> FetchMethods = new(SemanticFacts.NameEqualityComparer)
+    {
+        "Find", "FindSet", "FindFirst", "FindLast", "Get", "GetBySystemId"
+    };
+
+    private static readonly HashSet<string> NextMethods = new(SemanticFacts.NameEqualityComparer) { "Next" };
+
     private sealed class UseSetAutoCalcFieldsForLoopsCodeAction : CodeAction.DocumentChangeAction
     {
         public override CodeActionKind Kind => CodeActionKind.QuickFix;
@@ -32,7 +46,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         ImmutableArray.Create(DiagnosticDescriptors.UseSetAutoCalcFieldsForLoops.Id);
 
     public sealed override FixAllProvider GetFixAllProvider() =>
-         WellKnownFixAllProviders.BatchFixer;
+        FixAllProvider.Create(FixAllAsync);
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -43,211 +57,631 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        SyntaxNode node = syntaxRoot.FindNode(span);
-        if (node is not InvocationExpressionSyntax invocation)
+        SemanticModel semanticModel = await document.GetSemanticModelAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (semanticModel is null)
             return;
 
-        // Don't offer CodeFix when there's no valid insertion target
-        // (e.g., report OnAfterGetRecord where SetAutoCalcFields belongs in OnPreDataItem)
-        if (FindInsertionTarget(invocation) is null)
+        if (TryResolveCalcFields(syntaxRoot.FindNode(span, getInnermostNodeForTie: true), semanticModel, cancellationToken) is null)
             return;
 
         context.RegisterCodeFix(
-            CreateCodeAction(node, document, generateFixAll: true),
+            CreateCodeAction(span, document, generateFixAll: true),
             context.Diagnostics[0]);
     }
 
     private static UseSetAutoCalcFieldsForLoopsCodeAction CreateCodeAction(
-        SyntaxNode node, Document document, bool generateFixAll)
+        TextSpan span, Document document, bool generateFixAll)
     {
         return new UseSetAutoCalcFieldsForLoopsCodeAction(
             PlatformCopAnalyzers.UseSetAutoCalcFieldsForLoopsCodeAction,
-            ct => ApplyFix(document, node, ct),
+            ct => ApplyEditsAsync(document, ImmutableArray.Create(span), ct),
             nameof(UseSetAutoCalcFieldsForLoopsCodeFixProvider),
             generateFixAll);
     }
 
-    private static async Task<Document> ApplyFix(
-        Document document, SyntaxNode node, CancellationToken cancellationToken)
+    private static async Task<Document?> FixAllAsync(FixAllContext fixAllContext, Document document,
+        Optional<ImmutableArray<TextSpan>> fixAllSpans)
     {
-        Task<SyntaxNode> syntaxRootTask = document.GetSyntaxRootAsync(cancellationToken);
+        // The SDK passes empty spans for every Fix All scope. Non-empty spans would restrict the fix
+        // to a region rather than name the diagnostics, so they only filter the document's diagnostics.
+        var diagnostics = await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false);
+        ImmutableArray<TextSpan> regions = fixAllSpans.HasValue ? fixAllSpans.Value : default;
+        ImmutableArray<TextSpan> spans = diagnostics
+            .Select(diagnostic => diagnostic.Location.SourceSpan)
+            .Where(span => regions.IsDefaultOrEmpty || regions.Any(region => region.IntersectsWith(span)))
+            .ToImmutableArray();
 
-        if (node is not InvocationExpressionSyntax invocation)
-            return document;
-
-        if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
-            return document;
-
-        var arguments = invocation.ArgumentList?.Arguments ?? default;
-
-        if (arguments.Count == 0)
-            return document;
-
-        // Build SetAutoCalcFields statement, reusing the original receiver expression
-        // so qualified receivers like 'this.Job' are preserved verbatim (issue #428).
-        // The elastic marker makes the CodeAction formatter indent the inserted
-        // statement; source nodes lack the elastic trivia factory tokens carry.
-        var setAutoCalcFieldsStatement = BuildSetAutoCalcFieldsStatement(
-            memberAccess.Expression.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
-            arguments);
-
-        // Find the insertion point: before the loop or before the FindSet/Find call
-        var insertionTarget = FindInsertionTarget(invocation);
-        if (insertionTarget is null)
-            return document;
-
-        // Find the statement containing the CalcFields call (to remove it)
-        var calcFieldsStatement = FindContainingStatement(invocation);
-        if (calcFieldsStatement is null)
-            return document;
-
-        var root = await syntaxRootTask.ConfigureAwait(false);
-        if (root is null)
-            return document;
-
-        // Remove CalcFields statement first, then insert SetAutoCalcFields.
-        // The insertion target is before the CalcFields in the file, so its span
-        // is not affected by the removal.
-        var newRoot = root.RemoveNode(calcFieldsStatement, SyntaxRemoveOptions.KeepNoTrivia);
-        if (newRoot is null)
-            return document;
-
-        // After removing, find the insertion target in the modified tree.
-        // Use FullSpan.Start to locate the node since its start position is stable.
-        var updatedTarget = FindNodeByStartPosition(newRoot, insertionTarget.FullSpan.Start);
-        if (updatedTarget is null)
-            return document;
-
-        newRoot = newRoot.InsertNodesBefore(updatedTarget, new[] { setAutoCalcFieldsStatement });
-
-        return document.WithSyntaxRoot(newRoot);
+        return await ApplyEditsAsync(document, spans, fixAllContext.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Finds a statement node at the given start position in the syntax tree.
-    /// More robust than FindNode(span) when the node's end position may have shifted.
+    /// Resolves every CalcFields call against the original tree, then applies all edits through one
+    /// <see cref="SyntaxEditor"/>. Calls that share a destination are merged into one SetAutoCalcFields
+    /// call, which independent per-diagnostic fixes cannot do; single fixes take the same path.
     /// </summary>
-    private static StatementSyntax? FindNodeByStartPosition(SyntaxNode root, int startPosition)
+    private static async Task<Document> ApplyEditsAsync(
+        Document document, ImmutableArray<TextSpan> spans, CancellationToken cancellationToken)
     {
-        var token = root.FindToken(startPosition);
-        var node = token.Parent;
+        if (spans.IsDefaultOrEmpty)
+            return document;
 
-        while (node is not null)
+        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        SemanticModel? semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (root is null || semanticModel is null)
+            return document;
+
+        SyntaxTrivia lineBreak = root.GetLineBreak();
+        var removals = new List<(ExpressionStatementSyntax Statement, List<SyntaxTrivia> Comments)>();
+        var edits = new List<SetAutoCalcFieldsEdit>();
+        foreach (TextSpan span in spans.OrderBy(span => span.Start))
         {
-            if (node is StatementSyntax statement && node.FullSpan.Start == startPosition)
-                return statement;
-            node = node.Parent;
-        }
+            CalcFieldsCall? call = TryResolveCalcFields(
+                root.FindNode(span, getInnermostNodeForTie: true), semanticModel, cancellationToken);
+            if (call is null)
+                continue;
 
-        return null;
-    }
-
-    private static ExpressionStatementSyntax BuildSetAutoCalcFieldsStatement(
-        CodeExpressionSyntax instanceExpression, SeparatedSyntaxList<CodeExpressionSyntax> calcFieldsArguments)
-    {
-        var setAutoCalcFieldsAccess = SyntaxFactory.MemberAccessExpression(
-            instanceExpression,
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.DotToken),
-            SyntaxFactory.IdentifierName("SetAutoCalcFields"));
-
-        var argumentList = SyntaxFactory.ArgumentList(calcFieldsArguments);
-        var invocationExpr = SyntaxFactory.InvocationExpression(setAutoCalcFieldsAccess, argumentList);
-
-        return SyntaxFactory.ExpressionStatement(invocationExpr,
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.SemicolonToken));
-    }
-
-    /// <summary>
-    /// Finds the statement before which to insert SetAutoCalcFields.
-    /// For repeat-until: walks up to find the enclosing if-FindSet or while statement.
-    /// SetAutoCalcFields must be placed BEFORE the FindSet/Find call for it to take effect.
-    /// For report triggers: returns null (SetAutoCalcFields belongs in OnPreDataItem).
-    /// </summary>
-    private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation)
-    {
-        var current = calcFieldsInvocation.Parent;
-        while (current is not null)
-        {
-            switch (current)
+            // Two loops can share an existing call, so the destination is looked up before grouping.
+            ExpressionStatementSyntax? existingCall = FindExistingCall(call, semanticModel, cancellationToken);
+            StatementSyntax destination = existingCall ?? call.Target;
+            SetAutoCalcFieldsEdit? edit = edits.FirstOrDefault(
+                other => other.Destination == destination && other.Variable.Equals(call.Variable));
+            if (edit is null)
             {
-                case RepeatStatementSyntax repeatStatement:
-                    // Check if an ancestor if-statement contains the FindSet condition
-                    var enclosingIf = FindEnclosingIfWithFind(repeatStatement);
-                    if (enclosingIf is not null)
-                        return InsertableOrNull(enclosingIf);
-
-                    // Otherwise look for a standalone FindSet statement before the repeat
-                    var precedingFind = FindPrecedingFindStatement(repeatStatement);
-                    if (precedingFind is not null)
-                        return precedingFind;
-
-                    return InsertableOrNull(repeatStatement);
-
-                case WhileStatementSyntax whileStatement:
-                    return InsertableOrNull(whileStatement);
-
-                case ForEachStatementSyntax forEachStatement:
-                    return InsertableOrNull(forEachStatement);
-
-                case MethodOrTriggerDeclarationSyntax:
-                    // We've reached the method body without finding a loop.
-                    // This is the report OnAfterGetRecord case where SetAutoCalcFields
-                    // belongs in OnPreDataItem, not here. No CodeFix for this scenario.
-                    return null;
+                edit = new SetAutoCalcFieldsEdit(call, existingCall);
+                edits.Add(edit);
             }
-            current = current.Parent;
+
+            List<TextSpan> movedSpans = edit.Add(call.Arguments, lineBreak,
+                (field, other) => IsSameField(field, other, semanticModel, cancellationToken));
+            removals.Add((call.Statement, GetRemainingComments(call.Statement, movedSpans)));
         }
-        return null;
+
+        if (removals.Count == 0)
+            return document;
+
+        var editor = new SyntaxEditor(root);
+
+        foreach (var editsAtDestination in edits.GroupBy(edit => edit.Destination).OrderBy(group => group.Key.SpanStart))
+        {
+            List<StatementSyntax> insertions = new();
+            foreach (SetAutoCalcFieldsEdit edit in editsAtDestination)
+            {
+                if (edit.ExistingArguments is null)
+                    insertions.Add(BuildSetAutoCalcFieldsStatement(edit));
+                else if (edit.Arguments != edit.ExistingArguments)
+                    editor.ReplaceNode(edit.Destination, current => WithArguments((ExpressionStatementSyntax)current, edit));
+            }
+
+            if (insertions.Count > 0)
+                editor.InsertStatementsBefore(editsAtDestination.Key, insertions, lineBreak);
+        }
+
+        foreach (var (statement, comments) in removals)
+            RemoveStatement(editor, statement, comments, lineBreak);
+
+        return document.WithSyntaxRoot(editor.GetChangedRoot());
     }
 
     /// <summary>
-    /// Returns the statement only when it is an element of a statement list
-    /// (begin..end block or repeat..until body). Inserting before a statement that is
-    /// a single-statement branch (e.g. an unblocked then-branch of an outer if) would
-    /// throw InvalidOperationException in the SDK's SyntaxReplacer (issue #398).
+    /// The CalcFields call at <paramref name="node"/> with its insertion target, or null when no fix applies.
     /// </summary>
-    private static StatementSyntax? InsertableOrNull(StatementSyntax statement) =>
-        statement.Parent is BlockSyntax or RepeatStatementSyntax ? statement : null;
-
-    /// <summary>
-    /// Walks up from the repeat statement to find an enclosing if-statement whose condition
-    /// contains a FindSet/Find call. Handles both:
-    ///   if Rec.FindSet() then repeat...
-    ///   if Rec.FindSet() then begin repeat... end;
-    /// </summary>
-    private static IfStatementSyntax? FindEnclosingIfWithFind(RepeatStatementSyntax repeatStatement)
+    private static CalcFieldsCall? TryResolveCalcFields(
+        SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        SyntaxNode? parent = repeatStatement.Parent;
+        if (node is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } invocation
+            || invocation.ArgumentList is not { Arguments.Count: > 0 } argumentList)
+        {
+            return null;
+        }
 
-        // If repeat is inside begin...end, go one level up
-        if (parent is BlockSyntax)
-            parent = parent.Parent;
+        // Only a member of a statement list can be removed: the single statement of a loop body
+        // (while X do Rec.CalcFields(F);) is a required child, and a call whose result is used is no statement.
+        // Removing the statement would drop a directive attached to it.
+        if (invocation.Parent is not ExpressionStatementSyntax statement
+            || !statement.IsInStatementList()
+            || statement.ContainsDirectives)
+        {
+            return null;
+        }
 
-        if (parent is IfStatementSyntax ifStatement)
-            return ifStatement;
-
-        return null;
-    }
-
-    /// <summary>
-    /// Looks for the FindSet/Find statement immediately before a repeat statement.
-    /// </summary>
-    private static StatementSyntax? FindPrecedingFindStatement(RepeatStatementSyntax repeatStatement)
-    {
-        if (repeatStatement.Parent is not BlockSyntax block)
+        ISymbol? variable = GetVariableSymbol(memberAccess.Expression, semanticModel, cancellationToken);
+        if (variable is null)
             return null;
 
-        var statements = block.Statements;
-        for (int i = 0; i < statements.Count; i++)
+        StatementSyntax? target = FindInsertionTarget(invocation, variable, semanticModel, cancellationToken);
+        if (target is null || target.BlocksStatementInsertion())
+            return null;
+
+        // With a directive in between, the call could move into or out of an #if block.
+        if (HasDirectiveBetween(target, statement.Span.End))
+            return null;
+
+        return new CalcFieldsCall(statement, memberAccess.Expression, argumentList, variable, target);
+    }
+
+    private static bool HasDirectiveBetween(StatementSyntax first, int end) =>
+        first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end))
+            .Any(trivia => trivia.IsDirective);
+
+    private static ISymbol? GetVariableSymbol(
+        CodeExpressionSyntax expression, SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol
+            ?? semanticModel.GetOperation(expression, cancellationToken)?.GetSymbolSafe();
+
+    /// <summary>
+    /// Finds the SetAutoCalcFields call on the same variable that always runs before the insertion target:
+    /// the nearest one among the preceding siblings of the target and of each statement around it. A call
+    /// inside a branch is not a sibling, so it is not found. Null when a statement in between or a loop around
+    /// the target may reset the list, or when a directive might make the call conditional; a new call is
+    /// then inserted, which is always correct because repeated calls add to the list.
+    /// </summary>
+    private static ExpressionStatementSyntax? FindExistingCall(
+        CalcFieldsCall call, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        for (StatementSyntax? current = call.Target; current is not null;
+            current = current.Parent?.FirstAncestorOrSelf<StatementSyntax>())
         {
-            if (statements[i] == repeatStatement && i > 0)
-                return statements[i - 1];
+            // A reset after the target in an enclosing loop runs before the target's next iteration.
+            if (IsLoop(current)
+                && MayResetAutoCalcFields(current, call.Variable, semanticModel, cancellationToken))
+            {
+                return null;
+            }
+
+            SyntaxList<StatementSyntax> siblings = GetSiblings(current);
+            for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
+            {
+                if (MayResetAutoCalcFields(siblings[i], call.Variable, semanticModel, cancellationToken))
+                    return null;
+
+                if (siblings[i] is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } } statement
+                    && IsSetAutoCalcFields(memberAccess, call.Variable, semanticModel, cancellationToken))
+                {
+                    return statement.ContainsDirectives || HasDirectiveBetween(statement, call.Target.SpanStart)
+                        ? null
+                        : statement;
+                }
+            }
         }
+
         return null;
     }
 
-    private static ExpressionStatementSyntax? FindContainingStatement(SyntaxNode node)
+    private static bool MayResetAutoCalcFields(StatementSyntax statement, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        statement.DescendantNodesAndSelf().Any(
+            node => ResetsAutoCalcFields(node, variable, semanticModel, cancellationToken));
+
+    /// <summary>
+    /// Whether <paramref name="node"/> may reset the variable's list of automatically calculated fields:
+    /// <c>Clear(Rec)</c>, <c>Rec := Other</c>, or SetAutoCalcFields without arguments (with or without
+    /// parentheses). Reset and the filter methods are deliberately not included.
+    /// </summary>
+    private static bool ResetsAutoCalcFields(
+        SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        return node.FirstAncestorOrSelf<ExpressionStatementSyntax>();
+        switch (node)
+        {
+            case InvocationExpressionSyntax { ArgumentList.Arguments: { Count: 1 } arguments } invocation:
+                return semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol method
+                    && method.MethodKind == EnumProvider.MethodKind.BuiltInMethod
+                    && SemanticFacts.IsSameName(method.Name, "Clear")
+                    && IsVariable(arguments[0], variable, semanticModel, cancellationToken);
+
+            case MemberAccessExpressionSyntax memberAccess:
+                return memberAccess.Parent is not InvocationExpressionSyntax { ArgumentList.Arguments.Count: > 0 }
+                    && IsSetAutoCalcFields(memberAccess, variable, semanticModel, cancellationToken);
+
+            case AssignmentStatementSyntax assignment:
+                return IsVariable(assignment.Target, variable, semanticModel, cancellationToken);
+
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsSetAutoCalcFields(MemberAccessExpressionSyntax memberAccess, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        memberAccess.Name.Identifier.ValueText is { } methodName
+            && SemanticFacts.IsSameName(methodName, SetAutoCalcFieldsMethodName)
+            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken);
+
+    private static bool IsVariable(CodeExpressionSyntax expression, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        GetVariableSymbol(expression, semanticModel, cancellationToken) is { } symbol && variable.Equals(symbol);
+
+    private static bool IsSameField(CodeExpressionSyntax left, CodeExpressionSyntax right,
+        SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        ISymbol? leftSymbol = semanticModel.GetSymbolInfo(left, cancellationToken).Symbol;
+        ISymbol? rightSymbol = semanticModel.GetSymbolInfo(right, cancellationToken).Symbol;
+        if (leftSymbol is not null && rightSymbol is not null)
+            return leftSymbol.Equals(rightSymbol);
+
+        return left is IdentifierNameSyntax { Identifier.ValueText: { } leftName }
+            && right is IdentifierNameSyntax { Identifier.ValueText: { } rightName }
+            && SemanticFacts.IsSameName(leftName.UnquoteIdentifier(), rightName.UnquoteIdentifier());
+    }
+
+    private static ExpressionStatementSyntax BuildSetAutoCalcFieldsStatement(SetAutoCalcFieldsEdit edit) =>
+        // Reuse the receiver expression, so qualified receivers like 'this.Job' keep their spelling.
+        // The elastic marker makes the CodeAction formatter indent the inserted statement; source
+        // nodes lack the elastic trivia that factory tokens carry.
+        WithArguments(
+            SyntaxFactoryHelper.MemberInvocationStatement(
+                edit.Receiver.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
+                SetAutoCalcFieldsMethodName,
+                Enumerable.Empty<CodeExpressionSyntax>()),
+            edit);
+
+    private static ExpressionStatementSyntax WithArguments(ExpressionStatementSyntax statement, SetAutoCalcFieldsEdit edit) =>
+        edit.Arguments is null
+            ? statement
+            : statement.WithExpression(((InvocationExpressionSyntax)statement.Expression).WithArgumentList(edit.Arguments));
+
+    /// <summary>
+    /// The argument at <paramref name="index"/> with only its comments, including one behind its comma.
+    /// </summary>
+    private static CodeExpressionSyntax GetArgumentWithComments(ArgumentListSyntax list, int index)
+    {
+        CodeExpressionSyntax argument = list.Arguments[index];
+        SyntaxTriviaList leading = argument.GetLeadingTrivia();
+        SyntaxTriviaList trailing = argument.GetTrailingTrivia();
+        if (index < list.Arguments.SeparatorCount)
+        {
+            SyntaxToken comma = list.Arguments.GetSeparator(index);
+            trailing = trailing.AddRange(comma.LeadingTrivia).AddRange(comma.TrailingTrivia);
+        }
+
+        return argument
+            .WithLeadingTrivia(ContainsComment(leading) ? leading : default)
+            .WithTrailingTrivia(ContainsComment(trailing) ? trailing : default);
+    }
+
+    /// <summary>
+    /// Appends an argument in the layout of the list. The comma goes before the trailing trivia of the
+    /// last argument, because behind a line comment it would be part of the comment.
+    /// </summary>
+    private static ArgumentListSyntax AppendArgument(ArgumentListSyntax list, CodeExpressionSyntax argument, SyntaxTrivia lineBreak)
+    {
+        CodeExpressionSyntax last = list.Arguments.Last();
+        SyntaxTriviaList afterComma = last.GetTrailingTrivia();
+        if (EndsWithLineComment(afterComma))
+            afterComma = afterComma.Add(lineBreak);
+
+        if (ContainsLineBreak(afterComma))
+        {
+            if (argument.GetLeadingTrivia().Count == 0)
+                argument = argument.WithLeadingTrivia(last.GetLeadingTrivia().Where(IsWhiteSpace).TakeLast(1));
+            if (ContainsLineBreak(last.GetTrailingTrivia()) && argument.GetTrailingTrivia().Count == 0)
+                argument = argument.WithTrailingTrivia(lineBreak);
+        }
+
+        list = list.WithArguments(list.Arguments.Replace(last, last.WithoutTrailingTrivia()).Add(argument));
+        if (afterComma.Count > 0)
+        {
+            SyntaxToken comma = list.Arguments.GetSeparator(list.Arguments.SeparatorCount - 1);
+            list = list.ReplaceToken(comma, comma.WithTrailingTrivia(afterComma));
+        }
+
+        SyntaxToken closeParenthesis = list.CloseParenthesisToken;
+        return EndsWithLineComment(argument.GetTrailingTrivia()) && !ContainsLineBreak(closeParenthesis.LeadingTrivia)
+            ? list.WithCloseParenthesisToken(closeParenthesis.WithLeadingTrivia(closeParenthesis.LeadingTrivia.Insert(0, lineBreak)))
+            : list;
+    }
+
+    private static bool IsWhiteSpace(SyntaxTrivia trivia) =>
+        trivia.Kind == EnumProvider.SyntaxKind.WhiteSpaceTrivia;
+
+    private static bool ContainsComment(SyntaxTriviaList triviaList) =>
+        triviaList.Any(IsComment);
+
+    private static bool EndsWithLineComment(SyntaxTriviaList triviaList) =>
+        triviaList.Count > 0 && triviaList[triviaList.Count - 1].Kind == EnumProvider.SyntaxKind.LineCommentTrivia;
+
+    /// <summary>
+    /// The comments inside the statement that did not move to the SetAutoCalcFields call with an argument.
+    /// </summary>
+    private static List<SyntaxTrivia> GetRemainingComments(ExpressionStatementSyntax statement, List<TextSpan> movedSpans) =>
+        statement.DescendantTrivia()
+            .Where(trivia => IsComment(trivia)
+                && statement.Span.Contains(trivia.Span)
+                && !movedSpans.Any(span => span.Contains(trivia.Span)))
+            .ToList();
+
+    /// <summary>
+    /// Removes the statement but keeps the blank lines and comments around it, and puts
+    /// <paramref name="comments"/> in its place. The SDK's node remover prepends the kept trivia to the
+    /// next token, whose own indentation follows it, so the statement's trivia is first reduced to what
+    /// has to stay.
+    /// </summary>
+    private static void RemoveStatement(SyntaxEditor editor, ExpressionStatementSyntax statement,
+        List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
+    {
+        editor.ReplaceNode(statement, current => current
+            .WithLeadingTrivia(GetTriviaToKeep(current, comments, lineBreak))
+            .WithoutTrailingTrivia());
+        editor.RemoveNode(statement, SyntaxRemoveOptions.KeepLeadingTrivia);
+    }
+
+    private static List<SyntaxTrivia> GetTriviaToKeep(
+        SyntaxNode statement, List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
+    {
+        List<SyntaxTrivia> kept = statement.GetLeadingTrivia().ToList();
+        List<SyntaxTrivia> trailing = statement.GetTrailingTrivia().SkipWhile(IsWhiteSpace).ToList();
+        bool startsLine = kept.Any(IsLineBreak)
+            || statement.GetFirstToken().GetPreviousToken().TrailingTrivia.Any(IsLineBreak);
+
+        List<SyntaxTrivia> indentation = kept.Skip(kept.FindLastIndex(IsLineBreak) + 1).TakeWhile(IsWhiteSpace).ToList();
+        foreach (SyntaxTrivia comment in comments)
+        {
+            // Each comment gets its own line. Behind another statement, the first one stays on that line.
+            TrimEnd(kept);
+            if (kept.Count > 0 && !IsLineBreak(kept[kept.Count - 1]))
+                kept.Add(lineBreak);
+            kept.AddRange(indentation);
+            kept.Add(comment);
+        }
+
+        // What follows on the same line keeps its place: another statement, or a comment with the line
+        // break behind it.
+        if (trailing.Count == 0 || trailing.Any(IsComment))
+        {
+            if (comments.Count > 0)
+            {
+                kept.Add(lineBreak);
+                kept.AddRange(indentation);
+            }
+
+            kept.AddRange(trailing);
+            return kept;
+        }
+
+        // The line ends here. It disappears, unless a comment or another statement is on it.
+        TrimEnd(kept);
+        if (!startsLine || (kept.Count > 0 && !IsLineBreak(kept[kept.Count - 1])))
+            kept.Add(lineBreak);
+
+        return kept;
+    }
+
+    private static void TrimEnd(List<SyntaxTrivia> triviaList)
+    {
+        while (triviaList.Count > 0 && IsWhiteSpace(triviaList[triviaList.Count - 1]))
+            triviaList.RemoveAt(triviaList.Count - 1);
+    }
+
+    private static bool IsLineBreak(SyntaxTrivia trivia) =>
+        trivia.Kind == EnumProvider.SyntaxKind.EndOfLineTrivia;
+
+    private static bool IsComment(SyntaxTrivia trivia) =>
+        !IsWhiteSpace(trivia) && !IsLineBreak(trivia);
+
+    private static bool ContainsLineBreak(SyntaxTriviaList triviaList) =>
+        triviaList.Any(IsLineBreak);
+
+    /// <summary>
+    /// Finds the statement that fetches the first record of the loop, because SetAutoCalcFields must run
+    /// before it to take effect. Walks outward from the loop: back over the preceding siblings, then the
+    /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
+    /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
+    /// one. Null when nothing fetches the record, as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
+    /// or when the list may be reset between the fetch and the loop.
+    /// </summary>
+    private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
+        ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        StatementSyntax? possibleTarget = null;
+        StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
+            .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
+
+        // The condition of a while loop is the fetch itself, so a reset in its body precedes the next fetch.
+        if (current is WhileStatementSyntax)
+        {
+            return MayResetAutoCalcFields(current, variable, semanticModel, cancellationToken)
+                ? null
+                : InsertableOrNull(current);
+        }
+
+        while (current is not null)
+        {
+            SyntaxList<StatementSyntax> siblings = GetSiblings(current);
+            for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
+            {
+                List<SyntaxNode> fetches = siblings[i].DescendantNodes()
+                    .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
+
+                if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
+                    return fetches.Count > 0 ? null : possibleTarget;
+
+                if (fetches.Any(node => IsCertainFetch(node, siblings[i])))
+                    return siblings[i];
+
+                if (fetches.Count > 0)
+                    possibleTarget = siblings[i];
+            }
+
+            StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
+
+            // A reset later in an enclosing loop runs before the next iteration.
+            if (enclosing is not null && IsLoop(enclosing)
+                && MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
+            {
+                return possibleTarget;
+            }
+
+            if (enclosing is IfStatementSyntax or WhileStatementSyntax)
+            {
+                CodeExpressionSyntax condition = enclosing is IfStatementSyntax ifStatement
+                    ? ifStatement.Condition
+                    : ((WhileStatementSyntax)enclosing).Condition;
+                List<SyntaxNode> fetches = condition.DescendantNodesAndSelf()
+                    .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
+
+                if (fetches.Any(node => IsCertainFetch(node, enclosing)))
+                    return InsertableOrNull(enclosing);
+
+                if (fetches.Count > 0)
+                    possibleTarget = InsertableOrNull(enclosing);
+            }
+
+            current = enclosing;
+        }
+
+        return possibleTarget;
+    }
+
+    /// <summary>
+    /// Returns the statement when a call can be inserted before it, directly or by wrapping it in begin..end.
+    /// </summary>
+    private static StatementSyntax? InsertableOrNull(StatementSyntax statement) =>
+        statement.IsInStatementList() || statement.IsEmbeddedStatement() ? statement : null;
+
+    private static bool IsLoop(StatementSyntax statement) =>
+        statement is RepeatStatementSyntax or WhileStatementSyntax or ForStatementSyntax or ForEachStatementSyntax;
+
+    /// <summary>
+    /// Whether the statement is a loop over the variable's records: <c>repeat..until</c> with a Next call in
+    /// its condition, or <c>while</c> with a fetch in its condition. A loop over another record can lie
+    /// between this loop and the CalcFields call.
+    /// </summary>
+    private static bool IteratesRecord(StatementSyntax statement, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) => statement switch
+        {
+            RepeatStatementSyntax repeatStatement => repeatStatement.Condition.DescendantNodesAndSelf().Any(node =>
+                IsMethodOnVariable(node, NextMethods, variable, semanticModel, cancellationToken)),
+            WhileStatementSyntax whileStatement => whileStatement.Condition.DescendantNodesAndSelf().Any(node =>
+                IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken)),
+            _ => false
+        };
+
+    /// <summary>
+    /// Whether the node fetches the record, or calls a procedure that can: one of its table, or one that
+    /// receives the record as <c>var</c>.
+    /// </summary>
+    private static bool MayFetch(
+        SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        if (IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken))
+            return true;
+
+        if (node is not InvocationExpressionSyntax invocation
+            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol method
+            || method.MethodKind == EnumProvider.MethodKind.BuiltInMethod)
+        {
+            return false;
+        }
+
+        if (invocation.Expression is MemberAccessExpressionSyntax memberAccess
+            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken))
+        {
+            return true;
+        }
+
+        SeparatedSyntaxList<CodeExpressionSyntax> arguments = invocation.ArgumentList.Arguments;
+        return method.Parameters.Where((parameter, index) => parameter.IsVar
+            && index < arguments.Count
+            && IsVariable(arguments[index], variable, semanticModel, cancellationToken)).Any();
+    }
+
+    // A built-in method that is not in a nested statement always runs with the statement.
+    private static bool IsCertainFetch(SyntaxNode fetch, StatementSyntax statement) =>
+        fetch is MemberAccessExpressionSyntax && fetch.FirstAncestorOrSelf<StatementSyntax>() == statement;
+
+    // Matches the member access, so a call without parentheses is found as well.
+    private static bool IsMethodOnVariable(SyntaxNode node, HashSet<string> methodNames, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        node is MemberAccessExpressionSyntax memberAccess
+            && memberAccess.Name.Identifier.ValueText is { } methodName
+            && methodNames.Contains(methodName)
+            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken);
+
+    private static SyntaxList<StatementSyntax> GetSiblings(StatementSyntax statement) => statement.Parent switch
+    {
+        BlockSyntax block => block.Statements,
+        RepeatStatementSyntax repeatStatement => repeatStatement.Statements,
+        CaseElseSyntax caseElse => caseElse.ElseStatements,
+        _ => default
+    };
+
+    private sealed class CalcFieldsCall
+    {
+        public ExpressionStatementSyntax Statement { get; }
+        public CodeExpressionSyntax Receiver { get; }
+        public ArgumentListSyntax Arguments { get; }
+        public ISymbol Variable { get; }
+        public StatementSyntax Target { get; }
+
+        public CalcFieldsCall(ExpressionStatementSyntax statement, CodeExpressionSyntax receiver,
+            ArgumentListSyntax arguments, ISymbol variable, StatementSyntax target)
+        {
+            Statement = statement;
+            Receiver = receiver;
+            Arguments = arguments;
+            Variable = variable;
+            Target = target;
+        }
+    }
+
+    /// <summary>
+    /// One SetAutoCalcFields call: inserted before <see cref="Destination"/>, or the existing call at it
+    /// that gets the extra fields when <see cref="ExistingArguments"/> is not null.
+    /// </summary>
+    private sealed class SetAutoCalcFieldsEdit
+    {
+        // Nodes of the original tree, which the semantic model can resolve.
+        private readonly List<CodeExpressionSyntax> _fields = new();
+
+        public StatementSyntax Destination { get; }
+        public ISymbol Variable { get; }
+        public CodeExpressionSyntax Receiver { get; }
+        public ArgumentListSyntax? ExistingArguments { get; }
+        public ArgumentListSyntax? Arguments { get; private set; }
+
+        public SetAutoCalcFieldsEdit(CalcFieldsCall call, ExpressionStatementSyntax? existingCall)
+        {
+            Destination = existingCall ?? call.Target;
+            Variable = call.Variable;
+            Receiver = call.Receiver;
+            ExistingArguments = (existingCall?.Expression as InvocationExpressionSyntax)?.ArgumentList;
+            Arguments = ExistingArguments;
+            if (ExistingArguments is not null)
+                _fields.AddRange(ExistingArguments.Arguments);
+        }
+
+        /// <summary>
+        /// Adds the fields that the call does not have yet. Returns the spans of <paramref name="arguments"/>
+        /// that moved, comments included.
+        /// </summary>
+        public List<TextSpan> Add(ArgumentListSyntax arguments, SyntaxTrivia lineBreak,
+            Func<CodeExpressionSyntax, CodeExpressionSyntax, bool> isSameField)
+        {
+            var movedSpans = new List<TextSpan>();
+
+            // The first call supplies the whole list, with its layout and comments.
+            if (Arguments is null)
+            {
+                Arguments = arguments.WithoutTrivia();
+                _fields.AddRange(arguments.Arguments);
+                movedSpans.Add(arguments.Span);
+                return movedSpans;
+            }
+
+            for (int i = 0; i < arguments.Arguments.Count; i++)
+            {
+                CodeExpressionSyntax field = arguments.Arguments[i];
+                if (_fields.Any(other => isSameField(field, other)))
+                    continue;
+
+                _fields.Add(field);
+                Arguments = AppendArgument(Arguments, GetArgumentWithComments(arguments, i), lineBreak);
+                movedSpans.Add(TextSpan.FromBounds(field.FullSpan.Start, i < arguments.Arguments.SeparatorCount
+                    ? arguments.Arguments.GetSeparator(i).FullSpan.End
+                    : field.FullSpan.End));
+            }
+
+            return movedSpans;
+        }
     }
 }
