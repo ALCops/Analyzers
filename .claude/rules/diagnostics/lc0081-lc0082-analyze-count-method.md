@@ -59,14 +59,14 @@ Every fixture name below exists in the test folders of both ids unless the row s
 
 ## Known issues
 
-- The compiler types `Rec` on a pageextension and on a request page as a regular record even when `SourceTableTemporary` is set (SDK facts), so both ids still report there, for `Rec.Count()`, bare `Count()` and the request page's `this.Rec.Count()` alike. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
+- The compiler types `Rec` on a pageextension and on a request page as a regular record even when `SourceTableTemporary` is set (SDK facts), and the report or xmlport body gets its own `Rec` of the same shape from the request page's table, so both ids still report there, for `Rec.Count()`, bare `Count()` and the request page's `this.Rec.Count()` alike; the body forms take the same path and are not pinned. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
 - A record of a table with `TableType = Temporary` is reported unless the variable is also declared `temporary`: the exemption reads `IRecordTypeSymbol.Temporary` only. This holds for every receiver form.
 - LC0081 does not check that the operator is a comparison, so arithmetic with a literal zero (`0 - Rec.Count()`) is reported; LC0082 does check it.
 - A parenthesized call (`(Rec.Count()) = 0`) is not reported, because the direct syntax parent must be the binary expression.
 
 ## SDK facts
 
-- `PageObjectMembers` passes the page's `SourceTableTemporary` to the synthesized `Rec`; `PageExtensionBaseObjectMembers` and `RequestPageObjectMembers` pass `isTemporary: false`. `ReportDataItemSymbol` and `SourceXmlPortTableElementSymbol` honour `UseTemporary` (verified against SDK 12.0 and 18.0.41 in `../nav-sdk-source`).
+- `PageObjectMembers` passes the page's `SourceTableTemporary` to the synthesized `Rec`; `PageExtensionBaseObjectMembers` and `RequestPageObjectMembers` pass `isTemporary: false`, and so do `ReportObjectMembers` and `XmlPortObjectMembers` for the body's `Rec` built from the request page's table. `ReportDataItemSymbol` and `SourceXmlPortTableElementSymbol` honour `UseTemporary` (verified against SDK 12.0 and 18.0.41 in `../nav-sdk-source`).
 - A table can declare its own procedure named `Count`; no shape of it is a compile error (compiled on SDK 12.0, 16.0 and 18.0.41):
   - `Count()` and `Count(): Integer` raise the warning AL0524 ("The base type already defines a method called 'Count' with the same parameter types"). `ObjectMembers.CheckMethod` compares name and parameters (`HasMatchingSignature`), not the return type.
   - `Count(Value: Integer)`, with or without a return value, raises nothing: the parameters differ from the built-in's.
