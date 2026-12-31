@@ -26,38 +26,33 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `Record
 
 ### Receiver-form verdicts
 
-"Ok" means that the form is handled and the named fixtures pin it. The method column is the receiver of `Get` (`HasDiagnostic`, prefix `Get` unless named in full); the option column is the receiver of the field in an option member argument (`NoDiagnostic`, prefix `OptionArgument` unless named in full).
+"Ok" and "fixed" both mean that the form is handled and the named fixtures pin it. The columns are the receiver of `Get` (`HasDiagnostic`, prefix `Get`), the receiver of the field in an option member argument of the matching key field (`NoDiagnostic`, prefix `OptionArgument`), and the same argument with a member of the wrong field, which must be reported (`HasDiagnostic`, prefix `OptionArgumentOtherField`). "Same" repeats the fixture names of the `Get` column under that prefix; names in full carry no prefix.
 
-| Form | `Get` receiver | Fixture | Option argument | Fixture |
+| Form | Verdict | `Get` receiver | Option of the key field | Option of the wrong field |
 |---|---|---|---|---|
-| Named variable | ok | `RecordGetLocalVariable`, `RecordGetGlobalVariable`, `RecordGetParameter`, `RecordGetReturnValue` | ok | `RecordGetOptionMemberAccessMatchesPrimaryKey`; temporary and array variables: `OtherVariable` |
-| `Rec` in table | ok | `RecSelf` | ok | `RecSelf` |
-| Bare self in table | ok | `BareSelf` | ok | `BareSelf` |
-| `this` in table | ok | `ThisSelf` | ok | `ThisSelf` |
-| `Rec` in tableextension | ok | `RecSelfInTableExtension` | ok | `RecSelfInTableExtension` |
-| Bare self in tableextension | ok | `BareSelfInTableExtension` | ok | `BareSelfInTableExtension` |
-| `this` in tableextension | ok | `ThisSelfInTableExtension` | ok | `ThisSelfInTableExtension` |
-| `Rec` or bare field passed to a named variable of the same table | n/a | | ok | `SelfForNamedVariable`, `SelfForNamedVariableInTableExtension` |
-| `Rec` in `TableNo` codeunit `OnRun` | ok | `TableNoOnRunRec` | ok | `TableNoOnRunRec` |
-| Bare in `TableNo` codeunit `OnRun` | ok | `TableNoOnRunBare` | ok | `TableNoOnRunBare` |
-| `Rec` on page, pageextension, request page | ok | `PageRec`, `PageExtensionRec`, `RequestPageRec` | ok | same names |
-| Bare on page, pageextension, request page | ok | `PageBare`, `PageExtensionBare`, `RequestPageBare` | ok | same names |
-| `this.Rec` on page, request page | ok | `PageThisRec`, `RequestPageThisRec` | ok | same names |
-| `this.Rec` in pageextension | n/a | does not compile (AL0847) | n/a | |
-| `Rec` on xmlport request page | ok | `XmlPortRequestPageRec`; bare and `this.Rec` take the report request page path, not pinned | ok | `XmlPortRequestPageRec` |
-| Named variable on reportextension request page | ok | `RequestPageNamedVariableInReportExtension` | ok | same name |
-| `Rec` and bare on reportextension request page | n/a | do not compile (AL0161, AL0118) | n/a | |
-| Report data item, named | ok | `DataItemNamed`, `RecordGetReportDataItem` | ok | `DataItemNamed` |
-| Report data item, bare and nested bare | ok | `DataItemBare`, `DataItemNestedBare` | ok | same names |
-| Data item of the target report and added data item in reportextension, named and bare | ok | `DataItemInReportExtension` | ok | same name |
-| Query data item | n/a | a query has no data item triggers | n/a | |
-| Xmlport table element, named | ok | `XmlPortElementNamed`, `RecordGetXmlPortTableElement` | ok | `XmlPortElementNamed` |
-| Xmlport table element, bare | n/a | does not compile (AL0118) | n/a | |
-| Call without parentheses (`Get;`), named, `Rec` and bare | ok | `WithoutParentheses` | n/a | |
-| Namespaced fully qualified type | ok | `NamespacedNamedVariable` | ok | `NamespacedNamedVariable` |
-| Table without a `keys` section | ok | `ImplicitPrimaryKey` | n/a | |
-
-An option member of the wrong field is reported in every self form: `OptionArgumentOtherField{RecSelf,BareSelf,ThisSelf}` in a table and a tableextension, `OptionArgumentExtensionField{RecSelf,BareSelf}` for a field the tableextension declares (`this` does not compile there, AL0847), and `OptionArgumentCrossTableSelf` for a field of another table.
+| Named variable | ok | in full: `RecordGetLocalVariable`, `RecordGetGlobalVariable`, `RecordGetParameter`, `RecordGetReturnValue` | in full: `RecordGetOptionMemberAccessMatchesPrimaryKey`; temporary and array variables: `OtherVariable` | in full: `RecordGetOptionMemberAccessMismatchPrimaryKey` |
+| `Rec`, bare self, `this` in table | ok | `RecSelf`, `BareSelf`, `ThisSelf` | same | same |
+| `Rec`, bare self, `this` in tableextension | ok | `RecSelfInTableExtension`, `BareSelfInTableExtension`, `ThisSelfInTableExtension` | same | same |
+| Field the tableextension declares, `Rec` and bare (`this` does not compile, AL0847) | ok | n/a | n/a, never a key field | in full: `OptionArgumentExtensionFieldRecSelf`, `OptionArgumentExtensionFieldBareSelf` |
+| `Rec` or bare field passed to a named variable of the same table | ok | n/a | `SelfForNamedVariable`, `SelfForNamedVariableInTableExtension` | not pinned |
+| `Rec` or bare field of another table | ok | n/a | n/a | in full: `OptionArgumentCrossTableSelf` |
+| Parenthesized member (`(Field::Member)`) or field (`(Field)::Member`) | fixed | n/a | `Parenthesized`, `ParenthesizedInstance` | same names as the key field column |
+| `Rec` and bare in `TableNo` codeunit `OnRun` | ok | `TableNoOnRunRec`, `TableNoOnRunBare` | same | same |
+| `Rec` on page, pageextension, request page | ok | `PageRec`, `PageExtensionRec`, `RequestPageRec` | same | same |
+| Bare on page, pageextension, request page | ok | `PageBare`, `PageExtensionBare`, `RequestPageBare` | same | same |
+| `this.Rec` on page, request page | ok | `PageThisRec`, `RequestPageThisRec` | same | same |
+| `this.Rec` in pageextension | n/a, does not compile (AL0847) | | | |
+| `Rec` on xmlport request page | ok; bare and `this.Rec` take the report request page path, not pinned | `XmlPortRequestPageRec` | same | same |
+| Named variable on reportextension request page | ok | `RequestPageNamedVariableInReportExtension` | same | same |
+| `Rec` and bare on reportextension request page | n/a, do not compile (AL0161, AL0118) | | | |
+| Report data item, named, bare and nested bare | ok | `DataItemNamed`, `DataItemBare`, `DataItemNestedBare` | same | same |
+| Data item of the target report and added data item in reportextension, named and bare | ok | `DataItemInReportExtension` | same | same |
+| Query data item | n/a, a query has no data item triggers | | | |
+| Xmlport table element, named | ok | `XmlPortElementNamed` | same | same |
+| Xmlport table element, bare | n/a, does not compile (AL0118) | | | |
+| Call without parentheses (`Get;`), named, `Rec` and bare | ok | `WithoutParentheses` | n/a | n/a |
+| Namespaced fully qualified type | ok | `NamespacedNamedVariable` | same | same |
+| Table without a `keys` section | ok | `ImplicitPrimaryKey` | n/a | n/a |
 
 ## Deliberate non-reports
 
@@ -68,14 +63,18 @@ An option member of the wrong field is reported in every self form: `OptionArgum
 - User procedures named `Get`, also when a table declares its own overload.
 - Obsolete code (`IsObsolete()`).
 
+## Known issues
+
+- `IsSingletonTable` accepts every table whose primary key is a single Code field, whatever the field is called, so `Get()` and `Get('')` on an ordinary master table (`Customer.Get()`) are not reported. That is broader than the setup tables the exemption is meant for.
+
 ## SDK facts
 
 - The compiler has implicit numeric narrowing conversions from BigInteger, Duration and Decimal to Integer (`ConversionKind.ImplicitNumericToSmaller`; verified against SDK 12.0.13.24028 in `../nav-sdk-source`, `Conversions.cs`, `ImplicitNumericToSmallerConversions`).
 - `Record.Get` declares its key parameter as `Joker`, so the compiler does not check the argument types against the primary key (verified against SDK 12.0.13.24028, `TableClassTypeSymbol.cs`).
-- A parenthesized argument binds as an `IParenthesizedExpression`, so the option member check unwraps parentheses as well as conversions (`UnwrapConversions`).
+- Parentheses bind as an `IParenthesizedExpression`, both around an argument (`(Field::Member)`) and around the field of an option member (`(Field)::Member`, in `IOptionAccess.Instance`), so the option member check unwraps both (`UnwrapConversions`).
 
 ## Test notes
 
 - `this` and `this.Rec` fixtures are gated on runtime 14.0, in `HasDiagnostic` and `NoDiagnostic`.
 - Fixtures with a tableextension, pageextension or reportextension of a same-module object are gated on 13.0; the tableextension `this` fixtures fall under the 14.0 gate.
-- The `HasDiagnostic/Get...` receiver fixtures pass the wrong number of arguments, so they never reach the option member check; the `OptionArgument...` fixtures cover it.
+- The `HasDiagnostic/Get...` receiver fixtures pass the wrong number of arguments, so they never reach the option member check; the `OptionArgument...` fixtures cover it. A `NoDiagnostic/OptionArgument...` fixture alone also passes when that check never runs, because the type check accepts any Option for an Option key; the `OptionArgumentOtherField...` counterpart proves that it runs.
