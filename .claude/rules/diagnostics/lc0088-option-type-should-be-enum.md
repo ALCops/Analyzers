@@ -19,12 +19,13 @@ Registers `SyntaxNodeAction` on `SyntaxKind.OptionDataType` (fields, parameters,
 | A variable passed to a call that another module owns is not reported | The dependency's signature dictates the type. Reporting it pushes developers to a bare integer (`SetItemTrackingHandling(1)`), which is worse than the option. |
 | The call is bound and the module of the called procedure is compared, instead of looking the receiver's name up among the object's variables | Only named variables, and `Rec` in `OnRun`, have such an entry. A bound call covers every receiver form, honours scoping and casing, and does not depend on where in a statement the call stands. |
 | For a built-in method the module of the receiver's type decides | Every built-in belongs to the platform, so its own module says nothing. `DepRecord.SetRange(Mode, Mode)` filters a field whose type the dependency dictates; `MyRecord.SetRange(Mode, Mode)` does not. |
+| One semantic model per option variable, created at the first call that names it | The model keeps the bodies it has bound, so the calls of one variable share the work, and a variable that is never an argument binds nothing. An object with many option variables binds the same bodies once per variable; accepted, because on the Base Application the rule still got faster than the syntax-only name lookup (22.6 s against 30.8 s). |
 | Module identity, not `Location.IsInSource` | The objects of a project-referenced app in a multi-project workspace are source symbols, but they are not the developer's to change in this app. |
 | Extension objects are covered | A variable or parameter in an extension object is the developer's own; a procedure that a tableextension adds to a dependency's table belongs to the extension's module, so its callers are reported. |
 
 ### Receiver-form verdicts
 
-The receiver matters only for the variable exception. "Dependency" is a call on an object of another module (`NoDiagnostic`), "own" the same call on an object of the current module (`HasDiagnostic`). Each `RecordArgument*` fixture exists in both folders and holds a procedure call and a `SetRange`.
+The receiver matters only for the variable exception. "Dependency" is a call on an object of another module (`NoDiagnostic`), "own" the same call on an object of the current module (`HasDiagnostic`). Each `RecordArgument*` fixture holds a procedure call and a `SetRange` and exists in both folders, except `RecordArgumentRecSelf`, `RecordArgumentBareSelf` and `RecordArgumentThisSelf`: a table's own record is never a dependency, so they are in `HasDiagnostic/` only.
 
 | Form and context | Dependency | Own | Fixture |
 |---|---|---|---|
@@ -49,6 +50,8 @@ The receiver matters only for the variable exception. "Dependency" is a call on 
 | Receiver or option that shadows a global of the same name | fixed | fixed | `GlobalReceiverShadowedInOtherProcedure`; `GlobalReceiverShadowedByLocal`, `GlobalOptionShadowedByLocal` |
 | Setter call `Proc := Value` on a named variable | fixed | ok | `PropertySyntaxNamedVariable`; `PropertySyntax` |
 | Setter call on `Rec`, bare self, `this` | fixed | ok | `PropertySyntaxRecSelfInTableExtension`, `PropertySyntaxBareSelfInTableExtension`, `PropertySyntaxThisSelfInTableExtension`; `PropertySyntax`, `PropertySyntaxThisSelf` |
+| Setter call on a built-in method (`MyQuery.TopNumberOfRows := Mode`, `CurrReport.Language := Mode`) | fixed | ok | `BuiltInSetterRecord`; `BuiltInSetterQuery`, `BuiltInSetterReport` |
+| Argument in parentheses (`SetMode((Mode))`, `SetMode := (Mode)`) | fixed | ok | `ParenthesizedArgument` |
 | Own procedure of a tableextension on a dependency's table | n/a | named variable fixed; `Rec`, bare self, `this` ok | `OwnProcedure*InDependencyTableExtension` |
 | Call in a condition, an assignment or `exit`; other casing; `this.Mode` as the argument | fixed | n/a | `ArgumentCallPosition`, `ArgumentGlobalOptionThisSelf` |
 | Own call nested in a call to a dependency (`Dep.SetMode(GetMode(Mode))`) | n/a | fixed | `ArgumentOfNestedOwnCall` |
@@ -70,6 +73,7 @@ The receiver matters only for the variable exception. "Dependency" is a call on 
 ## SDK facts
 
 - `NavTypeSymbol.ContainingSymbol` is null, and `RecordTypeSymbol` does not override it, so the `ContainingModule` of a record type is null. The module of a record receiver is on `OriginalDefinition` (the table). A platform type such as `Dialog` has no module at all. Verified against SDK 30.0 in `../nav-sdk-source` (`Microsoft.Dynamics.Nav.CodeAnalysis.Symbols/NavTypeSymbol.cs`, `RecordTypeSymbol.cs`).
+- `GetSymbolInfo` on the target of a setter call returns no symbol for a user procedure, but the method symbol for built-in setters such as `FilterGroup`, `Language` and `TopNumberOfRows`, whose only parameter is optional. A gate on a null symbol skips those.
 
 ## Test notes
 
