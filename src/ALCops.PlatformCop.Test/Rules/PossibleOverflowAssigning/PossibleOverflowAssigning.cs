@@ -106,6 +106,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ExitStatementLabelWithMaxLength")]
         [TestCase("GetMethodBigIntegerConstant")]
         [TestCase("GetMethodCompanyName")]
+        [TestCase("GetMethodConcatenationWithUnboundedText")]
         [TestCase("GetMethodIntegerToBigInteger")]
         [TestCase("GetMethodStringLiteral")]
         [TestCase("GetMethodStrSubstNo")]
