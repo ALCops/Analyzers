@@ -14,9 +14,9 @@ table 50100 ProbeBuffer
 
 codeunit 50101 MyCodeunit
 {
-    procedure [|Compute|](var Buf: Record ProbeBuffer) Result: Integer
+    procedure Compute(var Buf: Record ProbeBuffer) Result: Integer
     begin
         Buf.Result := 5;
-        exit(1);
+        [|exit(1);|]
     end;
 }

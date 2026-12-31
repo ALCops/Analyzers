@@ -4,12 +4,12 @@ page 50110 TrigBoolOnlyExitPg
     SourceTable = MyBuffer;
     ApplicationArea = All;
 
-    trigger [|OnQueryClosePage|](CloseAction: Action): Boolean
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
         if CloseAction = Action::LookupOK then
-            exit(true)
+            [|exit(true)|]
         else
-            exit(false);
+            [|exit(false);|]
     end;
 }
 
@@ -19,17 +19,17 @@ page 50111 TrigBoolCaseExitPg
     SourceTable = MyBuffer;
     ApplicationArea = All;
 
-    trigger [|OnQueryClosePage|](CloseAction: Action): Boolean
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
         case CloseAction of
             Action::LookupOK:
-                exit(true);
+                [|exit(true);|]
 
             Action::OK:
-                exit(false);
+                [|exit(false);|]
 
             else
-                exit(false);
+                [|exit(false);|]
         end;
     end;
 }
@@ -40,17 +40,17 @@ page 50112 TrigBoolNestExitPg
     SourceTable = MyBuffer;
     ApplicationArea = All;
 
-    trigger [|OnQueryClosePage|](CloseAction: Action): Boolean
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
         if CloseAction = Action::LookupOK then
             if true then
-                exit(true)
+                [|exit(true)|]
             else if false then
-                exit(false)
+                [|exit(false)|]
             else
-                exit(true)
+                [|exit(true)|]
         else
-            exit(false);
+            [|exit(false);|]
     end;
 }
 
