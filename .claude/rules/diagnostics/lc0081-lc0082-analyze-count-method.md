@@ -9,7 +9,7 @@ paths:
 
 ## Purpose
 
-Flags `Record.Count()` compared with a small literal, where the comparison does not need the full row count. LC0081 (`UseIsEmptyMethodInsteadOfCount`) reports a comparison that only asks whether records exist and suggests `IsEmpty()`. LC0082 (`UseQueryOrFindWithNextInsteadOfCount`) reports a comparison that asks for "exactly one" or "more than one" on a table likely to be large and suggests a query or `Find('-')` with `Next()`.
+Flags `Record.Count()` compared with a small literal, where the comparison does not need the full row count. LC0081 (`UseIsEmptyMethodInsteadOfCount`) reports a comparison with `0`, and `Count() < 1` or `1 > Count()`, and suggests `IsEmpty()`. LC0082 (`UseQueryOrFindWithNextInsteadOfCount`) reports every other comparison with `1`, and `Count() < 2` or `2 > Count()`, on a table likely to be large and suggests a query or `Find('-')` with `Next()`.
 
 Registers `RegisterOperationAction` on `InvocationExpression`; one analyzer hosts both ids because they partition the same comparisons.
 
@@ -19,7 +19,8 @@ Registers `RegisterOperationAction` on `InvocationExpression`; one analyzer host
 |---|---|
 | Method identified by `BuiltInMethod` kind, name and the `Table` containing class, table through `GetReceiverTableType` | A name match alone also hits `List`, `Dictionary`, `RecordRef` and user procedures named `Count` |
 | Literal accepted on either side of the operator | `0 = Rec.Count()` asks the same question; the LC0082 message is normalized to read `Count() <op> <value>` |
-| LC0082 only on tables whose name contains a ledger, log, entry, archive or posted keyword, or whose primary key holds `Entry No.` | On a small table the suggested rewrite costs readability without a measurable gain |
+| LC0082 only on tables whose name contains `Ledger`, `GL`, `G/L`, `Posted`, `Pstd`, `Log`, `Entry` or `Archive`, or whose primary key holds `Entry No.` | On a small table the suggested rewrite costs readability without a measurable gain |
+| `Count() >= 1` and `1 <= Count()` belong to LC0082 | Classification is by literal, not by meaning: LC0081 claims the literal `1` only for `< 1` and its mirror. Both spellings ask whether records exist, so `IsEmpty()` would answer them too, and on a table that is not eligible for LC0082 they are not reported at all |
 | Eligibility reads `PrimaryKey`, not `Keys` | A table without a `keys` section has a synthesized primary key that `Keys` never lists |
 | Extension objects covered | The receiver of a tableextension, pageextension or reportextension resolves to the target's table, so eligibility is decided on the target table |
 
@@ -47,7 +48,7 @@ Every fixture name below exists in the test folders of both ids unless the row s
 | Literal on the left, `Rec` and bare | ok | `CountLiteralOnLeftRecSelf`, `CountLiteralOnLeftBareSelf` |
 | `Rec` and bare self on a page with `SourceTableTemporary` | by design silent | `CountPageSourceTableTemporaryRec`, `CountPageSourceTableTemporaryBareSelf` |
 | Data item or xmlport element with `UseTemporary` | by design silent | `CountReportDataItemUseTemporaryNamed`, `CountReportDataItemUseTemporaryBareSelf`, `CountXmlPortElementUseTemporary` |
-| `Rec` on a pageextension whose target page, or on a request page that itself, has `SourceTableTemporary` | known limitation: still reported | `HasDiagnostic/CountPageExtensionSourceTableTemporary`, `HasDiagnostic/CountRequestPageSourceTableTemporary` |
+| Pageextension whose target page has `SourceTableTemporary` (`Rec`, bare self), request page that has it itself (`Rec`, bare self, `this.Rec`) | known limitation: still reported; only `Rec` is pinned, the other forms bind to the same synthesized `Rec` | `HasDiagnostic/CountPageExtensionSourceTableTemporary`, `HasDiagnostic/CountRequestPageSourceTableTemporary` |
 | `Rec` and bare self on a table that is not eligible for LC0082 | by design silent | LC0082 only: `CountRecSelfWithoutEntryNo`, `CountBareSelfWithoutEntryNo`, `CountBareSelfWithoutEntryNoInTableExtension` |
 
 ## Deliberate non-reports
@@ -58,7 +59,7 @@ Every fixture name below exists in the test folders of both ids unless the row s
 
 ## Known issues
 
-- The compiler types `Rec` on a pageextension and on a request page as a regular record even when `SourceTableTemporary` is set (SDK facts), so both ids still report there. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
+- The compiler types `Rec` on a pageextension and on a request page as a regular record even when `SourceTableTemporary` is set (SDK facts), so both ids still report there, for `Rec.Count()`, bare `Count()` and the request page's `this.Rec.Count()` alike. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
 - A record of a table with `TableType = Temporary` is reported unless the variable is also declared `temporary`: the exemption reads `IRecordTypeSymbol.Temporary` only. This holds for every receiver form.
 - LC0081 does not check that the operator is a comparison, so arithmetic with a literal zero (`0 - Rec.Count()`) is reported; LC0082 does check it.
 - A parenthesized call (`(Rec.Count()) = 0`) is not reported, because the direct syntax parent must be the binary expression.
@@ -66,9 +67,11 @@ Every fixture name below exists in the test folders of both ids unless the row s
 ## SDK facts
 
 - `PageObjectMembers` passes the page's `SourceTableTemporary` to the synthesized `Rec`; `PageExtensionBaseObjectMembers` and `RequestPageObjectMembers` pass `isTemporary: false`. `ReportDataItemSymbol` and `SourceXmlPortTableElementSymbol` honour `UseTemporary` (verified against SDK 12.0 and 18.0.41 in `../nav-sdk-source`).
+- A table can declare its own procedure named `Count`. `ObjectMembers.CheckIfBuiltInMemberIsColliding` looks built-ins up by metadata name, which for a built-in is `AL` plus its name, so only a procedure named `ALCount` collides (AL0755, or the error AL0754 from the runtime version in `ErrorFacts`). The check is the same in SDK 12.0, 15.0, 18.0.41 and 30.0 (verified in `../nav-sdk-source`).
 
 ## Test notes
 
+- `CountUserProcedureInTable` is valid AL and needs no version gate or `InDocumentWithErrors` arrangement (SDK facts). The harness would reject it otherwise: renaming the procedure to `ALCount` fails the test with AL0754.
 - `this` and `this.Rec` fixtures are gated on runtime 14.0.
 - Tableextension, pageextension and reportextension fixtures are gated on SDK 13.0: older compilers reject an extension whose target is declared in the same module (AL0334).
 - The two `SourceTableTemporary` fixtures under `HasDiagnostic` pin a known limitation, not wanted behaviour; move them to `NoDiagnostic` when it is resolved.
