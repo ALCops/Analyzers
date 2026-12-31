@@ -1,4 +1,5 @@
 using ALCops.PlatformCop.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using RoslynTestKit;
 
 namespace ALCops.PlatformCop.Test
@@ -73,6 +74,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("GetMethodParenthesizedLengthArgument")]
         [TestCase("GetMethodLengthFromCall")]
         [TestCase("GetMethodParenthesizedLengthFromCall")]
+        [TestCase("ValidateNestedTextBuiltInsInConcatenation")]
+        [TestCase("ValidateTextBuiltInArguments")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -124,6 +127,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("RecordAccessFittingValueThisSelf")]
         [TestCase("SetFilterFieldRefFilterVariable")]
         [TestCase("ParenthesizedLengthArgument")]
+        [TestCase("NestedTextBuiltIns")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -193,6 +197,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ValidateWithActiveIfDirective")]
         [TestCase("ValidateWithInactiveIfDirective")]
         [TestCase("ValidateWithRegion")]
+        [TestCase("ValidateCommentAfterReceiver")]
+        [TestCase("ValidateCommentInQualifiedField")]
+        [TestCase("AssignmentCommentInTarget")]
+        [TestCase("ValidateCommentInArrayIndex")]
+        [TestCase("ValidateLineCommentAfterReceiver")]
         public async Task HasFixCopyStr(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -231,6 +240,54 @@ namespace ALCops.PlatformCop.Test
             // TestCodeFix creates the diagnostic at the marker itself when the analyzer reports none
             _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.PossibleOverflowAssigning);
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.PossibleOverflowAssigning);
+        }
+
+        [Test]
+        [TestCase("SetFilterTwoPlaceholders")]
+        [TestCase("SetFilterValidateAndAssignment")]
+        public async Task HasFixAll(string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PossibleOverflowAssigningApplyCopyStrCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.PossibleOverflowAssigning,
+                equivalenceKey: "PossibleOverflowAssigningApplyCopyStrCodeAction");
+        }
+
+        [Test]
+        [TestCase("AcrossDocuments")]
+        public async Task HasFixAllInProject(string testCase)
+        {
+            var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
+                .ConfigureAwait(false);
+
+            var expectedCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "expected.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<PossibleOverflowAssigningApplyCopyStrCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer]
+                });
+
+            fixture.TestFixAll(
+                currentCode,
+                expectedCode,
+                DiagnosticIds.PossibleOverflowAssigning,
+                equivalenceKey: "PossibleOverflowAssigningApplyCopyStrCodeAction",
+                scope: FixAllScope.Project);
         }
 
         [Test]
