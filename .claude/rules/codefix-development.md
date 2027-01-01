@@ -1,6 +1,10 @@
 ---
 paths:
   - "src/ALCops.*/CodeFixes/**"
+  - "src/ALCops.Common/Extensions/StatementSyntaxExtensions.cs"
+  - "src/ALCops.Common/Extensions/DocumentExtensions.cs"
+  - "src/ALCops.Common/Extensions/SyntaxNodeExtensions.cs"
+  - "src/ALCops.Common/Helpers/RemoveStatementsFixAllProvider.cs"
 ---
 
 # CodeFix Development Guide
