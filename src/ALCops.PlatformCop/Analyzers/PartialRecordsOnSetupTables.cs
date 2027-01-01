@@ -275,8 +275,8 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
 
         /// <summary>
         /// The SDK walker does not descend into is, as and conditional expressions, and the netstandard SDK cannot
-        /// name their interfaces. A Next call or argument in there would go unseen, so every name inside counts as
-        /// one. Every other operation that ends up here is a reference: its name is not a use of a variable, but the
+        /// name their interfaces; code that does not compile yet exposes no operands. A Next call or argument in
+        /// there would go unseen, so every name inside counts as one. Every other operation that ends up here is a reference: its name is not a use of a variable, but the
         /// receiver it hangs on can hold a call.
         /// </summary>
         public override void DefaultVisit(IOperation operation)
@@ -299,17 +299,21 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
             }
         }
 
-        /// <summary>The kinds resolve to <c>None</c> on an SDK without them, and some operations do have that kind.</summary>
+        /// <summary>
+        /// The is, as and conditional kinds resolve to <c>None</c> on an SDK without them, and some operations do have
+        /// that kind.
+        /// </summary>
         private static bool IsSkippedExpression(OperationKind kind) =>
             kind != default &&
             (kind == EnumProvider.OperationKind.IsExpression ||
              kind == EnumProvider.OperationKind.AsExpression ||
-             kind == EnumProvider.OperationKind.ConditionalExpression);
+             kind == EnumProvider.OperationKind.ConditionalExpression ||
+             kind == EnumProvider.OperationKind.InvalidExpression ||
+             kind == EnumProvider.OperationKind.InvalidStatement);
 
         private static IOperation? GetReceiverOfAccess(IOperation operation) =>
             operation switch
             {
-                IPagePartAccess access => access.Instance,
                 IQueryElementAccess access => access.Instance,
                 ITestPartAccess access => access.Instance,
                 ITestFilterAccess access => access.Instance,

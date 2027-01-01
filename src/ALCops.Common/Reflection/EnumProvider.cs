@@ -558,6 +558,10 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.FieldAccess)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _globalReferenceExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.GlobalReferenceExpression)));
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _invalidExpression =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvalidExpression)));
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _invalidStatement =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvalidStatement)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _invocationExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvocationExpression)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _isExpression =
@@ -585,6 +589,8 @@ public static class EnumProvider
         public static NavCodeAnalysis.OperationKind ExpressionStatement => _expressionStatement.Value;
         public static NavCodeAnalysis.OperationKind FieldAccess => _fieldAccess.Value;
         public static NavCodeAnalysis.OperationKind GlobalReferenceExpression => _globalReferenceExpression.Value;
+        public static NavCodeAnalysis.OperationKind InvalidExpression => _invalidExpression.Value;
+        public static NavCodeAnalysis.OperationKind InvalidStatement => _invalidStatement.Value;
         public static NavCodeAnalysis.OperationKind InvocationExpression => _invocationExpression.Value;
         public static NavCodeAnalysis.OperationKind IsExpression => _isExpression.Value;
         public static NavCodeAnalysis.OperationKind LiteralExpression => _literalExpression.Value;
