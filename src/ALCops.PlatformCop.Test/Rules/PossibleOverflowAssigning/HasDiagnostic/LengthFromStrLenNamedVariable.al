@@ -1,6 +1,6 @@
 codeunit 50100 MyCodeunit
 {
-    procedure MyProcedure(MyLongText: Text; MyOtherText: Text)
+    procedure MyProcedure(MyLongText: Text; MyOtherText: Text; MyParameter: Text[50]) MyReturnValue: Text[50]
     var
         MyTable: Record MyTable;
         MyHelper: Codeunit MyHelper;
@@ -11,6 +11,9 @@ codeunit 50100 MyCodeunit
         MyTable.Get([|CopyStr(MyLongText, 1, StrLen(MyText50))|]);
         MyTable.Get([|CopyStr(MyLongText, 1, (StrLen(MyText50)))|]);
         MyTable.Get([|CopyStr(MyLongText, 1, StrLen(MyTable.MyLongField))|]);
+        MyTable.Get([|CopyStr(MyLongText, 1, StrLen(MyParameter))|]);
+        MyTable.Get([|CopyStr(MyLongText, 1, StrLen(MyReturnValue))|]);
+        MyTable.Get([|CopyStr(MyLongText, 1, StrLen(GetBoundedText()))|]);
         MyTable.Get([|PadStr(MyLongText, StrLen(MyText50))|]);
         MyTable.Get([|MyLongText.Substring(1, StrLen(MyText50))|]);
         MyTable.Validate(MyShortField, [|CopyStr(MyLongText, 1, StrLen(MyText10))|]);
@@ -24,6 +27,10 @@ codeunit 50100 MyCodeunit
         MyTable.Get([|CopyStr(MyLongText, 1, GetLength(MyText10))|]);
         MyTable.Get([|PadStr(MyLongText, GetLength(MyText10))|]);
         MyTable.Get([|CopyStr(MyLongText, 1, MyHelper.StrLen(MyText10))|]);
+    end;
+
+    local procedure GetBoundedText(): Text[50]
+    begin
     end;
 
     local procedure GetLength(MyText: Text): Integer
