@@ -34,6 +34,9 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 | `Clear(Result)` and `Result.Init()` count as assignment, even as the only statement | Both are explicit initialization. At runtime both apply the `InitValue` defaults, which a fresh record variable already holds, so neither changes an untouched return value; the rule still accepts them because the developer visibly chose the default value. They differ only when something was set before: `Init` keeps primary key, filters and key, `Clear` resets them |
 | `if` conditions, `case` selectors, `while` and `repeat until` conditions, `for` bounds and `foreach` collection expressions contribute the `var` side effects of the invocations they contain | Those expressions execute at least once regardless of the body, so `if not JsonObject.Get(Key, Result) then Error(...)` initializes `Result` |
 | Calls in an assignment value, and calls nested in the receiver or an argument of another call, contribute their writes too (`Found := Result.Get(No)`, `Message(Format(Result.Get(No)))`) | The value, the receiver and every argument are evaluated before the assignment or the outer call. Receiver and arguments are followed one by one, so an `and`/`or` in one argument does not hide a guaranteed write in another |
+| In an `in` list only the value and the first item are followed, and of a range only the lower bound is guaranteed | The list is compared as a short-circuit `or` chain, so a later item, or an upper bound, may never be evaluated (see SDK facts) |
+| The operands of a field access, an index and an array element are followed one by one (`Build(Result, A or B)."No."`) | They are always evaluated, and following them separately keeps an `and`/`or` in one argument from hiding a guaranteed write in another, as for call arguments |
+| The return used as a `for` variable counts as assigned after the bounds, as a `foreach` variable it does not | `for` assigns the initial value even when the body never runs; `foreach` over an empty collection assigns nothing |
 | Under `and`/`or` only the left operand is guaranteed; right-operand states are unioned with the short-circuit path, and conditional expressions union both branches. Every other binary operator, `xor` included, follows both operands | AL short-circuits `and`/`or` and evaluates only one branch of a conditional expression, while the other operators always evaluate both operands. Each operand is followed on its own, so `Result.Get(No) = (A or B)` keeps the guaranteed `Get` |
 | A `with` statement follows its value and then its body with the same path states | The body always runs, so an `exit`, a write to the return or a missing value inside it counts as it does outside the `with` |
 | A call in the index of an assignment target, and in the first label of a `case`, is followed; a later label is not | The index and the first label are always evaluated. A later label is evaluated only when the earlier ones do not match |
@@ -77,22 +80,8 @@ Writing the named return. Only the return variable itself may satisfy the check,
 | Index of a returned text, or of a text field of a returned record | fixed | `NamedTextIndexWrite` |
 | Element of a returned array, by assignment or `var` argument, and a character of a text element | fixed | `NamedArrayElementWrite` |
 | Field, `var` argument, built-in method or user procedure on an element of a returned record array | fixed | `NamedRecordArrayElementWrite` |
-| The return written inside an assignment value, including the left operand of `and` (`Found := Result.Get(No)`) | fixed | `NamedInitializedInAssignmentValue` |
-| The return written inside an argument or the receiver of another call, in a statement or a condition | fixed | `NamedInitializedInNestedArgument` |
-| The same nested calls with the return passed by value | ok, reported | HD `NamedNestedCallReadsByValue` |
-| The same nested calls behind a short-circuit operator | ok, reported | HD `NamedNestedCallShortCircuit` |
-| The return written under another operator next to an `and`/`or` operand (`Result.Get(No) = (A or B)`) | fixed | `NamedInitializedUnderOtherOperator` |
-| The return written in the skippable operand under another operator | ok, reported | HD `NamedShortCircuitUnderOtherOperator` |
-| The return written in the index of an assignment target | fixed | `NamedInitializedInTargetIndex` |
-| The return written in the first label of a `case` | fixed | `NamedInitializedByFirstCaseLabel` |
-| The return written in a later `case` label | ok, reported | HD `NamedLaterCaseLabelMayNotRun` |
-| The return written in the argument of a bare call on a page | ok | `NamedInitializedInBareCallArgumentPageBareSelf` |
-| `with` on the return: bare field and built-in method; the return written in the `with` value, or inside a `with` on another record | fixed | `NamedRecordWithStatement` |
-| `with` on another record, or a write on one path of the body only | ok, reported | HD `NamedRecordWithStatementOtherRecord` |
-| `exit(<value>)` and bare `FieldError` inside a `with` | fixed | `UnnamedWithStatementExit` |
-| Bare `exit` inside a `with` | fixed, reported | HD `UnnamedWithStatementBareExit` |
-| A path through a `with` body without a value | ok, reported | HD `UnnamedWithStatementMissingReturn` |
-| Index or element written on one path only | ok, reported | HD `NamedArrayElementAssignedOnlyInIf` |
+| Bare field and built-in method inside a `with` on the return | fixed | `NamedRecordWithStatement` |
+| Bare field inside a `with` on another record | ok, reported | HD `NamedRecordWithStatementOtherRecord` |
 | Index or element only read, passed by value, or used as the index of another variable | ok, reported | HD `NamedIndexOrElementOnlyRead` |
 | Current record through `Rec`, bare, `this` in a table (field, `var` argument, built-in method, user procedure) | ok, reported | HD `NamedRecordOwnRecordRecSelf`, `NamedRecordOwnRecordBareSelf`, `NamedRecordOwnRecordThisSelf` |
 | The same in a tableextension | ok, reported | HD `NamedRecordOwnRecordRecSelfInTableExtension`, `NamedRecordOwnRecordBareSelfInTableExtension`, `NamedRecordOwnRecordThisSelfInTableExtension` |
@@ -120,12 +109,15 @@ Not pinned:
 
 ## Known issues
 
+- A write by a call on the left of `is` or `as` (`IsFoo := Factory(Result) is IFoo`) is not seen, although the call always runs, so the procedure is reported. The SDK's `OperationWalker` does not descend into `IIsExpression` and `IAsExpression`, and neither interface exists at the SDK 12 floor. Pinned by `HasDiagnostic/NamedInterfaceTypeTestOperand`.
 - `Error(ErrorInfo)` is treated as terminating even when `ErrorInfo.Collectible = true` inside an `ErrorBehavior::Collect` scope, where execution continues. Telling the two apart needs data flow on the `ErrorInfo` value and the enclosing call context, which the invocation-level classifier does not have.
 - `LoopKind.Repeat` handling depends on SDK loop metadata availability across versions; behaviour is conservative for optional-loop execution.
 - `case` line body extraction uses a reflective fallback to remain compatible across SDK versions.
 
 ## SDK facts
 
+- The compiler emits `Value in [A, B]` as a chain of short-circuit `or` comparisons and a range item `Low .. High` as `Value >= Low` and-also `Value <= High`; the value itself is evaluated once (`CodeGenerator.EmitComparisonExpression`).
+- A `for` statement always emits the assignment of the initial value to the loop variable before it tests the bound (`MethodCodeGenerator.EmitForStatement`, same at the SDK 12 floor).
 - `IWithStatement` is public from the SDK 12 floor on. A bare member in the body of a `with` binds with the `with` value as its `Instance`, so the named-return check needs no `with` handling of its own.
 - The AL SDK wraps a case's else clause in `IStatementList` (`BoundStatementList`), not `IBlockStatement`, so both shapes must be traversed.
 - `CompilationUtilities.GetEnumValues` (internal) is the only complete source of enum values: the public enum value lists omit values added by enum extensions. System options expose their values through the public `IContainerSymbol.GetMembers()`.
