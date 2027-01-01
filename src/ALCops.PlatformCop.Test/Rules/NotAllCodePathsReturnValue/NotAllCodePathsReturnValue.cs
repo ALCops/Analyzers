@@ -68,6 +68,11 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("NamedRecordOwnRecordPageThisRec")]
     [TestCase("NamedRecordOwnRecordRequestPageThisRec")]
     [TestCase("NamedRecordXmlPortElement")]
+    [TestCase("NamedLaterCaseLabelMayNotRun")]
+    [TestCase("NamedRecordWithStatementOtherRecord")]
+    [TestCase("NamedShortCircuitUnderOtherOperator")]
+    [TestCase("UnnamedWithStatementBareExit")]
+    [TestCase("UnnamedWithStatementMissingReturn")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -179,6 +184,12 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("UnnamedFieldRefFieldErrorWithoutParentheses")]
     [TestCase("NamedInitializedInAssignmentValue")]
     [TestCase("NamedInitializedInNestedArgument")]
+    [TestCase("NamedInitializedByFirstCaseLabel")]
+    [TestCase("NamedInitializedInBareCallArgumentPageBareSelf")]
+    [TestCase("NamedInitializedInTargetIndex")]
+    [TestCase("NamedInitializedUnderOtherOperator")]
+    [TestCase("NamedRecordWithStatement")]
+    [TestCase("UnnamedWithStatementExit")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
