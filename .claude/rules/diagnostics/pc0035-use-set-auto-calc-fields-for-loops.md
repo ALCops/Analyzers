@@ -114,6 +114,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 ## Test notes
 
 - Fixtures using the `this` self-reference keyword are gated with `SkipTestIfVersionIsTooLow("14.0")` (runtime 14.0, BC 2024 wave 2).
+- The `ParenthesizedReceiver` fixtures are gated at 14.0 too: `(X).CalcFields(F)` is a syntax error (AL0104) on earlier compilers.
 - Fixtures that extend a table, page or report of the same file are gated at 13.0: older compilers reject an extension of a same-module object.
 - The `HasFix` and `NoFix` tests assert the diagnostic at the markers first, because `TestCodeFix` and `NoCodeFix` do not need the analyzer to report it.
 

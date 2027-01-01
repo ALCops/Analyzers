@@ -83,6 +83,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 "DataItemThis",
                 "MixedSelfFormsWithThis",
                 "PageThisRec",
+                "ParenthesizedReceiver",
                 "RequestPageThisRec",
                 "ThisQualifiedGlobalBesideLocal",
                 "ThisQualifiedGlobalVariable",
@@ -262,6 +263,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
             [
                 "LocalFetchInConditionalExpression",
                 "PageThisRec",
+                "ParenthesizedReceiver",
                 "ThisQualifiedGlobalBesideLocalExistingCall",
                 "ThisQualifiedGlobalVariable"
             ],
