@@ -178,8 +178,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("WriteTemporaryPageBareSelf")]
         [TestCase("WriteTemporaryPageThisRec")]
         [TestCase("WriteTemporaryTableBareSelf")]
+        [TestCase("WriteTemporaryTableBareSelfInTableExtension")]
         [TestCase("WriteTemporaryTableRecSelf")]
+        [TestCase("WriteTemporaryTableRecSelfInTableExtension")]
         [TestCase("WriteTemporaryTableThisSelf")]
+        [TestCase("WriteTemporaryTableThisSelfInTableExtension")]
         [TestCase("WriteTemporaryXmlPortElementNamed")]
         public async Task NoDiagnostic(string testCase)
         {
@@ -191,8 +194,19 @@ namespace ALCops.PlatformCop.Test
 
             SkipTestIfVersionIsTooLow(
                 [
+                    "WriteTemporaryTableBareSelfInTableExtension",
+                    "WriteTemporaryTableRecSelfInTableExtension",
+                    "WriteTemporaryTableThisSelfInTableExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
                     "WriteTemporaryPageThisRec",
                     "WriteTemporaryTableThisSelf",
+                    "WriteTemporaryTableThisSelfInTableExtension",
                 ],
                 testCase,
                 "14.0",
