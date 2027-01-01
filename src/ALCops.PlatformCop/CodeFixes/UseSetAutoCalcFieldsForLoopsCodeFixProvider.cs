@@ -8,6 +8,7 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Editing;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
@@ -161,10 +162,14 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 editor.InsertStatementsBefore(editsAtDestination.Key, insertions, lineBreak);
         }
 
+        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         foreach (var (statement, comments) in removals)
         {
+            int lineStart = text.Lines.GetLineFromPosition(statement.SpanStart).Start;
+            bool startsLine = statement.FullSpan.Start <= lineStart;
+            SyntaxTriviaList indentation = SyntaxFactory.ParseLeadingTrivia(GetWhiteSpaceAt(text, lineStart));
             editor.ReplaceNode(statement, current => current
-                .WithLeadingTrivia(AppendCommentLines(current.GetLeadingTrivia(), comments, lineBreak))
+                .WithLeadingTrivia(AppendCommentLines(current.GetLeadingTrivia(), comments, lineBreak, startsLine, indentation))
                 .WithAdditionalAnnotations(removedStatement));
         }
 
@@ -200,7 +205,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (target is null || target.BlocksStatementInsertion())
             return null;
 
-        if (IsInOtherConditionalBlock(target, statement.SpanStart))
+        if (CrossesConditionalCode(target, statement.SpanStart))
             return null;
 
         // A bare call in a with block only means this record inside that block.
@@ -227,14 +232,18 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
     /// <summary>
     /// Whether a call moved from <paramref name="end"/> to the front of <paramref name="first"/> leaves or enters
-    /// an <c>#if</c> branch, which would change when it is compiled. A complete <c>#if..#endif</c>, a
-    /// <c>#pragma</c> or a <c>#region</c> in between does not matter.
+    /// an <c>#if</c> branch, which would change when it is compiled, or passes an inactive branch. The code in
+    /// such a branch is plain text here, but it can reset or reposition the record when it is compiled. A
+    /// complete <c>#if..#endif</c> without one, a <c>#pragma</c> or a <c>#region</c> in between does not matter.
     /// </summary>
-    private static bool IsInOtherConditionalBlock(StatementSyntax first, int end)
+    private static bool CrossesConditionalCode(StatementSyntax first, int end)
     {
         int depth = 0;
         foreach (SyntaxTrivia trivia in first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end)))
         {
+            if (trivia.Kind == EnumProvider.SyntaxKind.DisabledTextTrivia)
+                return true;
+
             switch (trivia.IsDirective ? trivia.GetStructure() : null)
             {
                 case IfDirectiveTriviaSyntax:
@@ -465,20 +474,20 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
     /// <summary>
     /// Puts each comment on its own line above the statement, so that it stays when the statement is removed.
-    /// Behind another statement, the first one stays on that line.
+    /// Behind another statement they start a new line, because on that line a comment belongs to the other
+    /// statement, which can be removed too.
     /// </summary>
     private static List<SyntaxTrivia> AppendCommentLines(
-        SyntaxTriviaList leading, List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
+        SyntaxTriviaList leading, List<SyntaxTrivia> comments, SyntaxTrivia lineBreak, bool startsLine, SyntaxTriviaList indentation)
     {
         List<SyntaxTrivia> result = leading.ToList();
         if (comments.Count == 0)
             return result;
 
-        List<SyntaxTrivia> indentation = result.Skip(result.FindLastIndex(EndsLine) + 1).TakeWhile(IsWhiteSpace).ToList();
         foreach (SyntaxTrivia comment in comments)
         {
             TrimEnd(result);
-            if (result.Count > 0 && !EndsLine(result[result.Count - 1]))
+            if (result.Count > 0 ? !EndsLine(result[result.Count - 1]) : !startsLine)
                 result.Add(lineBreak);
             result.AddRange(indentation);
             result.Add(comment);
@@ -489,8 +498,18 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         return result;
     }
 
-    // The line break behind a directive is part of the directive.
-    private static bool EndsLine(SyntaxTrivia trivia) => IsLineBreak(trivia) || trivia.IsDirective;
+    // The line break behind a directive or a documentation comment is part of it.
+    private static bool EndsLine(SyntaxTrivia trivia) =>
+        trivia.IsDirective || trivia.ToFullString().TrimEnd(' ', '\t').EndsWith('\n');
+
+    private static string GetWhiteSpaceAt(SourceText text, int position)
+    {
+        int end = position;
+        while (end < text.Length && text[end] is ' ' or '\t')
+            end++;
+
+        return text.ToString(TextSpan.FromBounds(position, end));
+    }
 
     private static void TrimEnd(List<SyntaxTrivia> triviaList)
     {
