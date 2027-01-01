@@ -481,9 +481,44 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                     }
                     break;
                 }
+                if (TryGetResultLengthFromStrLen(invocation, lengthInvocation) is int resultLength)
+                    return resultLength;
                 break;
         }
         return TryGetLength(invocation, lengthArgPos) ?? invocation.Type.GetTypeLength(ref isError);
+    }
+
+    // Null when the length is not StrLen of a text with a declared length; the result then counts as unbounded
+    private static int? TryGetResultLengthFromStrLen(IInvocationExpression invocation, IInvocationExpression lengthInvocation)
+    {
+        IMethodSymbol lengthMethod = lengthInvocation.TargetMethod;
+        if (lengthMethod is null ||
+            lengthMethod.ContainingSymbol?.Kind != EnumProvider.SymbolKind.Class ||
+            !SemanticFacts.IsSameName(lengthMethod.Name, "strlen") ||
+            lengthInvocation.Arguments.Length != 1)
+        {
+            return null;
+        }
+
+        int length = GetDeclaredLength(lengthInvocation.Arguments[0].Value);
+        if (length == int.MaxValue)
+            return null;
+
+        // PadStr fills the result up to the length, while CopyStr and Substring never return more than their source text
+        string methodName = invocation.TargetMethod.Name;
+        IOperation? sourceText =
+            SemanticFacts.IsSameName(methodName, "copystr") ? invocation.Arguments[0].Value :
+            SemanticFacts.IsSameName(methodName, "substring") ? invocation.Instance :
+            null;
+
+        return sourceText is null ? length : Math.Min(length, GetDeclaredLength(sourceText));
+    }
+
+    private static int GetDeclaredLength(IOperation text)
+    {
+        bool isError = false;
+        int length = text.UnwrapConversions().Type.GetTypeLength(ref isError);
+        return isError ? int.MaxValue : length;
     }
 
     private int CalculateStrSubstNoMethodResultLength(
