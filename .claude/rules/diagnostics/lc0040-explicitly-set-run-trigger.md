@@ -30,6 +30,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 | Named variable, with and without parentheses | ok | `Modify`, `ModifyWithoutParentheses` and siblings per method |
 | `Rec` in table | ok | `InsertRecSelf` |
 | Bare self in table | fixed | `InsertBareSelf`, `ModifyBareSelf`, `ModifyAllBareSelf` |
+| Bare self in a field trigger of a table | ok | `BareSelfInFieldTrigger` |
 | Bare self without parentheses in table | ok | `ModifyBareSelfWithoutParentheses`, `InsertBareSelfWithoutParentheses` |
 | `this` in table | ok | `InsertThisSelf` |
 | `Rec` in tableextension | ok | `ModifyRecSelfInTableExtension` |

@@ -43,6 +43,7 @@ The rule resolves two records per call: the target from the receiver and the sou
 | `Rec` in a table | ok: `InvocationRecWithTable` | ok: `InvocationSourceRecInTable` |
 | `xRec` in a table | ok: `InvocationRecWithTablexRec` | ok: `InvocationSourceXRecInTable` |
 | Bare self in a table | ok: `InvocationBareSelfInTable` | n/a, an argument is never bare |
+| Bare self in a field trigger of a table | ok: `BareSelfInFieldTrigger` | n/a, an argument is never bare |
 | `this` in a table | ok: `InvocationThisSelfInTable` | n/a, does not compile (AL0130) |
 | `Rec` in a tableextension | ok: `InvocationRecSelfInTableExtension` | ok: `InvocationSourceRecInTableExtension` |
 | Bare self in a tableextension | ok: `InvocationBareSelfInTableExtension` | n/a |

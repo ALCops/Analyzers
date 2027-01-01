@@ -35,6 +35,7 @@ The receiver matters only for the variable exception. "Dependency" is a call on 
 | Record variable, namespaced and fully qualified | ok | ok | `NamespacedRecordArgumentNamedVariable` |
 | `Rec`, bare self, `this` in a table | n/a, the table is always the module's own | ok | `RecordArgumentRecSelf`, `RecordArgumentBareSelf`, `RecordArgumentThisSelf` |
 | `Rec`, bare self, `this` in a tableextension | fixed | ok | `RecordArgumentRecSelfInTableExtension`, `RecordArgumentBareSelfInTableExtension`, `RecordArgumentThisSelfInTableExtension` |
+| Bare self in a field trigger of a tableextension | ok | not pinned | `BareSelfInFieldTrigger` (a `SetRange` only) |
 | `Rec` in `OnRun` of a `TableNo` codeunit | ok | ok | `RecordArgumentOnRunRec` |
 | Bare self in `OnRun` | fixed | ok | `RecordArgumentOnRunBareSelf` |
 | Page: `Rec`, bare self, `this.Rec` | fixed | ok | `RecordArgumentPageRec`, `RecordArgumentPageBareSelf`, `RecordArgumentPageThisRec` |

@@ -46,6 +46,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("ReportAccessByPermissionMissingChar")]
         [TestCase("ReportAccessByPermissionOtherTable")]
         [TestCase("ReportAccessByPermissionExecute")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("BareSelfCallInTable")]
         [TestCase("BareSelfCallInTableWithoutParentheses")]
         [TestCase("RecSelfCallInTableExtension")]

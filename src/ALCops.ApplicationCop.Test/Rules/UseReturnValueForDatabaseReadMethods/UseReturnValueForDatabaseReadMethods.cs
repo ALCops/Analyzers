@@ -24,6 +24,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("GetMethodWithoutParentheses")]
         [TestCase("FindFirstMethodWithoutParentheses")]
         [TestCase("GetRecSelf")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("GetBareSelf")]
         [TestCase("GetThisSelf")]
         [TestCase("GetRecSelfInTableExtension")]

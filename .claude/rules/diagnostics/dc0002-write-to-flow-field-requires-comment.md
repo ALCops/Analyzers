@@ -30,6 +30,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 | Namespaced fully qualified variable | ok | ok | `NamespacedQualifiedRecordVariable` |
 | `Rec` in a table | ok | ok | no suffix: `Assignment`, `Validate` (comment: `WithLeadingComment`, `WithTrailingComment`) |
 | Bare self in a table | ok | ok | `BareSelf` |
+| Bare self in a field trigger of a table | ok | ok | in full: `BareSelfInFieldTrigger` (no `WithComment` counterpart) |
 | `this` in a table | ok | ok | `ThisSelf` |
 | `Rec` in a tableextension, base and extension field | ok | ok | `RecSelfInTableExtension` |
 | Bare self in a tableextension, base and extension field | ok | ok | `BareSelfInTableExtension` |

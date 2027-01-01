@@ -36,6 +36,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, `ExitStatement` an
 | `with` statement | ok | `WithStatement` | see Not pinned | |
 | `Rec` in a table | ok | `RecSelf` | ok | `ValidateRecSelf`, `SetFilterRecSelf`, `AssignmentRecSelf` |
 | Bare self in a table | ok | `BareSelf` | ok | `ValidateBareSelf`, `SetFilterBareSelf`, `AssignmentBareSelf` |
+| Bare self in a field trigger of a table | ok | in full: `BareSelfInFieldTrigger` (`Get` only) | see Not pinned | |
 | `this` in a table | ok | `ThisSelf` | ok | `ValidateThisSelf`, `SetFilterThisSelf`, `AssignmentThisSelf` |
 | Field argument written with its record (`X.Validate(X.Field, ...)`) | see Not pinned | | fixed for named, `Rec`, `this`; ok for a bare call | `ValidateQualifiedFieldNamedVariable`, `ValidateQualifiedFieldRecSelf`, `ValidateQualifiedFieldThisSelf`, `ValidateQualifiedFieldBareSelf` |
 | `Rec`, bare self in a tableextension, base and extension field | ok | `RecSelfInTableExtension`, `BareSelfInTableExtension` | ok | `ValidateRecSelfInTableExtension`, `ValidateBareSelfInTableExtension`, `ValidateExtensionFieldRecSelfInTableExtension`, `ValidateExtensionFieldBareSelfInTableExtension` |
@@ -60,7 +61,7 @@ Values that fit stay silent through `Rec`, bare self and `this`: `RecordAccessFi
 **Not pinned:**
 
 - Analyzer: the `Rec` of an xmlport request page (same `SourceTable` global as the report request page). The qualified field argument has no `HasDiagnostic/` fixture; the `HasFixCopyStr` test asserts the diagnostic at the marker before it applies the fix.
-- CopyStr fix: a namespaced variable, `with`, bare self in `OnRun`, pageextension, request page, data item, xmlport element and query column. The fix copies the receiver as written, so these take the paths pinned above.
+- CopyStr fix: a namespaced variable, `with`, bare self in a field trigger, `OnRun`, pageextension, request page, data item, xmlport element and query column. The fix copies the receiver as written, so these take the paths pinned above.
 
 ## Deliberate non-reports
 
