@@ -33,36 +33,75 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         ImmutableArray.Create(DiagnosticDescriptors.UseValidateForFieldAssignment.Id);
 
     public sealed override FixAllProvider GetFixAllProvider() =>
-         WellKnownFixAllProviders.BatchFixer;
+        FixAllProvider.Create(FixAllAsync);
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         Document document = context.Document;
-        TextSpan span = context.Span;
         CancellationToken cancellationToken = context.CancellationToken;
 
         SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        await RegisterInstanceCodeFix(context, syntaxRoot, span, document).ConfigureAwait(false);
-    }
-
-    private static async Task RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
-    {
-        SyntaxNode node = syntaxRoot.FindNode(span);
-
-        var assignment = node.FirstAncestorOrSelf<AssignmentStatementSyntax>();
-        if (assignment is null || !CanRewrite(assignment))
+        SemanticModel? semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (semanticModel is null)
             return;
 
-        if (assignment.Target is IdentifierNameSyntax)
+        var assignment = FindFixableAssignment(
+            syntaxRoot, context.Span, semanticModel, GetTablesExtendedWithValidate(semanticModel.Compilation), cancellationToken);
+        if (assignment is null)
+            return;
+
+        context.RegisterCodeFix(
+            new UseValidateForFieldAssignmentCodeAction(
+                PlatformCopAnalyzers.UseValidateForFieldAssignmentCodeAction,
+                _ => Task.FromResult(document.WithSyntaxRoot(syntaxRoot.ReplaceNode(assignment, Rewrite(assignment)))),
+                nameof(UseValidateForFieldAssignmentCodeFixProvider),
+                generateFixAll: true),
+            context.Diagnostics[0]);
+    }
+
+    // One rewrite per document. The batch fixer produces a document whose text edits, which are what the editor applies,
+    // miss the last of several identical assignments in a row.
+    private static async Task<Document?> FixAllAsync(FixAllContext fixAllContext, Document document,
+        Optional<ImmutableArray<TextSpan>> fixAllSpans)
+    {
+        CancellationToken cancellationToken = fixAllContext.CancellationToken;
+
+        SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        SemanticModel? semanticModel = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (semanticModel is null)
+            return document;
+
+        var diagnostics = await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false);
+
+        // The SDK passes empty spans for every Fix All scope; non-empty spans only filter the diagnostics.
+        ImmutableArray<TextSpan> regions = fixAllSpans.HasValue ? fixAllSpans.Value : default;
+        var extendedTables = GetTablesExtendedWithValidate(semanticModel.Compilation);
+
+        var assignments = new HashSet<AssignmentStatementSyntax>();
+        foreach (var diagnostic in diagnostics)
         {
-            var semanticModel = await document.GetSemanticModelAsync(ctx.CancellationToken).ConfigureAwait(false);
-            if (semanticModel is null || !BareValidateBindsToSameRecord(semanticModel, assignment, ctx.CancellationToken))
-                return;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            TextSpan span = diagnostic.Location.SourceSpan;
+            if (!regions.IsDefaultOrEmpty && !regions.Any(region => region.IntersectsWith(span)))
+                continue;
+
+            if (FindFixableAssignment(syntaxRoot, span, semanticModel, extendedTables, cancellationToken) is { } assignment)
+                assignments.Add(assignment);
         }
 
-        ctx.RegisterCodeFix(
-            CreateCodeAction(assignment, document, generateFixAll: true),
-            ctx.Diagnostics[0]);
+        return document.WithSyntaxRoot(syntaxRoot.ReplaceNodes(assignments, (original, _) => Rewrite(original)));
+    }
+
+    private static AssignmentStatementSyntax? FindFixableAssignment(
+        SyntaxNode syntaxRoot, TextSpan span, SemanticModel semanticModel, HashSet<ISymbol> extendedTables, CancellationToken cancellationToken)
+    {
+        var assignment = syntaxRoot.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<AssignmentStatementSyntax>();
+
+        return assignment is not null && CanRewrite(assignment) &&
+            ValidateBindsToSameRecord(semanticModel, assignment, extendedTables, cancellationToken)
+                ? assignment
+                : null;
     }
 
     private static bool CanRewrite(AssignmentStatementSyntax assignment)
@@ -76,23 +115,46 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         return !assignment.DescendantTrivia().Any(trivia => trivia.IsDirective && span.Contains(trivia.Span));
     }
 
+    private static bool ValidateBindsToSameRecord(
+        SemanticModel semanticModel, AssignmentStatementSyntax assignment, HashSet<ISymbol> extendedTables, CancellationToken cancellationToken)
+    {
+        // Binding the assignment on its own does not see the 'with' records, so bind from the outermost 'with' down.
+        var outermostWith = assignment.Ancestors().OfType<WithStatementSyntax>().LastOrDefault();
+        var boundAssignment = semanticModel
+            .GetOperation((SyntaxNode?)outermostWith ?? assignment, cancellationToken)?
+            .DescendantsAndSelf()
+            .OfType<IAssignmentStatement>()
+            .FirstOrDefault(operation => operation.Syntax == assignment);
+
+        if (boundAssignment?.Target is not IFieldAccess { Instance: { } instance } ||
+            instance.Type is not IRecordTypeSymbol { BaseTable: { } table })
+        {
+            return false;
+        }
+
+        // A Validate procedure of the table or a table extension is a candidate next to the built-in method and can win.
+        if (DeclaresValidate(table) || extendedTables.Contains(table))
+            return false;
+
+        return assignment.Target is not IdentifierNameSyntax ||
+            BareValidateBindsToSameRecord(semanticModel, assignment, instance, cancellationToken);
+    }
+
+    private static HashSet<ISymbol> GetTablesExtendedWithValidate(Compilation compilation) =>
+        new(compilation.GetApplicationObjectTypeSymbolsByKindAcrossModulesWithReflection(EnumProvider.SymbolKind.TableExtension)
+            .OfType<IApplicationObjectExtensionTypeSymbol>()
+            .Where(DeclaresValidate)
+            .Select(extension => extension.Target)
+            .OfType<ISymbol>());
+
     // A bare call is looked up by the name Validate and the bare field by its own name, so a scope in between that
     // has a Validate but not the field captures the call: a 'with' over another record, or a declaration named Validate.
     private static bool BareValidateBindsToSameRecord(
-        SemanticModel semanticModel, AssignmentStatementSyntax assignment, CancellationToken cancellationToken)
+        SemanticModel semanticModel, AssignmentStatementSyntax assignment, IOperation instance, CancellationToken cancellationToken)
     {
         // Every record has a Validate, so the innermost 'with' decides; it is searched before the locals.
         if (assignment.FirstAncestorOrSelf<WithStatementSyntax>() is { } withStatement)
-        {
-            // Binding the assignment on its own does not see the 'with' records, so bind from the outermost 'with' down.
-            var boundAssignment = semanticModel
-                .GetOperation(assignment.Ancestors().OfType<WithStatementSyntax>().Last(), cancellationToken)?
-                .DescendantsAndSelf()
-                .OfType<IAssignmentStatement>()
-                .FirstOrDefault(operation => operation.Syntax == assignment);
-
-            return boundAssignment?.Target is IFieldAccess { Instance: { } instance } && instance.Syntax == withStatement.WithId;
-        }
+            return instance.Syntax == withStatement.WithId;
 
         if (assignment.FirstAncestorOrSelf<MethodOrTriggerDeclarationSyntax>() is not { } declaration ||
             semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IMethodSymbol method)
@@ -128,23 +190,11 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
 
     private static bool IsNamedValidate(ISymbol symbol) => symbol.Name.IsSameName("Validate");
 
-    private static UseValidateForFieldAssignmentCodeAction CreateCodeAction(AssignmentStatementSyntax assignment, Document document, bool generateFixAll)
+    private static ExpressionStatementSyntax Rewrite(AssignmentStatementSyntax assignment)
     {
-        return new UseValidateForFieldAssignmentCodeAction(
-            PlatformCopAnalyzers.UseValidateForFieldAssignmentCodeAction,
-            ct => ApplyFix(document, assignment, ct),
-            nameof(UseValidateForFieldAssignmentCodeFixProvider),
-            generateFixAll);
-    }
-
-    private static async Task<Document> ApplyFix(Document document, AssignmentStatementSyntax assignment, CancellationToken cancellationToken)
-    {
-        Task<SyntaxNode> syntaxRootTask = document.GetSyntaxRootAsync(cancellationToken);
-
         // Rec."Field" := Value becomes Rec.Validate("Field", Value); a bare "Field" becomes a bare Validate call.
         var memberAccess = assignment.Target as MemberAccessExpressionSyntax;
-        if ((memberAccess?.Name ?? assignment.Target) is not IdentifierNameSyntax fieldName)
-            return document;
+        var fieldName = memberAccess?.Name ?? (IdentifierNameSyntax)assignment.Target;
 
         // Elastic trivia on the new tokens would make the formatter re-indent the comments and directives before the
         // statement and move the ones inside it, so every new token gets explicit trivia.
@@ -166,15 +216,8 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         var validateInvocation = SyntaxFactory.InvocationExpression(validateExpression, argumentList);
         // Reuse the original semicolon token: statements directly before 'else' have none,
         // and fabricating one would produce non-compiling code.
-        var expressionStatement = SyntaxFactory.ExpressionStatement(validateInvocation, assignment.SemicolonToken)
+        return SyntaxFactory.ExpressionStatement(validateInvocation, assignment.SemicolonToken)
             .WithTriviaFrom(assignment);
-
-        var root = await syntaxRootTask.ConfigureAwait(false);
-        if (root is null)
-            return document;
-
-        var newRoot = root.ReplaceNode(assignment, expressionStatement);
-        return document.WithSyntaxRoot(newRoot);
     }
 
     private static CodeExpressionSyntax GetValueArgument(AssignmentStatementSyntax assignment)
