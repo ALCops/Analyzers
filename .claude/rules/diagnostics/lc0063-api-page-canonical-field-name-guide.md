@@ -45,6 +45,10 @@ Fixtures are in `HasDiagnostic/` unless stated otherwise. `FieldWithNo*` fixture
 - Fields whose source is a record variable other than the page's `Rec`, also when that variable is of the source table: the value does not come from the entity the page exposes, so a name such as `id` or `number` could be wrong for it.
 - Fields whose source expression is not a plain field access (a method call, a calculation, a variable): `RelatedFieldSymbol` is null.
 
+## Known issues
+
+- The obsolete guard covers the page; an obsolete field control inside a live page is still reported.
+
 ## SDK facts
 
 - `IsSourceRecordField` returns false for a control whose syntax tree belongs to another compilation (project reference), because binding it would throw; the rule only passes controls of the page it analyzes.

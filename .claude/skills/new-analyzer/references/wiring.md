@@ -45,10 +45,12 @@ public static readonly DiagnosticDescriptor AutoIncrementInTemporaryTable = new(
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: PlatformCopAnalyzers.AutoIncrementInTemporaryTableDescription,
-    helpLinkUri: GetHelpUri(DiagnosticIds.AutoIncrementInTemporaryTable));
+    helpLinkUri: GetHelpUri(DiagnosticIds.AutoIncrementInTemporaryTable),
+    customTags: DiagnosticTags.SkipObsolete);
 ```
 
 - Field name, `DiagnosticIds` field, analyzer class and test folder share the rule name.
 - `Category` is the cop's nested class (`Design`, `Naming`, `Style`, `Usage`, `Performance`, `Security`).
 - Severity and `isEnabledByDefault` are confirmed at the skill's gate, never inferred: `Error` for definite runtime failures, `Warning` for the common case, `Info` for suggestions and metrics; `false` for opt-in rules (metrics, opinionated style), whose tests then need a ruleset fixture (`testing.md`).
+- `customTags: DiagnosticTags.SkipObsolete` (`using ALCops.Common;`) goes on every descriptor of an analyzer that skips obsolete code; leave it out only when the rule reports on obsolete code. A convention test compares it with the `IsObsolete()` guard.
 - `GetHelpUri` already exists per cop and lower-cases the id with `ToLowerInvariant()`.

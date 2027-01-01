@@ -2,6 +2,8 @@
 
 Used by `/new-analyzer` step 3. The rules every analyzer follows are in `.claude/rules/analyzer-development.md`; pick the shape below that matches the registration you chose, then copy the nearest existing analyzer with the same shape for the details.
 
+The `ctx.IsObsolete()` guard in each shape is paired with `customTags: DiagnosticTags.SkipObsolete` on every descriptor of the analyzer (`wiring.md`); the convention test `SkipObsoleteTagMatchesGuard` fails when one is present without the other.
+
 ## Symbol action (most rules)
 
 ```csharp

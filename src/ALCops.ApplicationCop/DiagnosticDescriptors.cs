@@ -1,4 +1,5 @@
 using System.Globalization;
+using ALCops.Common;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.ApplicationCop;
@@ -13,7 +14,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.AllowInCustomizationsForOmittedFieldsDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.AllowInCustomizationsForOmittedFields));
+        helpLinkUri: GetHelpUri(DiagnosticIds.AllowInCustomizationsForOmittedFields),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CaptionRequired = new(
         id: DiagnosticIds.CaptionRequired,
@@ -23,7 +25,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.CaptionRequiredDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CaptionRequired));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CaptionRequired),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ConfirmImplementConfirmManagement = new(
         id: DiagnosticIds.ConfirmImplementConfirmManagement,
@@ -33,7 +36,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.ConfirmImplementConfirmManagementDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ConfirmImplementConfirmManagement));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ConfirmImplementConfirmManagement),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor DuplicatePropertyBetweenActionAndRunObject = new(
         id: DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject,
@@ -43,7 +47,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.DuplicatePropertyBetweenActionAndRunObjectDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject));
+        helpLinkUri: GetHelpUri(DiagnosticIds.DuplicatePropertyBetweenActionAndRunObject),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor DuplicateToolTipBetweenPageAndTable = new(
         id: DiagnosticIds.DuplicateToolTipBetweenPageAndTable,
@@ -53,7 +58,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.DuplicateToolTipBetweenPageAndTableDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.DuplicateToolTipBetweenPageAndTable));
+        helpLinkUri: GetHelpUri(DiagnosticIds.DuplicateToolTipBetweenPageAndTable),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EmptyCaptionLocked = new(
         id: DiagnosticIds.EmptyCaptionLocked,
@@ -63,7 +69,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.EmptyCaptionLockedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EmptyCaptionLocked));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EmptyCaptionLocked),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EnumEmptyValueHasCaption = new(
         id: DiagnosticIds.EnumEmptyValueHasCaption,
@@ -73,7 +80,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.EnumEmptyValueHasCaptionDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EnumEmptyValueHasCaption));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EnumEmptyValueHasCaption),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EnumValueHasEmptyCaption = new(
         id: DiagnosticIds.EnumValueHasEmptyCaption,
@@ -83,7 +91,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.EnumValueHasEmptyCaptionDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EnumValueHasEmptyCaption));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EnumValueHasEmptyCaption),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor FieldGroupsRequired = new(
         id: DiagnosticIds.FieldGroupsRequired,
@@ -93,7 +102,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: ApplicationCopAnalyzers.FieldGroupsRequiredDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.FieldGroupsRequired));
+        helpLinkUri: GetHelpUri(DiagnosticIds.FieldGroupsRequired),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor GlobalLanguageImplementTranslationHelper = new(
         id: DiagnosticIds.GlobalLanguageImplementTranslationHelper,
@@ -103,7 +113,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.GlobalLanguageImplementTranslationHelperDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.GlobalLanguageImplementTranslationHelper));
+        helpLinkUri: GetHelpUri(DiagnosticIds.GlobalLanguageImplementTranslationHelper),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor LabelLockedMustHaveTokSuffix = new(
         id: DiagnosticIds.LabelLockedMustHaveTokSuffix,
@@ -113,7 +124,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: ApplicationCopAnalyzers.LabelLockedMustHaveTokSuffixDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.LabelLockedMustHaveTokSuffix));
+        helpLinkUri: GetHelpUri(DiagnosticIds.LabelLockedMustHaveTokSuffix),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor LabelTokenRequiresTokSuffix = new(
         id: DiagnosticIds.LabelTokenRequiresTokSuffix,
@@ -123,7 +135,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.LabelTokenRequiresTokSuffixDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.LabelTokenRequiresTokSuffix));
+        helpLinkUri: GetHelpUri(DiagnosticIds.LabelTokenRequiresTokSuffix),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor LabelWithTokSuffixMustBeLocked = new(
         id: DiagnosticIds.LabelWithTokSuffixMustBeLocked,
@@ -133,7 +146,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.LabelWithTokSuffixMustBeLockedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.LabelWithTokSuffixMustBeLocked));
+        helpLinkUri: GetHelpUri(DiagnosticIds.LabelWithTokSuffixMustBeLocked),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor LineSeparatorShouldUseTypeHelper = new(
         id: DiagnosticIds.LineSeparatorShouldUseTypeHelper,
@@ -143,7 +157,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.LineSeparatorShouldUseTypeHelperDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.LineSeparatorShouldUseTypeHelper));
+        helpLinkUri: GetHelpUri(DiagnosticIds.LineSeparatorShouldUseTypeHelper),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor InstallAndUpgradeCodeunitsShouldBeInternal = new(
         id: DiagnosticIds.InstallAndUpgradeCodeunitsShouldBeInternal,
@@ -153,7 +168,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.InstallAndUpgradeCodeunitsShouldBeInternalDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InstallAndUpgradeCodeunitsShouldBeInternal));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InstallAndUpgradeCodeunitsShouldBeInternal),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor IntegrationEventInInternalCodeunit = new(
         id: DiagnosticIds.IntegrationEventInInternalCodeunit,
@@ -163,7 +179,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.IntegrationEventInInternalCodeunitDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.IntegrationEventInInternalCodeunit));
+        helpLinkUri: GetHelpUri(DiagnosticIds.IntegrationEventInInternalCodeunit),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor LookupPageIdAndDrillDownPageId = new(
         id: DiagnosticIds.LookupPageIdAndDrillDownPageId,
@@ -173,7 +190,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.LookupPageIdAndDrillDownPageIdDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.LookupPageIdAndDrillDownPageId));
+        helpLinkUri: GetHelpUri(DiagnosticIds.LookupPageIdAndDrillDownPageId),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor NotBlankRequiredOnPrimaryKeyField = new(
         id: DiagnosticIds.NotBlankRequiredOnPrimaryKeyField,
@@ -183,7 +201,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.NotBlankRequiredOnPrimaryKeyFieldDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.NotBlankRequiredOnPrimaryKeyField));
+        helpLinkUri: GetHelpUri(DiagnosticIds.NotBlankRequiredOnPrimaryKeyField),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor NotBlankNotAllowedOnPrimaryKeyField = new(
         id: DiagnosticIds.NotBlankNotAllowedOnPrimaryKeyField,
@@ -193,7 +212,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.NotBlankNotAllowedOnPrimaryKeyFieldDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.NotBlankNotAllowedOnPrimaryKeyField));
+        helpLinkUri: GetHelpUri(DiagnosticIds.NotBlankNotAllowedOnPrimaryKeyField),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PermissionSetCaptionLength = new(
         id: DiagnosticIds.PermissionSetCaptionLength,
@@ -223,7 +243,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.PublicEventPublisherDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.PublicEventPublisher));
+        helpLinkUri: GetHelpUri(DiagnosticIds.PublicEventPublisher),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor RunPageImplementPageManagement = new(
         id: DiagnosticIds.RunPageImplementPageManagement,
@@ -233,7 +254,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.RunPageImplementPageManagementDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.RunPageImplementPageManagement));
+        helpLinkUri: GetHelpUri(DiagnosticIds.RunPageImplementPageManagement),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TableDataAccessRequiresPermissions = new(
         id: DiagnosticIds.TableDataAccessRequiresPermissions,
@@ -243,7 +265,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.TableDataAccessRequiresPermissionsDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessRequiresPermissions));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessRequiresPermissions),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TableDataPerCompanyDeclaration = new(
         id: DiagnosticIds.TableDataPerCompanyDeclaration,
@@ -253,7 +276,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: ApplicationCopAnalyzers.TableDataPerCompanyDeclarationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataPerCompanyDeclaration));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataPerCompanyDeclaration),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TableFieldToolTipShouldBeDefined = new(
         id: DiagnosticIds.TableFieldToolTipShouldBeDefined,
@@ -263,7 +287,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.TableFieldToolTipShouldBeDefinedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TableFieldToolTipShouldBeDefined));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TableFieldToolTipShouldBeDefined),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ToolTipDoNotUseLineBreaks = new(
          id: DiagnosticIds.ToolTipDoNotUseLineBreaks,
@@ -273,7 +298,8 @@ public static class DiagnosticDescriptors
          defaultSeverity: DiagnosticSeverity.Info,
          isEnabledByDefault: true,
          description: ApplicationCopAnalyzers.ToolTipDoNotUseLineBreaksDescription,
-         helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipDoNotUseLineBreaks));
+         helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipDoNotUseLineBreaks),
+         customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ToolTipMaximumLength = new(
         id: DiagnosticIds.ToolTipMaximumLength,
@@ -283,7 +309,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.ToolTipMaximumLengthDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipMaximumLength));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipMaximumLength),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ToolTipMustEndWithPunctuation = new(
         id: DiagnosticIds.ToolTipMustEndWithPunctuation,
@@ -293,7 +320,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.ToolTipMustEndWithPunctuationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipMustEndWithPunctuation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipMustEndWithPunctuation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ToolTipShouldStartWithSpecifies = new(
         id: DiagnosticIds.ToolTipShouldStartWithSpecifies,
@@ -303,7 +331,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.ToolTipShouldStartWithSpecifiesDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipShouldStartWithSpecifies));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ToolTipShouldStartWithSpecifies),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor UseReturnValueForDatabaseReadMethods = new(
         id: DiagnosticIds.UseReturnValueForDatabaseReadMethods,
@@ -313,7 +342,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.UseReturnValueForDatabaseReadMethodsDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UseReturnValueForDatabaseReadMethods));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UseReturnValueForDatabaseReadMethods),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TableDataAccessUnusedPermissionsEntireEntry = new(
         id: DiagnosticIds.TableDataAccessUnusedPermissions,
@@ -323,7 +353,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.TableDataAccessUnusedPermissionsDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessUnusedPermissions));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessUnusedPermissions),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TableDataAccessUnusedPermissionsPartialChars = new(
         id: DiagnosticIds.TableDataAccessUnusedPermissions,
@@ -333,7 +364,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.TableDataAccessUnusedPermissionsDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessUnusedPermissions));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TableDataAccessUnusedPermissions),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor RestClientInitializeWithHttpClientHandler = new(
         id: DiagnosticIds.RestClientInitializeWithHttpClientHandler,
@@ -343,7 +375,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.RestClientInitializeWithHttpClientHandlerDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.RestClientInitializeWithHttpClientHandler));
+        helpLinkUri: GetHelpUri(DiagnosticIds.RestClientInitializeWithHttpClientHandler),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor RestClientRequiresHttpClientHandler = new(
         id: DiagnosticIds.RestClientRequiresHttpClientHandler,
@@ -353,7 +386,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: ApplicationCopAnalyzers.RestClientRequiresHttpClientHandlerDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.RestClientRequiresHttpClientHandler));
+        helpLinkUri: GetHelpUri(DiagnosticIds.RestClientRequiresHttpClientHandler),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AppManifestPublisher = new(
         id: DiagnosticIds.AppManifestPublisher,
@@ -423,7 +457,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: ApplicationCopAnalyzers.TelemetryRequiresTelemetryLoggerDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.TelemetryRequiresTelemetryLogger));
+        helpLinkUri: GetHelpUri(DiagnosticIds.TelemetryRequiresTelemetryLogger),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ZeroEnumValueReservedForEmpty = new(
         id: DiagnosticIds.ZeroEnumValueReservedForEmpty,
@@ -433,7 +468,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: ApplicationCopAnalyzers.ZeroEnumValueReservedForEmptyDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ZeroEnumValueReservedForEmpty));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ZeroEnumValueReservedForEmpty),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AnalyzerException = new(
         id: DiagnosticIds.AnalyzerException,

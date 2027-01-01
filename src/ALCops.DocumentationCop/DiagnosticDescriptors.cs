@@ -1,4 +1,5 @@
 using System.Globalization;
+using ALCops.Common;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.DocumentationCop;
@@ -13,7 +14,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.CommitRequiresCommentDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CommitRequiresComment));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CommitRequiresComment),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EmptyStatementRequiresComment = new(
         id: DiagnosticIds.EmptyStatementRequiresComment,
@@ -23,7 +25,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.EmptyStatementRequiresCommentDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EmptyStatementRequiresComment));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EmptyStatementRequiresComment),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PublicProcedureRequiresDocumentation = new(
         id: DiagnosticIds.PublicProcedureRequiresDocumentation,
@@ -33,7 +36,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.PublicProcedureRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.PublicProcedureRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.PublicProcedureRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor WriteToFlowFieldRequiresComment = new(
         id: DiagnosticIds.WriteToFlowFieldRequiresComment,
@@ -43,7 +47,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.WriteToFlowFieldRequiresCommentDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.WriteToFlowFieldRequiresComment));
+        helpLinkUri: GetHelpUri(DiagnosticIds.WriteToFlowFieldRequiresComment),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor XmlDocumentationProcedureConsistency = new(
         id: DiagnosticIds.XmlDocumentationProcedureConsistency,
@@ -53,7 +58,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.XmlDocumentationProcedureConsistencyDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.XmlDocumentationProcedureConsistency));
+        helpLinkUri: GetHelpUri(DiagnosticIds.XmlDocumentationProcedureConsistency),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor InternalProcedureRequiresDocumentation = new(
         id: DiagnosticIds.InternalProcedureRequiresDocumentation,
@@ -63,7 +69,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: DocumentationCopAnalyzers.InternalProcedureRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PublicObjectRequiresDocumentation = new(
         id: DiagnosticIds.PublicObjectRequiresDocumentation,
@@ -73,7 +80,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.PublicObjectRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.PublicObjectRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.PublicObjectRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor InternalObjectRequiresDocumentation = new(
         id: DiagnosticIds.InternalObjectRequiresDocumentation,
@@ -83,7 +91,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: DocumentationCopAnalyzers.InternalObjectRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InternalObjectRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InternalObjectRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EventRequiresDocumentation = new(
         id: DiagnosticIds.EventRequiresDocumentation,
@@ -93,7 +102,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: DocumentationCopAnalyzers.EventRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EventRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EventRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor InternalEventRequiresDocumentation = new(
         id: DiagnosticIds.InternalEventRequiresDocumentation,
@@ -103,7 +113,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: DocumentationCopAnalyzers.InternalEventRequiresDocumentationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InternalEventRequiresDocumentation));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InternalEventRequiresDocumentation),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PragmaDisableRequiresComment = new(
         id: DiagnosticIds.PragmaDisableRequiresComment,

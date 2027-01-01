@@ -22,6 +22,7 @@ Target frameworks, LangVersion, nullable enforcement and conditional package ref
 - `Permissions/` — the permission model shared by AC0031 and AC0032 (`RequiredPermissionDetector`, `PermissionResolver`, `DataTransferOperations`, `DataTransferTableResolver`) and the AZ AL Dev Tools-compatible ordering used by FC0004 (`PermissionEntryComparer`, `NaturalStringComparer`). Why `DataTransferOperations` stays out of `MethodOperationMap`: its XML doc. What an unresolvable `DataTransfer` obliges a cop to do: `.claude/rules/diagnostics/ac0032-table-data-access-unused-permissions.md`.
 - `FlowTerminatingBuiltIns.cs` — classifies `Dialog.Error`, `Table.FieldError` and `FieldRef.FieldError` by exact built-in class and method (`symbol-resolution.md`). Collectible `Error(ErrorInfo)` is deliberately treated as terminating because collectibility depends on the enclosing `ErrorBehavior::Collect` scope.
 - `RecordMethodClassification.cs` — `.claude/rules/record-method-classification.md`.
+- `DiagnosticTags.cs` — custom tags for `DiagnosticDescriptor.CustomTags`. `SkipObsolete` declares that the rule's callbacks start with the `IsObsolete()` guard or an equivalent symbol check; the pairing is explained in `.claude/rules/analyzer-development.md`.
 - `Constants.cs` — permission-set XPath and the label property names that mirror the SDK's `LabelPropertyHelper`.
 
 ## Why Reflection Is Used Everywhere
