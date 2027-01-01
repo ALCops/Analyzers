@@ -23,7 +23,7 @@ catch (InvalidOperationException e)
 static int Usage()
 {
     Console.Error.WriteLine("""
-        BcAppsScan: run ALCops analyzers over an AL source corpus and compare two runs.
+        BcAppsScan: run ALCops analyzers over an AL source folder (the pinned W1 Base Application of microsoft/BCApps) and compare two runs.
 
         run  --source <folder> --symbols <folder> --analyzers <dll>[;<dll>...] --ids <ID[,ID...]|all> --out <file> [--errors]
              Compiles every .al file under --source (an app.json there supplies the manifest and the dependencies,

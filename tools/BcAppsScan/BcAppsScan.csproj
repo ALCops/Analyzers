@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        Runs ALCops analyzers over a Business Central source corpus (the pinned Base Application snapshot) and
-        compares two runs. Internal tooling: not part of ALCops.sln, not packed, net10.0 only.
+        Runs ALCops analyzers over the pinned W1 Base Application of microsoft/BCApps and compares two runs. Internal tooling: not part of ALCops.sln, not packed, net10.0 only.
         See .claude/rules/bcapps-scan.md and README.md.
     -->
     <PropertyGroup>

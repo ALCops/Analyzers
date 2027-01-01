@@ -1,9 +1,9 @@
 {
-  "$comment": "The pin of the BCApps scan: one corpus commit, one application folder, exact symbol packages. Counts are comparable only on the same pin; bump it in a pull request of its own. See .claude/rules/bcapps-scan.md.",
-  "repository": "https://github.com/StefanMaron/MSDyn365BC.Sandbox.Code.History",
-  "commit": "b89e7826eea920922081c8c5519a32e481c7f851",
-  "label": "w1-29.2.59433.60594",
-  "folder": "Base Application",
+  "$comment": "The pin of the BCApps scan: one commit of microsoft/BCApps, the folder of the W1 Base Application in it, and the exact symbol packages. Counts are comparable only on the same pin; bump it in a pull request of its own, to the commit that updates the BCArtifact version on the release branch of the minor the symbols belong to. See .claude/rules/bcapps-scan.md.",
+  "repository": "https://github.com/microsoft/BCApps.git",
+  "commit": "a2594fea6f79eaadf739c17ff69cd5d38f7424d5",
+  "label": "w1-29.2.59433.60489",
+  "folder": "src/Layers/W1/BaseApp",
   "symbolFeed": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json",
   "symbols": [
     { "id": "Microsoft.Platform.symbols", "version": "29.0.59842" },

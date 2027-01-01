@@ -6,7 +6,7 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 namespace ALCops.BcAppsScan;
 
 /// <summary>
-/// <c>run</c>: compiles the corpus once, runs every analyzer that owns a requested diagnostic ID and writes one
+/// <c>run</c>: compiles the source folder once, runs every analyzer that owns a requested diagnostic ID and writes one
 /// sorted line per reported diagnostic, so that two runs compare with <see cref="DiffCommand"/>.
 /// </summary>
 internal static class RunCommand

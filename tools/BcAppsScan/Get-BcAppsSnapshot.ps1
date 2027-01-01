@@ -1,32 +1,30 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Extracts the pinned Base Application snapshot of the Business Central source corpus into a folder.
+    Checks the pinned W1 Base Application of microsoft/BCApps out into a folder.
 
 .DESCRIPTION
-    Reads pin.json next to this script (repository, commit, folder). With -LocalRepo pointing at a local clone
-    that holds the commit, the folder is archived from that clone. Without one, the commit alone is fetched shallowly
-    into <Destination>/.repo, so no full clone of the corpus is needed. A snapshot.json marker in the destination
-    records the extracted commit; the script returns at once when it matches. Nothing is written into this repository.
+    Reads pin.json next to this script (repository, commit, folder). The destination becomes a sparse, blobless,
+    depth-one checkout of that one commit that holds only the pinned folder, so no clone of BCApps is needed and
+    nothing of it is written into this repository. With -LocalRepo pointing at a clone that holds the commit, the
+    folder is archived from that clone instead. A snapshot.json marker in the destination records the commit; the
+    script returns at once when it matches.
 
 .PARAMETER Destination
-    Folder that receives the snapshot as <Destination>/<folder from pin.json>.
+    Folder that receives the source as <Destination>/<folder from pin.json>.
 
 .PARAMETER LocalRepo
-    Optional local clone of the corpus repository (saves the shallow fetch).
+    Optional local clone of microsoft/BCApps (saves the fetch; the commit is fetched into it when missing).
 
 .PARAMETER Commit
-    Overrides the pinned commit, for a one-off comparison on another snapshot.
-
-.PARAMETER RepoCache
-    Where the shallow fetch lands when no -LocalRepo is given; defaults to <Destination>/.repo.
+    Overrides the pinned commit, for a one-off comparison on another commit. A full 40-character hash: GitHub
+    refuses to serve an abbreviated one.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string]$Destination,
     [string]$LocalRepo,
-    [string]$Commit,
-    [string]$RepoCache
+    [string]$Commit
 )
 
 Set-StrictMode -Version Latest
@@ -35,7 +33,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'pin.json') | ConvertFrom-Json
 if (-not $Commit) { $Commit = $pin.commit }
-# git archive resolves a relative output path against the repository, not against this folder.
+# git resolves a relative path against its repository, not against this folder.
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 $target = Join-Path $Destination $pin.folder
 $marker = Join-Path $Destination 'snapshot.json'
@@ -49,33 +47,37 @@ if ((Test-Path -LiteralPath $marker) -and (Test-Path -LiteralPath $target)) {
 }
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-# The marker goes first: an extraction that stops halfway must not leave a marker next to a partial snapshot.
+# The marker goes first: a checkout that stops halfway must not leave a marker next to a partial snapshot.
 if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 
 if ($LocalRepo) {
-    $repo = $LocalRepo
-    git -C $repo cat-file -e "$Commit^{commit}" 2>$null
+    git -C $LocalRepo cat-file -e "$Commit^{commit}" 2>$null
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Commit $Commit is not in $repo; fetching it"
-        git -C $repo fetch --quiet origin $Commit
-        if ($LASTEXITCODE -ne 0) { throw "git fetch of $Commit into $repo failed" }
+        Write-Host "Commit $Commit is not in $LocalRepo; fetching it"
+        git -C $LocalRepo fetch --quiet origin $Commit
+        if ($LASTEXITCODE -ne 0) { throw "git fetch of $Commit into $LocalRepo failed" }
     }
+    $zip = Join-Path $Destination 'snapshot.zip'
+    git -C $LocalRepo archive --format=zip "--output=$zip" $Commit $pin.folder
+    if ($LASTEXITCODE -ne 0) { throw "git archive of '$($pin.folder)' at $Commit failed" }
+    Expand-Archive -LiteralPath $zip -DestinationPath $Destination -Force
+    Remove-Item -LiteralPath $zip
 } else {
-    $repo = if ($RepoCache) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($RepoCache) } else { Join-Path $Destination '.repo' }
-    if (-not (Test-Path -LiteralPath (Join-Path $repo '.git'))) {
-        git init --quiet $repo
-        git -C $repo remote add origin $pin.repository
+    # A sparse cone of one folder on a blobless, depth-one fetch: the checkout pulls only the blobs of that folder.
+    if (-not (Test-Path -LiteralPath (Join-Path $Destination '.git'))) {
+        git init --quiet $Destination
+        git -C $Destination remote add origin $pin.repository
+        git -C $Destination sparse-checkout init --cone
     }
-    git -C $repo fetch --quiet --depth 1 origin $Commit
+    git -C $Destination sparse-checkout set $pin.folder
+    git -C $Destination fetch --quiet --depth 1 --filter=blob:none origin $Commit
     if ($LASTEXITCODE -ne 0) { throw "git fetch --depth 1 of $Commit from $($pin.repository) failed" }
+    # --force: the pinned folder was just removed from the working tree, and a plain checkout keeps such deletions.
+    git -C $Destination checkout --quiet --force --detach FETCH_HEAD
+    if ($LASTEXITCODE -ne 0) { throw "git checkout of $Commit failed" }
 }
 
-$zip = Join-Path $Destination 'snapshot.zip'
-git -C $repo archive --format=zip "--output=$zip" $Commit $pin.folder
-if ($LASTEXITCODE -ne 0) { throw "git archive of '$($pin.folder)' at $Commit failed" }
-Expand-Archive -LiteralPath $zip -DestinationPath $Destination -Force
-Remove-Item -LiteralPath $zip
 $count = (Get-ChildItem -LiteralPath $target -Recurse -Filter '*.al' | Measure-Object).Count
 [ordered]@{ commit = $Commit; folder = $pin.folder; files = $count } | ConvertTo-Json | Set-Content -LiteralPath $marker
-Write-Host "Snapshot $Commit extracted to $target ($count .al files)"
+Write-Host "Snapshot $Commit checked out to $target ($count .al files)"

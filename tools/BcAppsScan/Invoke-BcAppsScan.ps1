@@ -1,10 +1,10 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Runs ALCops analyzers over the pinned Base Application snapshot and writes one line per diagnostic.
+    Runs ALCops analyzers over the pinned W1 Base Application of microsoft/BCApps and writes one line per diagnostic.
 
 .DESCRIPTION
-    Prepares the snapshot and the symbols under -CacheRoot (Get-BcAppsSnapshot.ps1, Get-BcAppsSymbols.ps1), builds
+    Prepares the checkout and the symbols under -CacheRoot (Get-BcAppsSnapshot.ps1, Get-BcAppsSymbols.ps1), builds
     the BcAppsScan tool in Release and runs `BcAppsScan run`. Run it once with the analyzer assemblies built from
     main and once with those built from the branch, then compare the two result files with `BcAppsScan diff`.
 
@@ -18,14 +18,14 @@
     Result file.
 
 .PARAMETER CacheRoot
-    Where the snapshot, the symbols and the fetched corpus commit live, one folder per pin. Defaults to the user's
-    local application data (Windows) or ~/.cache (elsewhere); never inside the repository.
+    Where the checkout of the pinned commit and the symbols live, one folder per pin. Defaults to the user's local
+    application data (Windows) or ~/.cache (elsewhere); never inside the repository.
 
 .PARAMETER LocalRepo
-    Optional local clone of the corpus repository.
+    Optional local clone of microsoft/BCApps (saves the fetch).
 
 .PARAMETER Errors
-    Print the first compiler errors of the snapshot (useful only when the symbols look wrong).
+    Print the first compiler errors of the source (useful only when the symbols look wrong).
 
 .EXAMPLE
     pwsh tools/BcAppsScan/Invoke-BcAppsScan.ps1 -Analyzers src/ALCops.PlatformCop/bin/Release/net10.0/ALCops.PlatformCop.dll -Ids PC0040,PC0041 -Out after.txt
@@ -53,10 +53,10 @@ $pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'pin.json') | Conv
 $Analyzers = @($Analyzers | ForEach-Object { $_ -split '[,;]' } | Where-Object { $_ })
 $Ids = @($Ids | ForEach-Object { $_ -split '[,;]' } | Where-Object { $_ })
 
-# One snapshot and one symbol folder per pin, so that a pin change never resolves the other pin's files.
+# One checkout and one symbol folder per pin, so that a pin change never resolves the other pin's files.
 $snapshotFolder = Join-Path $CacheRoot "snapshot/$($pin.label)"
 $symbolsFolder = Join-Path $CacheRoot "symbols/$($pin.label)"
-$snapshotArguments = @{ Destination = $snapshotFolder; RepoCache = Join-Path $CacheRoot 'repo' }
+$snapshotArguments = @{ Destination = $snapshotFolder }
 if ($LocalRepo) { $snapshotArguments.LocalRepo = $LocalRepo }
 & (Join-Path $PSScriptRoot 'Get-BcAppsSnapshot.ps1') @snapshotArguments
 & (Join-Path $PSScriptRoot 'Get-BcAppsSymbols.ps1') -Destination $symbolsFolder
