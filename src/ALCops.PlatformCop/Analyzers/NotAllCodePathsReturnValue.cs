@@ -337,6 +337,12 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         return forRangeStates;
                     }
 
+                    // The initial value is assigned to the loop variable even when the body never runs.
+                    if (hasNamedReturn && IsNamedReturnOrField(forLoop.LoopVariable, returnVariableName))
+                    {
+                        forRangeStates = ImmutableHashSet.Create(true);
+                    }
+
                     var forBodyStates = AnalyzeLoopBody(
                         forLoop.Body,
                         forRangeStates,
@@ -536,9 +542,11 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     hasNamedReturn,
                     returnVariableName);
 
-                // Only `and`/`or` can skip the right operand.
+                // `and`/`or` can skip the right operand. So can a range in a list: the upper bound is
+                // compared only when the value is not below the lower bound.
                 var isShortCircuit = condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalAndExpression)
-                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression);
+                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression)
+                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.RangeExpression);
 
                 return isShortCircuit ? leftStates.Union(rightStates) : rightStates;
             }
@@ -585,6 +593,30 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                 return AnalyzeInvocationWithOperands(call, states, hasNamedReturn, returnVariableName);
             }
 
+            switch (condition)
+            {
+                case IInListExpression inList:
+                    return AnalyzeInList(inList, states, hasNamedReturn, returnVariableName);
+
+                case IFieldAccess { Instance: IOperation instance }:
+                    return AnalyzeCondition(instance, states, hasNamedReturn, returnVariableName);
+
+                case ITextIndexAccess textIndex:
+                    states = AnalyzeCondition(textIndex.TextExpression, states, hasNamedReturn, returnVariableName);
+
+                    return AnalyzeCondition(textIndex.Index, states, hasNamedReturn, returnVariableName);
+
+                case IArrayElementReferenceExpression arrayElement:
+                    states = AnalyzeCondition(arrayElement.ArrayReference, states, hasNamedReturn, returnVariableName);
+
+                    foreach (var index in arrayElement.Indexes)
+                    {
+                        states = AnalyzeCondition(index, states, hasNamedReturn, returnVariableName);
+                    }
+
+                    return states;
+            }
+
             // Look for calls before scanning the syntax: the `Rec` receiver the binder inserts for a bare
             // call has the whole object declaration as its syntax.
             var invocations = condition.DescendantsAndSelf().OfType<IInvocationExpression>().ToList();
@@ -600,6 +632,21 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
 
             return states;
+        }
+
+        // `Value in [A, B]` compares like `(Value = A) or (Value = B)`: the value and the first item are
+        // always evaluated, a later item only when the earlier ones do not match.
+        private static ImmutableHashSet<bool> AnalyzeInList(
+            IInListExpression inList,
+            ImmutableHashSet<bool> states,
+            bool hasNamedReturn,
+            string returnVariableName)
+        {
+            states = AnalyzeCondition(inList.Value, states, hasNamedReturn, returnVariableName);
+
+            return inList.List.FirstOrDefault() is IOperation firstItem
+                ? AnalyzeCondition(firstItem, states, hasNamedReturn, returnVariableName)
+                : states;
         }
 
         private ImmutableHashSet<bool> AnalyzeLoopBody(
