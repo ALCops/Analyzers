@@ -139,12 +139,8 @@ public static class OperationSafeExtensions
             return instance.Type as ITableTypeSymbol;
         }
 
-        // A field symbol is a type symbol itself, so the containing type of a field trigger is the field, not the table.
-        var containingType = containingSymbol?.ContainingType;
-        if (containingType is IFieldSymbol field)
-            containingType = field.ContainingType;
-
         // The SDK models a field as a type, so the containing type of a field trigger is the field, not its table.
+        var containingType = containingSymbol?.ContainingType;
         if (containingType is IFieldSymbol field)
             containingType = field.ContainingType;
 
