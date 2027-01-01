@@ -207,9 +207,12 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.BinaryOperationKind>(nameof(NavCodeAnalysis.BinaryOperationKind.BooleanConditionalOr)));
         private static readonly Lazy<NavCodeAnalysis.BinaryOperationKind> _booleanOr =
             new(() => ParseEnum<NavCodeAnalysis.BinaryOperationKind>(nameof(NavCodeAnalysis.BinaryOperationKind.BooleanOr)));
+        private static readonly Lazy<NavCodeAnalysis.BinaryOperationKind> _integerSubtract =
+            new(() => ParseEnum<NavCodeAnalysis.BinaryOperationKind>(nameof(NavCodeAnalysis.BinaryOperationKind.IntegerSubtract)));
 
         public static NavCodeAnalysis.BinaryOperationKind BooleanConditionalOr => _booleanConditionalOr.Value;
         public static NavCodeAnalysis.BinaryOperationKind BooleanOr => _booleanOr.Value;
+        public static NavCodeAnalysis.BinaryOperationKind IntegerSubtract => _integerSubtract.Value;
     }
 
     /// <summary>
