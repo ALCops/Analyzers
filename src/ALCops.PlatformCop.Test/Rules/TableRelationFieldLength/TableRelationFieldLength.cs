@@ -31,11 +31,12 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TableRelationImplicitFieldPrimaryKeyWithNamespace")]
         [TestCase("TableRelationSynthesizedPrimaryKey")]
         [TestCase("TableExtRelationLonger")]
+        [TestCase("TableRelationLongerInTableExtension")]
         [TestCase("TableRelationWithNamespace")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["TableExtRelationLonger"],
+                ["TableExtRelationLonger", "TableRelationLongerInTableExtension"],
                 testCase,
                 "13.0",
                 "No support for tableextensions when target itself is already declared in the same module");
