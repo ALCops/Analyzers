@@ -109,6 +109,7 @@ Not pinned:
 ## Known issues
 
 - On SDKs without `MangleIntoValidXmlIdentifier` the rule produces nothing at all.
+- The obsolete guard covers the page or page extension; an obsolete field control inside a live one is still reported.
 - Collisions caused by space→underscore are also caught by the compiler's AL0757 (MetadataName maps spaces the same way); the redundant warning is acceptable.
 
 - For a base page or sibling extension from an `.app` package, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
