@@ -208,26 +208,12 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
         /// </summary>
         private static ISymbol? GetVariable(IOperation operation)
         {
-            operation = operation.UnwrapConversions();
-
-            var thisKind = EnumProvider.OperationKind.ThisReference;
-            if (thisKind != default && operation.Kind == thisKind)
-                return (operation.Type as IRecordTypeSymbol)?.OriginalDefinition;
-
-            // GetSymbolSafe returns null for an xmlport element.
-            if (operation is IXmlPortNodeAccess xmlPortNodeAccess)
-                return xmlPortNodeAccess.XmlPortNodeSymbol;
-
-            var symbol = operation.GetSymbolSafe();
-            if (symbol?.Kind == EnumProvider.SymbolKind.LocalVariable)
-                return symbol;
-
-            if (symbol?.Kind != EnumProvider.SymbolKind.GlobalVariable)
-                return null;
-
-            return symbol.IsSynthesized && SemanticFacts.IsSameName(symbol.Name, "Rec")
-                ? (operation.Type as IRecordTypeSymbol)?.OriginalDefinition
-                : symbol;
+            var symbol = operation.GetRecordSymbol();
+            return symbol is ITableTypeSymbol or IXmlPortNodeSymbol ||
+                symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ||
+                symbol?.Kind == EnumProvider.SymbolKind.GlobalVariable
+                    ? symbol
+                    : null;
         }
 
         #region Control flow
