@@ -388,6 +388,8 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                             // Never longer than its source text, whatever the length argument says
                             if (invocation.Arguments.Length == 3)
                                 return Math.Min(CalculateBuiltInMethodResultLength(invocation, 2, ref isError), GetDeclaredLength(invocation.Arguments[0].Value));
+                            if (invocation.Arguments.Length == 2)
+                                return GetDeclaredLength(invocation.Arguments[0].Value);
                             break;
                         case "format":
                             return 0;
@@ -399,6 +401,8 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                         case "substring":
                             if (invocation.Arguments.Length >= 2)
                                 return Math.Min(CalculateBuiltInMethodResultLength(invocation, 1, ref isError), GetDeclaredLength(invocation.Instance));
+                            if (invocation.Arguments.Length == 1)
+                                return GetDeclaredLength(invocation.Instance);
                             break;
                         case "strsubstno":
                             if (invocation.Arguments.Length > 0)
@@ -490,14 +494,14 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 }
                 break;
         }
-        if (TryGetStrLenBound(operation) is int strLenBound)
-            return strLenBound;
+        if (TryGetLengthBound(operation) is int lengthBound)
+            return lengthBound;
 
         return TryGetLength(invocation, lengthArgPos) ?? invocation.Type.GetTypeLength(ref isError);
     }
 
-    // The highest value of StrLen(Text) or StrLen(Text) - <literal>, or null when the text has no declared length or the operation is something else
-    private static int? TryGetStrLenBound(IOperation operation)
+    // The highest value of StrLen(Text) or MaxStrLen(Text), also with literals subtracted from it, or null when the text has no declared length or the operation is something else
+    private static int? TryGetLengthBound(IOperation operation)
     {
         operation = operation.UnwrapConversions();
 
@@ -505,16 +509,15 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
         if (operation is IBinaryOperatorExpression subtraction &&
             subtraction.BinaryOperationKind == EnumProvider.BinaryOperationKind.IntegerSubtract &&
             subtraction.RightOperand.UnwrapConversions() is { ConstantValue: { HasValue: true, Value: int and >= 0 and var subtrahend } } right &&
-            right.Kind == EnumProvider.OperationKind.LiteralExpression &&
-            subtraction.LeftOperand.UnwrapConversions() is IInvocationExpression minuend)
+            right.Kind == EnumProvider.OperationKind.LiteralExpression)
         {
-            return TryGetStrLenBound(minuend) is int bound ? Math.Max(0, bound - subtrahend) : null;
+            return TryGetLengthBound(subtraction.LeftOperand) is int bound ? Math.Max(0, bound - subtrahend) : null;
         }
 
         if (operation is not IInvocationExpression { Arguments.Length: 1 } invocation ||
             invocation.TargetMethod is not IMethodSymbol method ||
             method.ContainingSymbol?.Kind != EnumProvider.SymbolKind.Class ||
-            !SemanticFacts.IsSameName(method.Name, "strlen"))
+            !(SemanticFacts.IsSameName(method.Name, "strlen") || SemanticFacts.IsSameName(method.Name, "maxstrlen")))
         {
             return null;
         }
