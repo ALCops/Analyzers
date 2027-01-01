@@ -16,13 +16,13 @@ dotnet tools/CorpusGate/bin/Release/net10.0/CorpusGate.dll diff --before before.
 
 `Invoke-CorpusGate.ps1` extracts the pinned snapshot and downloads the pinned symbols into a cache outside the
 repository (`-CacheRoot`; a local clone of the corpus can be passed with `-CorpusRepo` to skip the shallow fetch),
-builds the tool and runs it. Several assemblies are separated by `;` in `--analyzers`; `-Ids all` reports every
+builds the tool and runs it; the cache holds one snapshot and one symbol folder per pin. Several assemblies are separated by `;` (or `,`) in `-Analyzers`; `-Ids all` reports every
 diagnostic the assemblies own, which is the way to re-baseline after a change to `ALCops.Common`.
 
 A result file has one sorted line per diagnostic, `path(line,col): ID message`, so two files diff cleanly. `diff`
 prints the markdown table for the pull request body and up to `--sample` new and removed lines per changed ID.
 
-Exit codes of `run`: 0 clean, 2 usage error, 3 an analyzer threw (the `AD0001` lines are in the result file).
+Exit codes of `run`: 0 clean (an ID no analyzer owns is a warning and yields no lines, the empty baseline of a new rule), 1 an analyzer assembly did not load, 2 usage error, 3 an analyzer threw (the `AD` lines are in the result file).
 
 ## The pin
 

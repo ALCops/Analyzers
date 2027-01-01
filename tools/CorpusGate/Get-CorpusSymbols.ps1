@@ -22,6 +22,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'corpus.json') | ConvertFrom-Json
+# ZipFile resolves a relative path against the process directory, not against the PowerShell location.
+$Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 $index = Invoke-RestMethod -Uri $pin.symbolFeed
 $baseAddress = ($index.resources | Where-Object { $_.'@type' -like 'PackageBaseAddress/*' } | Select-Object -First 1).'@id'

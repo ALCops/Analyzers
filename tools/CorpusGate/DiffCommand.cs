@@ -3,32 +3,35 @@ using System.Globalization;
 namespace ALCops.CorpusGate;
 
 /// <summary>
-/// <c>diff</c>: compares two result files of <see cref="RunCommand"/> and prints the markdown that goes into a
-/// pull request body: counts per diagnostic ID, then samples of the new and the removed lines.
+/// <c>diff</c>: compares two result files of <see cref="RunCommand"/> as multisets (a diagnostic reported twice
+/// at one location counts twice) and prints the markdown that goes into a pull request body: counts per
+/// diagnostic ID, then samples of the new and the removed lines.
 /// </summary>
 internal static class DiffCommand
 {
     public static int Execute(string[] args)
     {
-        var arguments = Arguments.Parse(args);
-        var before = File.ReadAllLines(arguments.Require("before")).ToHashSet(StringComparer.Ordinal);
-        var after = File.ReadAllLines(arguments.Require("after")).ToHashSet(StringComparer.Ordinal);
+        var arguments = Arguments.Parse(args, "before", "after", "sample");
+        var before = Count(File.ReadAllLines(arguments.Require("before")));
+        var after = Count(File.ReadAllLines(arguments.Require("after")));
         var sample = int.Parse(arguments.Optional("sample") ?? "5", CultureInfo.InvariantCulture);
 
-        var beforeById = GroupById(before);
-        var afterById = GroupById(after);
-        var ids = beforeById.Keys.Concat(afterById.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var ids = before.Keys.Concat(after.Keys)
+            .Select(DiagnosticLine.IdOf)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
         Console.WriteLine("| Rule | Before | After | New | Removed |");
         Console.WriteLine("|---|---:|---:|---:|---:|");
         var changes = new List<(string Id, List<string> New, List<string> Removed)>();
         foreach (var id in ids)
         {
-            var beforeLines = beforeById.GetValueOrDefault(id, []);
-            var afterLines = afterById.GetValueOrDefault(id, []);
-            var added = afterLines.Where(line => !before.Contains(line)).Order(StringComparer.Ordinal).ToList();
-            var removed = beforeLines.Where(line => !after.Contains(line)).Order(StringComparer.Ordinal).ToList();
-            Console.WriteLine($"| {id} | {beforeLines.Count} | {afterLines.Count} | {added.Count} | {removed.Count} |");
+            var beforeLines = before.Where(pair => DiagnosticLine.IdOf(pair.Key) == id).ToList();
+            var afterLines = after.Where(pair => DiagnosticLine.IdOf(pair.Key) == id).ToList();
+            var added = Surplus(afterLines, before);
+            var removed = Surplus(beforeLines, after);
+            Console.WriteLine($"| {id} | {beforeLines.Sum(pair => pair.Value)} | {afterLines.Sum(pair => pair.Value)} | {added.Count} | {removed.Count} |");
             if (added.Count > 0 || removed.Count > 0)
             {
                 changes.Add((id, added, removed));
@@ -44,8 +47,23 @@ internal static class DiffCommand
         return 0;
     }
 
-    private static Dictionary<string, List<string>> GroupById(HashSet<string> lines)
-        => lines.GroupBy(DiagnosticLine.IdOf, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+    private static Dictionary<string, int> Count(string[] lines)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in lines.Where(line => line.Length > 0))
+        {
+            counts[line] = counts.GetValueOrDefault(line) + 1;
+        }
+
+        return counts;
+    }
+
+    /// <summary>The lines of one side that the other side has fewer of, repeated once per missing occurrence.</summary>
+    private static List<string> Surplus(List<KeyValuePair<string, int>> side, Dictionary<string, int> other)
+        => side
+            .SelectMany(pair => Enumerable.Repeat(pair.Key, Math.Max(0, pair.Value - other.GetValueOrDefault(pair.Key))))
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     private static void PrintSample(string title, List<string> lines, int sample)
     {

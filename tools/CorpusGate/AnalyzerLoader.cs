@@ -9,7 +9,8 @@ namespace ALCops.CorpusGate;
 /// Loads analyzer assemblies by path and instantiates every analyzer that owns a requested diagnostic ID.
 /// A cop assembly resolves <c>ALCops.Common</c> from its own folder, and some analyzers resolve
 /// <c>Microsoft.Dynamics.Nav.Analyzers.Common</c>, which ships beside the SDK but is not referenced by this tool:
-/// both are probed by simple name when the runtime asks for them.
+/// both are probed by simple name when the runtime asks for them. A type that fails to load fails the run:
+/// an analyzer that silently disappears would show up as removed hits.
 /// </summary>
 internal static class AnalyzerLoader
 {
@@ -26,7 +27,7 @@ internal static class AnalyzerLoader
         var analyzers = ImmutableArray.CreateBuilder<DiagnosticAnalyzer>();
         foreach (var path in assemblyPaths)
         {
-            foreach (var type in LoadableTypes(Assembly.LoadFrom(path)))
+            foreach (var type in LoadTypes(Assembly.LoadFrom(path)))
             {
                 if (type.IsAbstract || !typeof(DiagnosticAnalyzer).IsAssignableFrom(type))
                 {
@@ -63,7 +64,7 @@ internal static class AnalyzerLoader
         return null;
     }
 
-    private static IEnumerable<Type> LoadableTypes(Assembly assembly)
+    private static Type[] LoadTypes(Assembly assembly)
     {
         try
         {
@@ -71,7 +72,13 @@ internal static class AnalyzerLoader
         }
         catch (ReflectionTypeLoadException e)
         {
-            return e.Types.OfType<Type>();
+            var reasons = e.LoaderExceptions
+                .Select(x => x?.Message)
+                .Where(m => !string.IsNullOrEmpty(m))
+                .Distinct(StringComparer.Ordinal)
+                .Take(5);
+            throw new InvalidOperationException(
+                $"{assembly.Location}: {e.LoaderExceptions.Length} type(s) failed to load (built against another SDK version, or a dependency is missing next to it): {string.Join(" | ", reasons)}");
         }
     }
 }

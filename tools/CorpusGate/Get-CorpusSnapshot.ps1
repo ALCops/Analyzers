@@ -17,12 +17,16 @@
 
 .PARAMETER Commit
     Overrides the pinned commit, for a one-off comparison on another snapshot.
+
+.PARAMETER RepoCache
+    Where the shallow fetch lands when no -CorpusRepo is given; defaults to <Destination>/.repo.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string]$Destination,
     [string]$CorpusRepo,
-    [string]$Commit
+    [string]$Commit,
+    [string]$RepoCache
 )
 
 Set-StrictMode -Version Latest
@@ -31,6 +35,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'corpus.json') | ConvertFrom-Json
 if (-not $Commit) { $Commit = $pin.commit }
+# git archive resolves a relative output path against the repository, not against this folder.
+$Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 $target = Join-Path $Destination $pin.folder
 $marker = Join-Path $Destination 'snapshot.json'
 
@@ -43,6 +49,8 @@ if ((Test-Path -LiteralPath $marker) -and (Test-Path -LiteralPath $target)) {
 }
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+# The marker goes first: an extraction that stops halfway must not leave a marker next to a partial snapshot.
+if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 
 if ($CorpusRepo) {
@@ -54,7 +62,7 @@ if ($CorpusRepo) {
         if ($LASTEXITCODE -ne 0) { throw "git fetch of $Commit into $repo failed" }
     }
 } else {
-    $repo = Join-Path $Destination '.repo'
+    $repo = if ($RepoCache) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($RepoCache) } else { Join-Path $Destination '.repo' }
     if (-not (Test-Path -LiteralPath (Join-Path $repo '.git'))) {
         git init --quiet $repo
         git -C $repo remote add origin $pin.repository

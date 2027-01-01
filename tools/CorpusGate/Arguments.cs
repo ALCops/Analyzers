@@ -8,8 +8,9 @@ internal sealed class Arguments
     private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
     private readonly HashSet<string> _flags = new(StringComparer.Ordinal);
 
-    public static Arguments Parse(string[] args)
+    public static Arguments Parse(string[] args, params string[] names)
     {
+        var known = names.ToHashSet(StringComparer.Ordinal);
         var result = new Arguments();
         for (var i = 0; i < args.Length; i++)
         {
@@ -20,6 +21,11 @@ internal sealed class Arguments
             }
 
             var name = arg[2..];
+            if (!known.Contains(name))
+            {
+                throw new ArgumentException($"unknown option '--{name}'");
+            }
+
             if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
             {
                 result._values[name] = args[++i];

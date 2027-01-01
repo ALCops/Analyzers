@@ -11,12 +11,12 @@ namespace ALCops.CorpusGate;
 /// </summary>
 internal static class RunCommand
 {
-    /// <summary>The SDK reports an analyzer that threw under this ID; the gate treats it as a defect, never as noise.</summary>
-    private const string AnalyzerExceptionId = "AD0001";
+    /// <summary>The SDK reports an analyzer that threw, or could not be loaded, under IDs with this prefix; the gate treats them as defects, never as noise.</summary>
+    private const string AnalyzerInfrastructurePrefix = "AD";
 
     public static async Task<int> ExecuteAsync(string[] args)
     {
-        var arguments = Arguments.Parse(args);
+        var arguments = Arguments.Parse(args, "source", "symbols", "analyzers", "ids", "out", "errors");
         var sourceRoot = Path.GetFullPath(arguments.Require("source"));
         var symbolsFolder = Path.GetFullPath(arguments.Require("symbols"));
         var assemblyPaths = arguments.Require("analyzers")
@@ -29,16 +29,25 @@ internal static class RunCommand
         var outFile = Path.GetFullPath(arguments.Require("out"));
         var all = requestedIds.Contains("all");
 
+        // A stale result file must never survive a failed run: a later diff would compare old data.
+        Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
+        File.Delete(outFile);
+
         var analyzers = AnalyzerLoader.Load(assemblyPaths, all ? null : requestedIds);
-        if (analyzers.Length == 0)
+        var ownedIds = analyzers.SelectMany(a => a.SupportedDiagnostics).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var ids = all ? ownedIds : requestedIds;
+        foreach (var id in requestedIds.Where(id => !all && !ownedIds.Contains(id)).Order(StringComparer.Ordinal))
         {
-            Console.Error.WriteLine("no analyzer in the given assemblies owns a requested diagnostic ID");
-            return 2;
+            Console.Error.WriteLine($"warning: no analyzer in the given assemblies owns {id}; it yields no lines");
         }
 
-        var ids = all
-            ? analyzers.SelectMany(a => a.SupportedDiagnostics).Select(d => d.Id).ToHashSet(StringComparer.Ordinal)
-            : requestedIds;
+        if (analyzers.Length == 0)
+        {
+            await File.WriteAllLinesAsync(outFile, []).ConfigureAwait(false);
+            Console.WriteLine($"analyzers=0; wrote an empty result to {outFile}");
+            return 0;
+        }
+
         Console.WriteLine($"analyzers={analyzers.Length} ids={string.Join(",", ids.Order(StringComparer.Ordinal))}");
 
         var stopwatch = Stopwatch.StartNew();
@@ -64,15 +73,17 @@ internal static class RunCommand
         Console.WriteLine($"analyze={stopwatch.Elapsed:mm\\:ss} {string.Join(" ", counts)}");
 
         var lines = diagnostics
-            .Where(d => ids.Contains(d.Id) || d.Id == AnalyzerExceptionId)
+            .Where(d => ids.Contains(d.Id) || IsInfrastructure(d))
             .Select(DiagnosticLine.Format)
             .Order(StringComparer.Ordinal)
             .ToList();
-        Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
         await File.WriteAllLinesAsync(outFile, lines).ConfigureAwait(false);
 
-        var exceptions = diagnostics.Count(d => d.Id == AnalyzerExceptionId);
-        Console.WriteLine($"wrote {lines.Count} lines to {outFile}{(exceptions > 0 ? $"; {exceptions} analyzer exception(s) ({AnalyzerExceptionId})" : string.Empty)}");
+        var exceptions = diagnostics.Count(IsInfrastructure);
+        Console.WriteLine($"wrote {lines.Count} lines to {outFile}{(exceptions > 0 ? $"; {exceptions} analyzer exception(s)" : string.Empty)}");
         return exceptions > 0 ? 3 : 0;
     }
+
+    private static bool IsInfrastructure(Diagnostic diagnostic)
+        => diagnostic.Id.StartsWith(AnalyzerInfrastructurePrefix, StringComparison.Ordinal);
 }

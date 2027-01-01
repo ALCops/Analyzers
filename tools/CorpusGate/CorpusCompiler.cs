@@ -45,7 +45,10 @@ internal static class CorpusCompiler
                 references.Add(new SymbolReferenceSpecification("Microsoft", "System", platformVersion, exact: false, Guid.Empty, isPropagated: false, default));
             }
 
-            settings.ProjectInfoCustomizer = info => info.WithSymbolReferences(references);
+            // The workspace attaches a file system rooted at the project's file path; without one, rules that read
+            // app.json, alcops.json, translations or permission files see an empty folder.
+            var manifestPath = Path.Combine(sourceRoot, "app.json");
+            settings.ProjectInfoCustomizer = info => info.WithFilePath(manifestPath).WithSymbolReferences(references);
             Console.WriteLine($"manifest={appManifest.AppName} {appManifest.AppVersion} dependencies={references.Count} manifestDiagnostics={manifestDiagnostics.Count}");
         }
 
