@@ -65,5 +65,5 @@ dotnet test src/ALCops.LinterCop.Test/ --filter "FullyQualifiedName~{RuleName}.H
 
 - `.claude/rules/*.md` — path-scoped guides, auto-loaded when you touch matching files: analyzer development (core rules), SDK analysis scope (how callbacks run), symbol resolution, receiver forms (fields, methods, where `Rec` comes from, implicit primary key), analyzer performance, CodeFixes, testing, Common library, exception harness, record-method classification, settings schema, netstandard2.1, code analysis, release strategy, BC DevTools action.
 - `.claude/rules/diagnostics/{id}-{slug}.md` — one file per rule: purpose, design decisions, deliberate non-reports, known issues, SDK facts, CodeFix decisions.
-- Skills: `/new-analyzer <ID> <ClassName> <Cop>`, `/new-codefix <ID>`, `/fix-false-positive <issue-or-description>`, `/release`.
+- Skills: `/new-analyzer <ID> <ClassName> <Cop>`, `/new-codefix <ID>`, `/fix-false-positive <issue-or-description>`, `/release`, `/issue-loop [--dry-run|--issue n|--triage-only]` (one tick of the unattended backlog loop; `/loop` alone runs it through `.claude/loop.md`; design in `.claude/rules/issue-loop.md`).
 - `REVIEW.md` — what the built-in `/code-review` checks on this repository: house rules with pointers into `.claude/rules/`.
