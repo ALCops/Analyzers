@@ -6,10 +6,9 @@ table 50100 "Sales Line"
         {
             trigger OnValidate()
             begin
-                [|"Line Amount"|] := Quantity * "Unit Price";
+                [|"Unit Price"|] += 1;
+                Rec.[|"Unit Price"|] += 1;
             end;
         }
-        field(2; Quantity; Decimal) { }
-        field(3; "Line Amount"; Decimal) { }
     }
 }

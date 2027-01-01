@@ -542,8 +542,6 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.AssignmentStatement)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _binaryOperatorExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.BinaryOperatorExpression)));
-        private static readonly Lazy<NavCodeAnalysis.OperationKind> _compoundAssignmentStatement =
-            new(() => ParseEnum<NavCodeAnalysis.OperationKind>("CompoundAssignmentStatement"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _conditionalExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>("ConditionalExpression"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _conversionExpression =
@@ -575,7 +573,6 @@ public static class EnumProvider
 
         public static NavCodeAnalysis.OperationKind AssignmentStatement => _assignmentStatement.Value;
         public static NavCodeAnalysis.OperationKind BinaryOperatorExpression => _binaryOperatorExpression.Value;
-        public static NavCodeAnalysis.OperationKind CompoundAssignmentStatement => _compoundAssignmentStatement.Value;
         public static NavCodeAnalysis.OperationKind ConditionalExpression => _conditionalExpression.Value;
         public static NavCodeAnalysis.OperationKind ConversionExpression => _conversionExpression.Value;
         public static NavCodeAnalysis.OperationKind EmptyStatement => _emptyStatement.Value;

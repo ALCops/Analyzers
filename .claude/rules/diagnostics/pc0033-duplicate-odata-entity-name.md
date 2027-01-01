@@ -124,5 +124,5 @@ Not pinned:
 ## Test notes
 
 - Same-module page extension targets are gated on 13.0 and `this` fixtures on 14.0 (`SkipTestIfVersionIsTooLow`). The page extension in the dependency app has the 13.0 gate as well, because its target is in that same app.
-- The `ReferencedPage*` fixtures take their base page from `DependencyProject/` and run twice: as a workspace project (source symbols of another compilation) and as packaged symbols, where the test writes and reads back the symbol reference and serves it through its own `ISymbolReferenceLoader`. RoslynTestKit has no option for the second form.
+- The `ReferencedPage*` fixtures take their base page from `DependencyProject/` and run twice: as a workspace project (source symbols of another compilation) and as packaged symbols, where the test writes and reads back the symbol reference and serves it through its own `ISymbolReferenceLoader` (`PackagedDependency` in the test project). RoslynTestKit has no option for the second form.
 - Fixtures must not rely on names that differ only by space versus underscore (`"PTE No"` vs `PTE_No`): AL0757 makes them a compile error before this rule runs.
