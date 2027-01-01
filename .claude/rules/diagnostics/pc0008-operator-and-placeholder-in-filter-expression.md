@@ -61,6 +61,12 @@ The CodeFix replaces only the argument list and keeps the receiver as written; a
 - `FieldRef.SetFilter('*%1*', MyValue)` is not reported, although it has the same substitution syntax. Its filter expression is the first argument, and the rule reads the second one only.
 - A call without a substitution value (`SetFilter(MyField, '*%1*')`) is reported, although there is nothing to substitute. No fix is offered. `TestPage.Filter.SetFilter` never takes values and falls in the same category.
 
+- The operator and the placeholder are matched across the whole literal, so `'%1|A*'` is reported although the placeholder sits in a term without a wildcard; whether the runtime substitutes per term is unverified (#901).
+
+## Not pinned
+
+- `TestPage.Filter.SetFilter(...)`: reported through the same type gate, no fixture yet.
+
 ## SDK facts
 
 - `SyntaxNodeExtensions.GetIdentifierNameSyntax` returns null for a lone identifier, so it cannot name the method of a bare call.
