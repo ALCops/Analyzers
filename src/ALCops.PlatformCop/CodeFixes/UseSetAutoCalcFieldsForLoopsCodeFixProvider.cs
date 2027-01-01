@@ -191,7 +191,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         ISymbol? variable = GetCall(invocation, semanticModel, cancellationToken) is { } call
             ? GetCalledRecord(call, semanticModel, cancellationToken)
             : null;
-        if (variable is null)
+        if (variable is null || MayBeTemporaryAtRuntime(variable, statement))
             return null;
 
         StatementSyntax? target = FindInsertionTarget(invocation, variable, semanticModel, cancellationToken);
@@ -209,6 +209,16 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
         return new CalcFieldsCall(statement, receiver, argumentList, variable, target);
     }
+
+    /// <summary>
+    /// Whether the record is a current record (identified by its table) that can be temporary without its type
+    /// saying so: in a table or table extension the caller decides, and the <c>Rec</c> of a page extension, a
+    /// request page, and a report or xmlport body is typed as a regular record even when its source table is
+    /// temporary. SetAutoCalcFields does nothing on a temporary record, so the fix would leave the fields
+    /// uncalculated. Only the <c>Rec</c> of a page itself carries the flag, which the analyzer checks.
+    /// </summary>
+    private static bool MayBeTemporaryAtRuntime(ISymbol variable, StatementSyntax statement) =>
+        variable is ITableTypeSymbol && statement.FirstAncestorOrSelf<PageSyntax>() is null;
 
     private static bool HasDirectiveBetween(StatementSyntax first, int end) =>
         first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end))
@@ -504,13 +514,15 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// before it to take effect. Walks outward from the loop: back over the preceding siblings, then the
     /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
     /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
-    /// one. Null when nothing fetches the record, as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
+    /// one. Null when no built-in method fetches the record: a procedure may not fetch it at all, and then the caller
+    /// positioned the record before any call inserted here. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
     /// or when the list may be reset between the fetch and the loop.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
         ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         StatementSyntax? possibleTarget = null;
+        bool hasBuiltInFetch = false;
         StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
             .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
 
@@ -531,13 +543,15 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
 
                 if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
-                    return fetches.Count > 0 ? null : possibleTarget;
+                    return fetches.Count > 0 || !hasBuiltInFetch ? null : possibleTarget;
 
                 if (fetches.Any(node => IsCertainFetch(node, siblings[i], semanticModel, cancellationToken)))
                     return siblings[i];
 
                 if (fetches.Count > 0)
                     possibleTarget = siblings[i];
+
+                hasBuiltInFetch |= fetches.Any(node => IsBuiltInFetch(node, variable, semanticModel, cancellationToken));
             }
 
             StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
@@ -546,7 +560,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             if (enclosing is not null && IsLoop(enclosing)
                 && MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
             {
-                return possibleTarget;
+                return hasBuiltInFetch ? possibleTarget : null;
             }
 
             if (enclosing is IfStatementSyntax or WhileStatementSyntax)
@@ -567,7 +581,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             current = enclosing;
         }
 
-        return possibleTarget;
+        return hasBuiltInFetch ? possibleTarget : null;
     }
 
     /// <summary>
@@ -601,19 +615,21 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private static bool MayFetch(
         SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        if (IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken))
+        if (IsBuiltInFetch(node, variable, semanticModel, cancellationToken))
             return true;
 
         if (GetCall(node, semanticModel, cancellationToken) is not { } call || IsBuiltIn(call))
             return false;
 
-        // An event publisher has no body, so raising it on the record fetches nothing. A publisher that gets the
-        // record as var still counts: a subscriber can fetch it, as in the IsHandled pattern.
-        return (!call.TargetMethod.IsEvent && IsCalledOn(call, variable, semanticModel, cancellationToken))
+        return IsCalledOn(call, variable, semanticModel, cancellationToken)
             || call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
                 && index < call.Arguments.Length
                 && IsVariable(call.Arguments[index].Value, variable)).Any();
     }
+
+    private static bool IsBuiltInFetch(
+        SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken);
 
     // A built-in method that is not in a nested statement always runs with the statement.
     private static bool IsCertainFetch(SyntaxNode fetch, StatementSyntax statement,
