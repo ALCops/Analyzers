@@ -61,7 +61,6 @@ namespace ALCops.PlatformCop.Test
         [TestCase("CompoundAssignmentPageBareSelf")]
         [TestCase("TextIndexAssignmentNamedVariable")]
         [TestCase("TextIndexAssignmentRecSelf")]
-        [TestCase("TextIndexAssignmentBareSelf")]
         [TestCase("TextIndexAssignmentThisSelf")]
         [TestCase("OnValidateDifferentFieldThisSelf")]
         [TestCase("OnValidateWithStatementSameField")]
@@ -69,7 +68,13 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PageNamedVariableControlOnValidateRecSameField")]
         [TestCase("PageExtensionSourceTableTemporaryRec")]
         [TestCase("RequestPageSourceTableTemporaryRec")]
-        [TestCase("OnValidateDifferentFieldTextIndexBareSelf")]
+        [TestCase("TextIndexAssignmentPageRec")]
+        [TestCase("TextIndexAssignmentPageBareSelf")]
+        [TestCase("TextIndexAssignmentOnRunRec")]
+        [TestCase("TextIndexAssignmentOnRunBareSelf")]
+        [TestCase("TextIndexAssignmentReportDataItemNamed")]
+        [TestCase("TextIndexAssignmentReportDataItemBareSelf")]
+        [TestCase("TextIndexAssignmentXmlPortElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -130,7 +135,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PageBareControlOnValidateSameField")]
         [TestCase("PageExtensionControlOnAfterValidateSameFieldBareReference")]
         [TestCase("RequestPageControlOnValidateSameField")]
-        [TestCase("CRMTableTypeBareSelf")]
+        [TestCase("CRMTableTypeRecSelf")]
         [TestCase("TemporaryArrayElement")]
         [TestCase("TemporaryPageRec")]
         [TestCase("TemporaryReportDataItem")]
@@ -151,6 +156,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ObsoletePageControlTrigger")]
         [TestCase("PageExtensionAddedControlOnValidateSameField")]
         [TestCase("PageThisRecControlOnValidateSameField")]
+        [TestCase("TextIndexAssignmentBareSelf")]
+        [TestCase("OnValidateDifferentFieldTextIndexBareSelf")]
+        [TestCase("TextIndexAssignmentBareSelfInTableExtension")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -167,6 +175,7 @@ namespace ALCops.PlatformCop.Test
                     "OnAfterValidateDifferentFieldBareSelfInTableExtension",
                     "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
                     "PageExtensionAddedControlOnValidateSameField",
+                    "TextIndexAssignmentBareSelfInTableExtension",
                 ],
                 testCase,
                 "13.0",
@@ -280,7 +289,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PageProcedureNamedValidate")]
         [TestCase("DirectiveInsideAssignment")]
         [TestCase("TextIndexAssignmentNamedVariable")]
-        [TestCase("TextIndexAssignmentBareSelf")]
+        [TestCase("TextIndexAssignmentPageBareSelf")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))

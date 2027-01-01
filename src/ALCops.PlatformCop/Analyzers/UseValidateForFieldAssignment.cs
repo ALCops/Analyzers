@@ -39,24 +39,23 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
         if (target is not IFieldAccess fieldAccess)
             return;
 
-        // A bare field in a table or table extension has no instance. Assigning the whole field that way is
-        // deliberately not reported; the rule doc states the limitation. An index write is reported in every form.
-        if (fieldAccess.Instance is null && ReferenceEquals(target, assignment.Target))
+        // A bare field in a table or table extension has no instance. Writing it, whole or by index, is
+        // deliberately not reported; the rule doc states the limitation.
+        if (fieldAccess.Instance?.Type is not IRecordTypeSymbol recordType)
             return;
 
         // Fire only on Normal and inherently-temporary tables (TableType = Temporary).
         // Externally-backed types (CRM/CDS/ExternalSQL/Exchange/MicrosoftGraph) sync from an
         // external source their OnValidate can't see, so Validate() would mislead.
         // Unresolved table -> stay silent.
-        var tableType = fieldAccess.GetReceiverTableType(ctx.ContainingSymbol, out var recordType)?.TableType;
+        var tableType = recordType.BaseTable?.TableType;
         if (tableType != EnumProvider.TableTypeKind.Temporary)
         {
             // Only a 'temporary' variable of a *persisted* table is exempt:
             // it is a real table used as a scratch buffer whose OnValidate may have unwanted
             // side effects. On an inherently-temporary table the keyword is redundant, so the
-            // table type decides regardless of the keyword. A bare field in a table has
-            // no record type; it belongs to the table itself, which is never a 'temporary' variable.
-            if (recordType is { Temporary: true })
+            // table type decides regardless of the keyword.
+            if (recordType.Temporary)
                 return;
 
             if (tableType != EnumProvider.TableTypeKind.Normal)
@@ -127,14 +126,13 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
         return false;
     }
 
-    // The current record is referenced as a bare field in a table or table extension (no instance),
-    // as 'this'/self, or through the synthesized 'Rec' global variable (including a page's implicit-with
+    // The current record is referenced as 'this'/self, or through the synthesized 'Rec' global variable (including a page's implicit-with
     // bare reference). 'xRec' (the before-image) and any user-declared record variable, also one named
     // 'Rec', are different records and must keep firing.
     private static bool IsCurrentRecordInstance(IOperation? instance)
     {
         if (instance is null)
-            return true;
+            return false;
 
         // 'this'/self reference (AL 14.0+). Detected via the OperationKind enum, NOT the
         // IInstanceReferenceOperation type: that type (and SyntaxKind.ThisExpression) is absent
