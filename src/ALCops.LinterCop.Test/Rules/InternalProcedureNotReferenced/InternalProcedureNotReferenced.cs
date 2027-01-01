@@ -120,6 +120,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("MessageHandlerAttribute")]
         [TestCase("NotificationParameter")]
         [TestCase("Obsolete")]
+        [TestCase("ObsoleteObject")]
         [TestCase("PropertySyntaxBareSelfInTable")]
         [TestCase("PropertySyntaxGetter")]
         [TestCase("PropertySyntaxRecSelfInTable")]

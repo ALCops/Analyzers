@@ -93,6 +93,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("CallTargetRecSelfInTableExtension")]
         [TestCase("CallTargetThisSelfInTableExtension")]
         [TestCase("CallXmlPortElementNamed")]
+        [TestCase("ExcludedProcedureSharesName")]
+        [TestCase("ObsoleteObject")]
         [TestCase("PublicInInternalObject")]
         [TestCase("TestAttribute")]
         [TestCase("UsedInBoth")]
@@ -144,6 +146,9 @@ namespace ALCops.LinterCop.Test
                 .ConfigureAwait(false);
 
             fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject);
+            // The absence of LC0052 proves that the call binds to the procedure despite the compile error.
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.InternalProcedureNotReferenced);
+            fixture.NoException(code.Replace("[|", "").Replace("|]", ""));
         }
     }
 }
