@@ -61,8 +61,19 @@ namespace ALCops.LinterCop.Test
         [TestCase("InternalCodeunit_UnusedPublic")]
         [TestCase("PropertySyntaxShadowedByVariable")]
         [TestCase("PublicTestCodeunit_UnusedInternal")]
+        [TestCase("UnreferencedInPage")]
+        [TestCase("UnreferencedInReport")]
+        [TestCase("UnreferencedInTable")]
+        [TestCase("UnreferencedInTableExtension")]
+        [TestCase("UnreferencedInXmlPort")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["UnreferencedInTableExtension"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -70,6 +81,38 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CallBareSelf")]
+        [TestCase("CallBareSelfInPage")]
+        [TestCase("CallBareSelfInReportDataItem")]
+        [TestCase("CallBareSelfInTableExtension")]
+        [TestCase("CallBareSelfInXmlPort")]
+        [TestCase("CallDataItemBareSelf")]
+        [TestCase("CallDataItemNamed")]
+        [TestCase("CallNamedVariable")]
+        [TestCase("CallNamedVariableOfOwnTable")]
+        [TestCase("CallNamespacedNamedVariable")]
+        [TestCase("CallNamespacedSelfVariable")]
+        [TestCase("CallOnRunBareSelf")]
+        [TestCase("CallOnRunRec")]
+        [TestCase("CallPageBareSelf")]
+        [TestCase("CallPageExtensionBareSelf")]
+        [TestCase("CallPageExtensionRec")]
+        [TestCase("CallPageRec")]
+        [TestCase("CallPageThisRec")]
+        [TestCase("CallRecSelf")]
+        [TestCase("CallRecSelfInTableExtension")]
+        [TestCase("CallReportExtensionDataItemNamed")]
+        [TestCase("CallReportProcedureFromRequestPage")]
+        [TestCase("CallRequestPageBareSelf")]
+        [TestCase("CallRequestPageRec")]
+        [TestCase("CallTargetBareSelfInTableExtension")]
+        [TestCase("CallTargetRecSelfInTableExtension")]
+        [TestCase("CallTargetThisSelfInTableExtension")]
+        [TestCase("CallThisSelf")]
+        [TestCase("CallThisSelfInCodeunit")]
+        [TestCase("CallThisSelfInPage")]
+        [TestCase("CallThisSelfInTableExtension")]
+        [TestCase("CallXmlPortElementNamed")]
         [TestCase("ErrorInfoParameter")]
         [TestCase("ImplementsInterfaceMethod")]
         // [TestCase("IntegrationEvent")] // Disabled: the analyzer does not exclude event publishers, so it reports LC0052 here.
@@ -77,10 +120,13 @@ namespace ALCops.LinterCop.Test
         [TestCase("MessageHandlerAttribute")]
         [TestCase("NotificationParameter")]
         [TestCase("Obsolete")]
+        [TestCase("PropertySyntaxBareSelfInTable")]
         [TestCase("PropertySyntaxGetter")]
+        [TestCase("PropertySyntaxRecSelfInTable")]
         [TestCase("PropertySyntaxSetter")]
         [TestCase("PropertySyntaxSetterBare")]
         [TestCase("PropertySyntaxSetterThis")]
+        [TestCase("PropertySyntaxThisSelfInTable")]
         [TestCase("PublicInPublicObject")]
         [TestCase("QuotedProcedureName")]
         [TestCase("QuotedProcedureNamePropertySyntaxSetter")]
@@ -88,6 +134,34 @@ namespace ALCops.LinterCop.Test
         [TestCase("TestAttribute")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallPageThisRec",
+                    "CallTargetThisSelfInTableExtension",
+                    "CallThisSelf",
+                    "CallThisSelfInCodeunit",
+                    "CallThisSelfInPage",
+                    "CallThisSelfInTableExtension",
+                    "PropertySyntaxThisSelfInTable"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallBareSelfInTableExtension",
+                    "CallPageExtensionBareSelf",
+                    "CallPageExtensionRec",
+                    "CallRecSelfInTableExtension",
+                    "CallReportExtensionDataItemNamed",
+                    "CallTargetBareSelfInTableExtension",
+                    "CallTargetRecSelfInTableExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             SkipTestIfVersionIsTooHigh(
                 ["ImplementsInterfaceMethod"],
                 testCase,

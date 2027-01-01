@@ -19,15 +19,55 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CallBareSelf")]
+        [TestCase("CallBareSelfInPage")]
+        [TestCase("CallBareSelfInReportDataItem")]
+        [TestCase("CallBareSelfInTableExtension")]
+        [TestCase("CallBareSelfInXmlPort")]
+        [TestCase("CallNamedVariableOfOwnTable")]
+        [TestCase("CallNamespacedSelfVariable")]
+        [TestCase("CallRecSelf")]
+        [TestCase("CallRecSelfInTableExtension")]
+        [TestCase("CallReportProcedureFromRequestPage")]
+        [TestCase("CallThisSelf")]
+        [TestCase("CallThisSelfInCodeunit")]
+        [TestCase("CallThisSelfInPage")]
+        [TestCase("CallThisSelfInTableExtension")]
         [TestCase("OnlyUsedInCurrentObject")]
         [TestCase("OnlyUsedInCurrentObjectInternalToInternal")]
         [TestCase("OnlyUsedInCurrentObjectMultipleCalls")]
         [TestCase("OnlyUsedInCurrentObjectPropertySyntax")]
+        [TestCase("OnlyUsedInCurrentObjectPropertySyntaxThis")]
         [TestCase("OnlyUsedInCurrentObjectSelfVariable")]
         [TestCase("OnlyUsedInCurrentObjectTrigger")]
+        [TestCase("PropertySyntaxBareSelfInTable")]
+        [TestCase("PropertySyntaxRecSelfInTable")]
+        [TestCase("PropertySyntaxThisSelfInTable")]
         [TestCase("QuotedObjectName")]
         public async Task HasDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallThisSelf",
+                    "CallThisSelfInCodeunit",
+                    "CallThisSelfInPage",
+                    "CallThisSelfInTableExtension",
+                    "OnlyUsedInCurrentObjectPropertySyntaxThis",
+                    "PropertySyntaxThisSelfInTable"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallBareSelfInTableExtension",
+                    "CallRecSelfInTableExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -35,6 +75,24 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CallDataItemBareSelf")]
+        [TestCase("CallDataItemNamed")]
+        [TestCase("CallNamedVariable")]
+        [TestCase("CallNamespacedNamedVariable")]
+        [TestCase("CallOnRunBareSelf")]
+        [TestCase("CallOnRunRec")]
+        [TestCase("CallPageBareSelf")]
+        [TestCase("CallPageExtensionBareSelf")]
+        [TestCase("CallPageExtensionRec")]
+        [TestCase("CallPageRec")]
+        [TestCase("CallPageThisRec")]
+        [TestCase("CallReportExtensionDataItemNamed")]
+        [TestCase("CallRequestPageBareSelf")]
+        [TestCase("CallRequestPageRec")]
+        [TestCase("CallTargetBareSelfInTableExtension")]
+        [TestCase("CallTargetRecSelfInTableExtension")]
+        [TestCase("CallTargetThisSelfInTableExtension")]
+        [TestCase("CallXmlPortElementNamed")]
         [TestCase("PublicInInternalObject")]
         [TestCase("TestAttribute")]
         [TestCase("UsedInBoth")]
@@ -43,10 +101,49 @@ namespace ALCops.LinterCop.Test
         [TestCase("UsedInOtherObjectOnlyQuotedObjectName")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallPageThisRec",
+                    "CallTargetThisSelfInTableExtension"
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallPageExtensionBareSelf",
+                    "CallPageExtensionRec",
+                    "CallReportExtensionDataItemNamed",
+                    "CallTargetBareSelfInTableExtension",
+                    "CallTargetRecSelfInTableExtension"
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject);
+        }
+
+        [Test]
+        [TestCase("SameNamedObjectInOtherNamespace")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            // Two same-named objects of one kind are compile error AL0197 inside one app, also in different
+            // namespaces, but they still bind, which is the state the editor analyzes.
+            var fixture = RoslynFixtureFactory.Create<Analyzers.InternalProcedureNotReferenced>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject);
         }
     }
 }
