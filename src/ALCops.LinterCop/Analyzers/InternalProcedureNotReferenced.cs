@@ -151,11 +151,7 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                         {
                             if (methodSymbol.IsInternal)
                             {
-                                // Compared by symbol, not by name: a friend app's object can share the name and kind of this one.
-                                var referencingObject = semanticModel.GetDeclaredSymbol(syntaxNode.GetContainingApplicationObjectSyntax());
-                                var declaringObject = methodSymbol.GetContainingApplicationObjectTypeSymbol();
-
-                                if (declaringObject is not null && referencingObject is not null && declaringObject.Equals(referencingObject))
+                                if (IsDeclaredIn(methodSymbol, syntaxNode.GetContainingApplicationObjectSyntax()))
                                 {
                                     internalMethodsUsedInCurrentObject[methodSymbol] = methodSymbol.Name.ToLowerInvariant();
                                 }
@@ -169,6 +165,17 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     }
                 });
             }
+        }
+
+        // Compared by location, not by name: an object of a dependency that declares this app a friend (`internalsVisibleTo`)
+        // can share the name and kind. SemanticModel.GetDeclaredSymbol is avoided because it scans the whole namespace
+        // for an object with a quoted name.
+        private static bool IsDeclaredIn(IMethodSymbol methodSymbol, ApplicationObjectSyntax? objectSyntax)
+        {
+            return objectSyntax is not null
+                && methodSymbol.DeclaringSyntaxReference is { } declaration
+                && declaration.SyntaxTree == objectSyntax.SyntaxTree
+                && objectSyntax.Span.Contains(declaration.Span);
         }
 
         internal static bool TryGetSymbolFromIdentifier(SemanticModel semanticModel, IdentifierNameSyntax identifierName, SymbolKind symbolKind, out IMethodSymbol? methodSymbol)
