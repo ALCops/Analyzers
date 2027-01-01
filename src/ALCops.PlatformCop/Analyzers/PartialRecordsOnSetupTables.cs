@@ -201,8 +201,10 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// The local or global variable an expression names. <c>Rec</c>, <c>this</c> and the bare form
-        /// inside a table bind to different symbols for one instance, so all three yield the table symbol.
+        /// The local or global variable or the xmlport table element an expression names. <c>Rec</c>, <c>this</c>
+        /// and the bare form inside a table bind to different symbols for one instance, so all three yield the
+        /// table symbol. A report data item yields null: the platform reads it with a partial selection of its
+        /// own, which the load-fields call extends, so removing the call would not give a full read.
         /// </summary>
         private static ISymbol? GetVariable(IOperation operation)
         {
@@ -211,6 +213,10 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
             var thisKind = EnumProvider.OperationKind.ThisReference;
             if (thisKind != default && operation.Kind == thisKind)
                 return (operation.Type as IRecordTypeSymbol)?.OriginalDefinition;
+
+            // GetSymbolSafe returns null for an xmlport element.
+            if (operation is IXmlPortNodeAccess xmlPortNodeAccess)
+                return xmlPortNodeAccess.XmlPortNodeSymbol;
 
             var symbol = operation.GetSymbolSafe();
             if (symbol?.Kind == EnumProvider.SymbolKind.LocalVariable)
