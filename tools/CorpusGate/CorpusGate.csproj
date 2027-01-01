@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Runs ALCops analyzers over a Business Central source corpus (the pinned Base Application snapshot) and
+        compares two runs. Internal tooling: not part of ALCops.sln, not packed, net10.0 only.
+        See .claude/rules/corpus-gate.md and README.md.
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>ALCops.CorpusGate</RootNamespace>
+        <IsPackable>false</IsPackable>
+
+        <!-- Path to BC dev tools may be overridden by /p:BcDevToolsDir= (same convention as the cop projects). -->
+        <BcDevToolsDir Condition="'$(BcDevToolsDir)'==''">../../Microsoft.Dynamics.BusinessCentral.Development.Tools</BcDevToolsDir>
+
+        <!--
+            No deps.json: with one, the host loads only the assemblies it lists and refuses the SDK copies that the
+            CopyDevTools target puts next to the executable. Without one, every assembly in the output folder loads.
+        -->
+        <GenerateDependencyFile>false</GenerateDependencyFile>
+    </PropertyGroup>
+
+    <!-- BC Dev Tools: the SDK compiler and workspace. -->
+    <ItemGroup>
+        <Reference Include="Microsoft.Dynamics.Nav.CodeAnalysis">
+            <SpecificVersion>False</SpecificVersion>
+            <HintPath>$(BcDevToolsDir)/$(TargetFramework)/Microsoft.Dynamics.Nav.CodeAnalysis.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces">
+            <SpecificVersion>False</SpecificVersion>
+            <HintPath>$(BcDevToolsDir)/$(TargetFramework)/Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+    </ItemGroup>
+
+    <!--
+        The SDK loads its own dependencies (Roslyn, Newtonsoft.Json, ...) from the folder it runs in, so the whole
+        Dev Tools folder is copied next to the executable. The copies are build output only.
+    -->
+    <Target Name="CopyDevTools" AfterTargets="Build">
+        <ItemGroup>
+            <DevToolFiles Include="$(BcDevToolsDir)/$(TargetFramework)/*.dll" />
+        </ItemGroup>
+        <Copy SourceFiles="@(DevToolFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    </Target>
+</Project>

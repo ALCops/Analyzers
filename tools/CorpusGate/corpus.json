@@ -1,0 +1,13 @@
+{
+  "$comment": "The pin of the corpus gate: one corpus commit, one application folder, exact symbol packages. Counts are comparable only on the same pin; bump it in a pull request of its own. See .claude/rules/corpus-gate.md.",
+  "repository": "https://github.com/StefanMaron/MSDyn365BC.Sandbox.Code.History",
+  "commit": "b89e7826eea920922081c8c5519a32e481c7f851",
+  "label": "w1-29.2.59433.60594",
+  "folder": "Base Application",
+  "symbolFeed": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json",
+  "symbols": [
+    { "id": "Microsoft.Platform.symbols", "version": "29.0.59842" },
+    { "id": "Microsoft.SystemApplication.symbols.63ca2fa4-4f03-4f2b-a480-172fef340d3f", "version": "29.2.59433.59953" },
+    { "id": "Microsoft.BusinessFoundation.symbols.f3552374-a1f2-4356-848e-196002525837", "version": "29.2.59433.59953" }
+  ]
+}
