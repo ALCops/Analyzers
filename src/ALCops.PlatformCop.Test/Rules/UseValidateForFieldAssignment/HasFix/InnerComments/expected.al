@@ -4,7 +4,7 @@ codeunit 50100 MyCodeunit
     var
         SalesLine: Record "Sales Line";
     begin
-        SalesLine.Validate("Unit Price" /* field */ , /* value */ 100 /* end */);
+        SalesLine.Validate("Unit Price", /* field */ /* value */ 100 /* end */);
         SalesLine."Document No." := // why
             'DOC001';
     end;

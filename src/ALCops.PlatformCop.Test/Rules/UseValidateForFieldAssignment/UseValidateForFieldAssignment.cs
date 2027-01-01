@@ -69,6 +69,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PageNamedVariableControlOnValidateRecSameField")]
         [TestCase("PageExtensionSourceTableTemporaryRec")]
         [TestCase("RequestPageSourceTableTemporaryRec")]
+        [TestCase("OnValidateDifferentFieldTextIndexBareSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -146,6 +147,10 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnAfterValidateDifferentFieldBareSelfInTableExtension")]
         [TestCase("OnValidateAddedFieldDifferentFieldBareSelfInTableExtension")]
         [TestCase("InherentlyTemporaryTableBareSelf")]
+        [TestCase("ObsoleteFieldTrigger")]
+        [TestCase("ObsoletePageControlTrigger")]
+        [TestCase("PageExtensionAddedControlOnValidateSameField")]
+        [TestCase("PageThisRecControlOnValidateSameField")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -161,6 +166,7 @@ namespace ALCops.PlatformCop.Test
                     "FieldAssignmentBareSelfInTableExtension",
                     "OnAfterValidateDifferentFieldBareSelfInTableExtension",
                     "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
+                    "PageExtensionAddedControlOnValidateSameField",
                 ],
                 testCase,
                 "13.0",
@@ -171,6 +177,7 @@ namespace ALCops.PlatformCop.Test
                     "OnValidateSameFieldThisReference",
                     "TableExtensionFieldOnAfterValidateSameFieldThisReference",
                     "PageControlOnValidateSameFieldThisRec",
+                    "PageThisRecControlOnValidateSameField",
                 ],
                 testCase,
                 "14.0",
@@ -208,6 +215,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SurroundingComments")]
         [TestCase("InnerComments")]
         [TestCase("AssignmentTokenOnNextLine")]
+        [TestCase("CommentOnOwnLine")]
+        [TestCase("CommentOnOwnLineAtLineStart")]
+        [TestCase("NestedWithStatement")]
         [TestCase("WithoutSpaces")]
         [TestCase("InnerLineComment")]
         [TestCase("ValueOnNextLine")]
@@ -262,6 +272,12 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("CompoundAssignmentNamedVariable")]
         [TestCase("CompoundAssignmentPageBareSelf")]
+        [TestCase("ForeignWithStatement")]
+        [TestCase("ForeignNestedWithStatement")]
+        [TestCase("LocalVariableNamedValidate")]
+        [TestCase("ParameterNamedValidate")]
+        [TestCase("GlobalVariableNamedValidate")]
+        [TestCase("PageProcedureNamedValidate")]
         [TestCase("DirectiveInsideAssignment")]
         [TestCase("TextIndexAssignmentNamedVariable")]
         [TestCase("TextIndexAssignmentBareSelf")]

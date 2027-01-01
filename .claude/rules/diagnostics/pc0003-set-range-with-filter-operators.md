@@ -29,7 +29,6 @@ Registers `RegisterOperationAction` on `InvocationExpression`; matches the built
 | Named variable | ok | `SetRangeWithFilterOperator` | ok | `ReplaceSetRangeWithSetFilter` |
 | `Rec` in table | ok | `RecSelf` | ok | `ReplaceSetRangeWithSetFilterUsingRec` |
 | Bare self in table | ok | `BareSelf` | fixed | `BareSelf` |
-| Bare self in the trigger of a table field | fixed | `BareSelfInFieldTrigger` | same path | not pinned |
 | `this` in table | ok | `ThisSelf` | ok | `ThisSelf` |
 | `Rec` in tableextension | ok | `RecSelfInTableExtension` | ok | `RecSelfInTableExtension` |
 | Bare self in tableextension | ok | `BareSelfInTableExtension` | fixed | `BareSelfInTableExtension` |

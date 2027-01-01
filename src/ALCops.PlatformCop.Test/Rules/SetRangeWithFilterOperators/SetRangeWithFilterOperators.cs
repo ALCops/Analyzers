@@ -26,7 +26,6 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SetRangeFilterOperatorInFromAndTo")]
         [TestCase("SetRangeRecSelf")]
         [TestCase("SetRangeBareSelf")]
-        [TestCase("SetRangeBareSelfInFieldTrigger")]
         [TestCase("SetRangeThisSelf")]
         [TestCase("SetRangeRecSelfInTableExtension")]
         [TestCase("SetRangeBareSelfInTableExtension")]

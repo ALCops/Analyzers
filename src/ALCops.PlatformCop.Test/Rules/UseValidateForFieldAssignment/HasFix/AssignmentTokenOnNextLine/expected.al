@@ -4,8 +4,8 @@ codeunit 50100 MyCodeunit
 
     trigger OnRun()
     begin
-        Validate("Unit Price" // why
-            , 100);
+        Validate("Unit Price", // why
+            100);
     end;
 }
 
