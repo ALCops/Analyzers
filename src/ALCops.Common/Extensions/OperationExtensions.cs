@@ -168,9 +168,12 @@ public static class OperationSafeExtensions
     /// <param name="invocation">The call whose receiver is identified.</param>
     /// <param name="containingSymbol">The symbol whose body contains the call; used only for the bare form.</param>
     public static ISymbol? GetReceiverRecordSymbol(this IInvocationExpression invocation, ISymbol? containingSymbol) =>
-        invocation.Instance is { } instance
-            ? instance.GetRecordSymbol()
-            : invocation.GetReceiverTableType(containingSymbol, out _);
+        invocation.Instance switch
+        {
+            null => invocation.GetReceiverTableType(containingSymbol, out _),
+            { Type: IRecordTypeSymbol or ITableTypeSymbol } instance => instance.GetRecordSymbol(),
+            _ => null
+        };
 
     /// <summary>
     /// The symbol that identifies the record a receiver, an argument or an assignment target refers to: a variable,
