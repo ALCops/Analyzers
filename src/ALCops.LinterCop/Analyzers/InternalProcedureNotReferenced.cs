@@ -20,7 +20,9 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUnused = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInCurrentObject = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInOtherObjects = PooledDictionary<IMethodSymbol, string>.GetInstance();
-        public MethodSymbolAnalyzer(CompilationAnalysisContext compilationAnalysisContext)
+
+        // Not in the constructor: a cancellation there would leave the pooled dictionaries without an owner that returns them.
+        public void CollectCandidates(CompilationAnalysisContext compilationAnalysisContext)
         {
             NavAppManifest? manifest;
             try
@@ -269,7 +271,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
 
     private static void CheckApplicationObjects(CompilationAnalysisContext compilationAnalysisContext)
     {
-        using MethodSymbolAnalyzer methodSymbolAnalyzer = new MethodSymbolAnalyzer(compilationAnalysisContext);
+        using MethodSymbolAnalyzer methodSymbolAnalyzer = new MethodSymbolAnalyzer();
+        methodSymbolAnalyzer.CollectCandidates(compilationAnalysisContext);
         methodSymbolAnalyzer.AnalyzeObjectSyntax(compilationAnalysisContext);
         methodSymbolAnalyzer.ReportUnchangedReferencePassedParameters(compilationAnalysisContext.ReportDiagnostic);
         methodSymbolAnalyzer.ReportInternalMethodOnlyReferencedInCurrentObject(compilationAnalysisContext.ReportDiagnostic);
