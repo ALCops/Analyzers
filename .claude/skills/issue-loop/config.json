@@ -129,7 +129,7 @@
     "tool": "tools/BcAppsScan/bin/Release/net10.0/BcAppsScan.dll",
     "sample": 5,
     "commonChangeIds": "all",
-    "$comment": "Mandatory for every change that alters what a rule reports: before from baseWorktree, after from the item's worktree, same pin. A change under src/ALCops.Common runs with commonChangeIds for every cop. Any new hit that is a false positive, any removed hit that was a true positive, or a change the issue did not predict parks the item."
+    "$comment": "Mandatory for every change that alters what a rule reports: before from baseWorktree, after from the item's worktree, same release: the scan resolves the latest shipped minor once per run and stamps every result with it. A change under src/ALCops.Common runs with commonChangeIds for every cop. Any new hit that is a false positive, any removed hit that was a true positive, or a change the issue did not predict parks the item."
   },
   "merge": {
     "fixesByLoop": true,

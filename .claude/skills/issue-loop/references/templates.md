@@ -51,7 +51,7 @@ Reason: <no pickable item | run cap | CI on main red | merge refused: <url> | us
 
 ## BCApps scan
 
-Pin <label from pin.json> of microsoft/BCApps, before from `main`, after from this branch.
+Release <label printed by `BcAppsScan diff`> of microsoft/BCApps, before from `main`, after from this branch.
 
 | Rule | Before | After | New | Removed |
 |---|---:|---:|---:|---:|
@@ -145,7 +145,7 @@ This report has the same cause as #<original> (<one line why>). It stays open fo
 
 ## Base Application estimate
 
-<count> candidate sites found by <method: text search for the construct | a probe analyzer over the pinned snapshot>, <n> sampled: <k> would be true positives (<examples>), <m> false positives (<examples>). Limits of the estimate: <...>.
+<count> candidate sites found by <method: text search for the construct | a probe analyzer over the scan's release>, <n> sampled: <k> would be true positives (<examples>), <m> false positives (<examples>). Limits of the estimate: <...>.
 
 ## Overlap
 

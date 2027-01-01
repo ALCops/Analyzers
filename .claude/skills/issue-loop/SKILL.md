@@ -31,7 +31,7 @@ The current run is the newest open issue with label `config.labels.runSummary` w
 - One whose `Started:` is more than `config.caps.runHours` ago: the cap is reached. Finish it (step 10, reason "run cap", which parks its interrupted items) and stop; a new run starts with the next `/issue-loop` the user runs.
 - Otherwise it is the current run.
 
-Then refresh the base worktree (recipe R13): a detached checkout of `origin/main` at `config.branches.baseWorktree` with a Release build of every cop, the source of the *before* analyzers of the BCApps scan. Also at the start of every run: `gh auth status`, and the CI of `main` (recipe R2): a run that is queued or in progress is the merge of a previous item, wait for it; the newest completed run must be green, otherwise end the run with the reason "CI on main red".
+Then refresh the base worktree (recipe R13): a detached checkout of `origin/main` at `config.branches.baseWorktree` with a Release build of every cop, the source of the *before* analyzers of the BCApps scan. Refresh the scan's release once per run as well (recipe R14), never between the two runs of one item. Also at the start of every run: `gh auth status`, and the CI of `main` (recipe R2): a run that is queued or in progress is the merge of a previous item, wait for it; the newest completed run must be green, otherwise end the run with the reason "CI on main red".
 
 Resume rule: an item line in the *Items* table whose outcome is still `in progress` was interrupted. Find what exists for it, in this order: the pull requests of the repository itself whose head starts with the item's branch (recipe R6; a merged pull request is found only this way), the remote branch, the local branch and its worktree. Then take the first case that matches:
 
@@ -90,7 +90,7 @@ On the implementer's report:
 
 ## 6. BCApps scan (what "unexplained" means)
 
-The gate compares one pinned snapshot with the analyzers built from `origin/main` (the base worktree) and from the branch. Expected changes are those the issue names: a false-positive fix removes hits that are false positives, a false-negative fix adds hits that are true positives, a new rule adds hits with a precision the proposal accepted. Everything else is unexplained: a removed hit that was right, an added hit that is wrong, a count moving in a rule the branch did not mean to touch (typical after a change in `ALCops.Common`, which is why such a change runs every cop with `config.bcAppsScan.commonChangeIds`). An analyzer exception (`AD0001`) is always a park. The numbers stay in the pull request body; they are the evidence the reviewer and the maintainer read.
+The gate compares one release of microsoft/BCApps (resolved once per run, recipe R14) with the analyzers built from `origin/main` (the base worktree) and from the branch. Expected changes are those the issue names: a false-positive fix removes hits that are false positives, a false-negative fix adds hits that are true positives, a new rule adds hits with a precision the proposal accepted. Everything else is unexplained: a removed hit that was right, an added hit that is wrong, a count moving in a rule the branch did not mean to touch (typical after a change in `ALCops.Common`, which is why such a change runs every cop with `config.bcAppsScan.commonChangeIds`). An analyzer exception (`AD0001`) is always a park. The numbers stay in the pull request body; they are the evidence the reviewer and the maintainer read.
 
 ## 7. Review
 
