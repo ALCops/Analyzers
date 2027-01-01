@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Semantics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
@@ -40,16 +42,23 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         CancellationToken cancellationToken = context.CancellationToken;
 
         SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        RegisterInstanceCodeFix(context, syntaxRoot, span, document);
+        await RegisterInstanceCodeFix(context, syntaxRoot, span, document).ConfigureAwait(false);
     }
 
-    private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
+    private static async Task RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
         SyntaxNode node = syntaxRoot.FindNode(span);
 
         var assignment = node.FirstAncestorOrSelf<AssignmentStatementSyntax>();
         if (assignment is null || !CanRewrite(assignment))
             return;
+
+        if (assignment.Target is IdentifierNameSyntax)
+        {
+            var semanticModel = await document.GetSemanticModelAsync(ctx.CancellationToken).ConfigureAwait(false);
+            if (semanticModel is null || !BareValidateBindsToSameRecord(semanticModel, assignment, ctx.CancellationToken))
+                return;
+        }
 
         ctx.RegisterCodeFix(
             CreateCodeAction(assignment, document, generateFixAll: true),
@@ -66,6 +75,58 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         TextSpan span = assignment.Span;
         return !assignment.DescendantTrivia().Any(trivia => trivia.IsDirective && span.Contains(trivia.Span));
     }
+
+    // A bare call is looked up by the name Validate and the bare field by its own name, so a scope in between that
+    // has a Validate but not the field captures the call: a 'with' over another record, or a declaration named Validate.
+    private static bool BareValidateBindsToSameRecord(
+        SemanticModel semanticModel, AssignmentStatementSyntax assignment, CancellationToken cancellationToken)
+    {
+        // Every record has a Validate, so the innermost 'with' decides; it is searched before the locals.
+        if (assignment.FirstAncestorOrSelf<WithStatementSyntax>() is { } withStatement)
+        {
+            // Binding the assignment on its own does not see the 'with' records, so bind from the outermost 'with' down.
+            var boundAssignment = semanticModel
+                .GetOperation(assignment.Ancestors().OfType<WithStatementSyntax>().Last(), cancellationToken)?
+                .DescendantsAndSelf()
+                .OfType<IAssignmentStatement>()
+                .FirstOrDefault(operation => operation.Syntax == assignment);
+
+            return boundAssignment?.Target is IFieldAccess { Instance: { } instance } && instance.Syntax == withStatement.WithId;
+        }
+
+        if (assignment.FirstAncestorOrSelf<MethodOrTriggerDeclarationSyntax>() is not { } declaration ||
+            semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IMethodSymbol method)
+        {
+            return false;
+        }
+
+        if (method.LocalVariables.Any(IsNamedValidate) ||
+            method.Parameters.Any(IsNamedValidate) ||
+            (method.ReturnValueSymbol is { IsNamed: true } returnValue && IsNamedValidate(returnValue)))
+        {
+            return false;
+        }
+
+        // Procedures and global variables of the object, and for a request page those of its report or xmlport.
+        for (var container = method.ContainingSymbol; container is not null; container = container.ContainingSymbol)
+        {
+            if (DeclaresValidate(container) ||
+                (container is IApplicationObjectExtensionTypeSymbol { Target: { } target } && DeclaresValidate(target)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool DeclaresValidate(ISymbol symbol) =>
+        symbol is IObjectTypeSymbol and IContainerSymbol container &&
+        container.GetMembers().Any(member =>
+            (member.Kind == EnumProvider.SymbolKind.Method || member.Kind == EnumProvider.SymbolKind.GlobalVariable) &&
+            IsNamedValidate(member));
+
+    private static bool IsNamedValidate(ISymbol symbol) => symbol.Name.IsSameName("Validate");
 
     private static UseValidateForFieldAssignmentCodeAction CreateCodeAction(AssignmentStatementSyntax assignment, Document document, bool generateFixAll)
     {
@@ -125,6 +186,7 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
     }
 
     // The comma takes the place of the assignment token, so it takes over the comments and the line break around it.
+    // They all go behind it: a token that starts with a line break crashes the text diff of SDK 14.0 to 15.x.
     private static SyntaxToken CreateComma(AssignmentStatementSyntax assignment)
     {
         var before = assignment.Target.GetTrailingTrivia().Concat(assignment.AssignmentToken.LeadingTrivia).ToList();
@@ -132,10 +194,15 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
             before.Clear();
 
         // A value on the same line as the assignment token may follow it without a space.
-        var after = assignment.AssignmentToken.TrailingTrivia;
-        if (after.Count == 0)
+        IEnumerable<SyntaxTrivia> after = assignment.AssignmentToken.TrailingTrivia;
+        if (!after.Any())
             after = SyntaxFactory.TriviaList(SyntaxFactory.Space);
 
-        return SyntaxFactory.Token(SyntaxFactory.TriviaList(before), EnumProvider.SyntaxKind.CommaToken, after);
+        if (before.Count > 0 && IsSpace(before[^1]))
+            after = after.SkipWhile(IsSpace);
+
+        return SyntaxFactory.Token(default, EnumProvider.SyntaxKind.CommaToken, SyntaxFactory.TriviaList(before.Concat(after)));
+
+        static bool IsSpace(SyntaxTrivia trivia) => trivia.ToString().Trim(' ', '\t').Length == 0;
     }
 }

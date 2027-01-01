@@ -120,7 +120,7 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
 
         foreach (var validateName in ValidateTriggerNames)
         {
-            if (string.Equals(name, validateName, StringComparison.OrdinalIgnoreCase))
+            if (SemanticFacts.IsSameName(name, validateName))
                 return true;
         }
 
