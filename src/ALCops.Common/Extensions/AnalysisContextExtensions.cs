@@ -7,28 +7,12 @@ public static class AnalysisContextExtensions
 {
     public static bool IsObsolete(this SymbolAnalysisContext context)
     {
-        if (context.Symbol.IsObsolete())
-        {
-            return true;
-        }
-        if (context.Symbol.GetContainingObjectTypeSymbol().IsObsolete())
-        {
-            return true;
-        }
-        return false;
+        return IsObsoleteInContext(context.Symbol);
     }
 
     public static bool IsObsolete(this OperationAnalysisContext context)
     {
-        if (context.ContainingSymbol.IsObsolete())
-        {
-            return true;
-        }
-        if (context.ContainingSymbol.GetContainingObjectTypeSymbol().IsObsolete())
-        {
-            return true;
-        }
-        return false;
+        return IsObsoleteInContext(context.ContainingSymbol);
     }
 
     public static bool IsDiagnosticEnabled(this SyntaxNodeAnalysisContext ctx, DiagnosticDescriptor descriptor)
@@ -41,27 +25,28 @@ public static class AnalysisContextExtensions
 
     public static bool IsObsolete(this SyntaxNodeAnalysisContext context)
     {
-        if (context.ContainingSymbol.IsObsolete())
-        {
-            return true;
-        }
-        if (context.ContainingSymbol.GetContainingObjectTypeSymbol().IsObsolete())
-        {
-            return true;
-        }
-        return false;
+        return IsObsoleteInContext(context.ContainingSymbol);
     }
 
     public static bool IsObsolete(this CodeBlockAnalysisContext context)
     {
-        if (context.OwningSymbol.IsObsolete())
-        {
+        return IsObsoleteInContext(context.OwningSymbol);
+    }
+
+    private static bool IsObsoleteInContext(ISymbol symbol)
+    {
+        if (symbol.IsObsolete() || symbol.GetContainingObjectTypeSymbol().IsObsolete())
             return true;
-        }
-        if (context.OwningSymbol.GetContainingObjectTypeSymbol().IsObsolete())
+
+        // A trigger of an obsolete field, control or action is obsolete as well, also when an extension adds the trigger
+        // in a modify block, although neither the trigger nor the object says so. The symbol can be the modify block itself.
+        for (var container = symbol; container is not (null or IObjectTypeSymbol); container = container.ContainingSymbol)
         {
-            return true;
+            var member = container is IFieldSymbol or IControlSymbol or IActionSymbol ? container : container.GetModifiedSymbol();
+            if (member is not null && member.IsObsolete())
+                return true;
         }
+
         return false;
     }
 }

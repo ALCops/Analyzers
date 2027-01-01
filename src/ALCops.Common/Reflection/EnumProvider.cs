@@ -538,12 +538,12 @@ public static class EnumProvider
     /// </summary>
     public static class OperationKind
     {
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _asExpression =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>("AsExpression"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _assignmentStatement =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.AssignmentStatement)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _binaryOperatorExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.BinaryOperatorExpression)));
-        private static readonly Lazy<NavCodeAnalysis.OperationKind> _compoundAssignmentStatement =
-            new(() => ParseEnum<NavCodeAnalysis.OperationKind>("CompoundAssignmentStatement"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _conditionalExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>("ConditionalExpression"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _conversionExpression =
@@ -558,8 +558,14 @@ public static class EnumProvider
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.FieldAccess)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _globalReferenceExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.GlobalReferenceExpression)));
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _invalidExpression =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvalidExpression)));
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _invalidStatement =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvalidStatement)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _invocationExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.InvocationExpression)));
+        private static readonly Lazy<NavCodeAnalysis.OperationKind> _isExpression =
+            new(() => ParseEnum<NavCodeAnalysis.OperationKind>("IsExpression"));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _literalExpression =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.LiteralExpression)));
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _localReferenceExpression =
@@ -573,9 +579,9 @@ public static class EnumProvider
         private static readonly Lazy<NavCodeAnalysis.OperationKind> _xmlPortDataItemAccess =
             new(() => ParseEnum<NavCodeAnalysis.OperationKind>(nameof(NavCodeAnalysis.OperationKind.XmlPortDataItemAccess)));
 
+        public static NavCodeAnalysis.OperationKind AsExpression => _asExpression.Value;
         public static NavCodeAnalysis.OperationKind AssignmentStatement => _assignmentStatement.Value;
         public static NavCodeAnalysis.OperationKind BinaryOperatorExpression => _binaryOperatorExpression.Value;
-        public static NavCodeAnalysis.OperationKind CompoundAssignmentStatement => _compoundAssignmentStatement.Value;
         public static NavCodeAnalysis.OperationKind ConditionalExpression => _conditionalExpression.Value;
         public static NavCodeAnalysis.OperationKind ConversionExpression => _conversionExpression.Value;
         public static NavCodeAnalysis.OperationKind EmptyStatement => _emptyStatement.Value;
@@ -583,7 +589,10 @@ public static class EnumProvider
         public static NavCodeAnalysis.OperationKind ExpressionStatement => _expressionStatement.Value;
         public static NavCodeAnalysis.OperationKind FieldAccess => _fieldAccess.Value;
         public static NavCodeAnalysis.OperationKind GlobalReferenceExpression => _globalReferenceExpression.Value;
+        public static NavCodeAnalysis.OperationKind InvalidExpression => _invalidExpression.Value;
+        public static NavCodeAnalysis.OperationKind InvalidStatement => _invalidStatement.Value;
         public static NavCodeAnalysis.OperationKind InvocationExpression => _invocationExpression.Value;
+        public static NavCodeAnalysis.OperationKind IsExpression => _isExpression.Value;
         public static NavCodeAnalysis.OperationKind LiteralExpression => _literalExpression.Value;
         public static NavCodeAnalysis.OperationKind LocalReferenceExpression => _localReferenceExpression.Value;
         public static NavCodeAnalysis.OperationKind ParameterReferenceExpression => _parameterReferenceExpression.Value;

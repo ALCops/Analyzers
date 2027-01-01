@@ -201,27 +201,19 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// The local or global variable an expression names. <c>Rec</c>, <c>this</c> and the bare form
-        /// inside a table bind to different symbols for one instance, so all three yield the table symbol.
+        /// The local or global variable or the xmlport table element an expression names. <c>Rec</c>, <c>this</c>
+        /// and the bare form inside a table bind to different symbols for one instance, so all three yield the
+        /// table symbol. A report data item yields null: the platform reads it with a partial selection of its
+        /// own, which the load-fields call extends, so removing the call would not give a full read.
         /// </summary>
         private static ISymbol? GetVariable(IOperation operation)
         {
-            operation = operation.UnwrapConversions();
-
-            var thisKind = EnumProvider.OperationKind.ThisReference;
-            if (thisKind != default && operation.Kind == thisKind)
-                return (operation.Type as IRecordTypeSymbol)?.OriginalDefinition;
-
-            var symbol = operation.GetSymbolSafe();
-            if (symbol?.Kind == EnumProvider.SymbolKind.LocalVariable)
-                return symbol;
-
-            if (symbol?.Kind != EnumProvider.SymbolKind.GlobalVariable)
-                return null;
-
-            return symbol.IsSynthesized && SemanticFacts.IsSameName(symbol.Name, "Rec")
-                ? (operation.Type as IRecordTypeSymbol)?.OriginalDefinition
-                : symbol;
+            var symbol = operation.GetRecordSymbol();
+            return symbol is ITableTypeSymbol or IXmlPortNodeSymbol ||
+                symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ||
+                symbol?.Kind == EnumProvider.SymbolKind.GlobalVariable
+                    ? symbol
+                    : null;
         }
 
         #region Control flow
@@ -283,12 +275,21 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
 
         /// <summary>
         /// The SDK walker does not descend into is, as and conditional expressions, and the netstandard SDK cannot
-        /// name them. A Next call or argument in there would go unseen, so every name inside counts as one.
+        /// name their interfaces; code that does not compile yet exposes no operands. A Next call or argument in
+        /// there would go unseen, so every name inside counts as one. Every other operation that ends up here is a reference: its name is not a use of a variable, but the
+        /// receiver it hangs on can hold a call.
         /// </summary>
         public override void DefaultVisit(IOperation operation)
         {
-            // A variable reference is a leaf, not a skipped expression.
-            if (operation.Syntax is null || operation is ILocalReferenceExpression or IGlobalReferenceExpression)
+            if (!IsSkippedExpression(operation.Kind))
+            {
+                if (GetReceiverOfAccess(operation) is { } receiver)
+                    Visit(receiver);
+
+                return;
+            }
+
+            if (operation.Syntax is null)
                 return;
 
             foreach (var identifier in operation.Syntax.DescendantNodes().OfType<IdentifierNameSyntax>())
@@ -297,5 +298,27 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
                     _unvisitedNames.Add(name.UnquoteIdentifier());
             }
         }
+
+        /// <summary>
+        /// The is, as and conditional kinds resolve to <c>None</c> on an SDK without them, and some operations do have
+        /// that kind.
+        /// </summary>
+        private static bool IsSkippedExpression(OperationKind kind) =>
+            kind != default &&
+            (kind == EnumProvider.OperationKind.IsExpression ||
+             kind == EnumProvider.OperationKind.AsExpression ||
+             kind == EnumProvider.OperationKind.ConditionalExpression ||
+             kind == EnumProvider.OperationKind.InvalidExpression ||
+             kind == EnumProvider.OperationKind.InvalidStatement);
+
+        private static IOperation? GetReceiverOfAccess(IOperation operation) =>
+            operation switch
+            {
+                IQueryElementAccess access => access.Instance,
+                ITestPartAccess access => access.Instance,
+                ITestFilterAccess access => access.Instance,
+                ITestFilterFieldAccess access => access.Instance,
+                _ => null
+            };
     }
 }

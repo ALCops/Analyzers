@@ -33,6 +33,7 @@ Every fixture name below exists in the test folders of both ids unless the row s
 | Named variable | ok | `RecordCount*` |
 | Named variable, namespaced fully qualified type | ok | `CountNamespacedNamedVariable` |
 | `Rec`, bare self, `this` in a table | ok | `CountRecSelf`, `CountBareSelf`, `CountThisSelf` |
+| Bare self in a field trigger of a table | ok | `BareSelfInFieldTrigger` |
 | `Rec`, bare self, `this` in a tableextension | ok | `CountRecSelfInTableExtension`, `CountBareSelfInTableExtension`, `CountThisSelfInTableExtension` |
 | `Rec` and bare self in `trigger OnRun` of a codeunit with `TableNo` | ok; `this` is the codeunit there | `CountOnRunRec`, `CountOnRunBareSelf` |
 | `Rec`, bare self, `this.Rec` on a page | ok | `CountPageRec`, `CountPageBareSelf`, `CountPageThisRec` |

@@ -40,6 +40,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("GlobalVariableBareSelfInTable")]
         [TestCase("GlobalVariableSameProcedure")]
         [TestCase("ParenthesizedCreateGuid")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("AssignmentBareSelfInTrigger")]
         [TestCase("ValidateBareSelfInTrigger")]
         [TestCase("ImplicitPrimaryKeyNamedVariable")]

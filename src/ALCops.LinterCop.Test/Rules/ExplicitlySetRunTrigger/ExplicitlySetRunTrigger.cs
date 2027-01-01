@@ -42,6 +42,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("InsertThisSelf")]
         [TestCase("InsertBareSelfWithoutParentheses")]
         [TestCase("ModifyAllBareSelf")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("ModifyBareSelf")]
         [TestCase("ModifyBareSelfInTableExtension")]
         [TestCase("ModifyBareSelfWithoutParentheses")]

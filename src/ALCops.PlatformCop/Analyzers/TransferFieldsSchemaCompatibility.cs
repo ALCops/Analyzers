@@ -291,16 +291,32 @@ public sealed class TransferFieldsSchemaCompatibility : DiagnosticAnalyzer
         if (fieldSyntax is null)
             return false;
 
+        // A directive between two fields is leading trivia of the field that follows it, so the restore that
+        // closes the previous field's span is found here too. Before the field the last directive decides;
+        // inside the field any disable counts. As in the compiler, a directive without IDs applies to every
+        // ID, and a directive in an inactive #if branch or with an unrecognized keyword has no effect. The
+        // parser represents such a keyword as a missing disable token with an empty ID list.
+        var fieldStart = fieldSyntax.SpanStart;
+        var isDisabled = false;
+
         foreach (var pragma in fieldSyntax.GetDirectives().OfType<PragmaWarningDirectiveTriviaSyntax>())
         {
-            foreach (var code in pragma.ErrorCodes.OfType<IdentifierNameSyntax>())
-            {
-                if (code.Identifier.Text.Contains(diagnosticId, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
+            if (!pragma.IsActive || pragma.DisableOrRestoreKeyword.IsMissing)
+                continue;
+
+            var appliesToDiagnostic = pragma.ErrorCodes.Count == 0 || pragma.ErrorCodes
+                .OfType<IdentifierNameSyntax>()
+                .Any(code => code.Identifier.Text.Contains(diagnosticId, StringComparison.OrdinalIgnoreCase));
+            if (!appliesToDiagnostic)
+                continue;
+
+            if (pragma.DisableOrRestoreKeyword.IsKind(EnumProvider.SyntaxKind.DisableKeyword))
+                isDisabled = true;
+            else if (pragma.SpanStart < fieldStart)
+                isDisabled = false;
         }
 
-        return false;
+        return isDisabled;
     }
 
     private static bool IsInitPrimaryKeyFieldsEnabled(IInvocationExpression invocation)

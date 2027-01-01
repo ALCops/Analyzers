@@ -575,24 +575,14 @@ public sealed class UsePartialRecordsForLoops : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// Name of a bare variable reference (optionally behind an implicit conversion); field access
-        /// and other expressions return null. A bare identifier binds innermost, so a local name cannot
-        /// alias an object-scope variable here.
+        /// Name of the local variable that <paramref name="value"/> references (optionally behind an implicit
+        /// conversion or parentheses), or null. Resolved by binding: inside a <c>with</c> block a bare identifier can be a
+        /// field of the <c>with</c> record that shares the local's name.
         /// </summary>
         private static string? GetVariableNameFromOperation(IOperation? value)
         {
-            if (value is IConversionExpression conversion)
-            {
-                if (conversion.Syntax is IdentifierNameSyntax convIdent)
-                    return convIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-                value = conversion.Operand;
-            }
-
-            if (value?.Syntax is IdentifierNameSyntax directIdent)
-                return directIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-            return null;
+            var symbol = value?.UnwrapConversions().GetSymbolSafe();
+            return symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ? symbol.Name : null;
         }
     }
 }

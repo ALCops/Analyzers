@@ -145,14 +145,16 @@ public sealed class UsePartialRecordsForLoopsCodeFixProvider : CodeFixProvider
         if (node is not InvocationExpressionSyntax invocation)
             return null;
 
-        if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+        // A bare call (`FindSet()` on the `Rec` of an OnRun trigger or inside a `with` block) has no receiver
+        // syntax, so the variable comes from the instance the binder supplies.
+        CodeExpressionSyntax? receiver = (invocation.Expression as MemberAccessExpressionSyntax)?.Expression;
+        if (semanticModel.GetOperation(invocation, cancellationToken) is not IInvocationExpression { Instance: { } instance } ||
+            instance.GetSymbolSafe() is not IVariableSymbol variableSymbol)
+        {
             return null;
+        }
 
         // Only offer fix for Record types (not RecordRef)
-        var symbolInfo = semanticModel.GetSymbolInfo(memberAccess.Expression, cancellationToken);
-        if (symbolInfo.Symbol is not IVariableSymbol variableSymbol)
-            return null;
-
         if (variableSymbol.Type is not IRecordTypeSymbol recordType)
             return null;
 
@@ -162,7 +164,7 @@ public sealed class UsePartialRecordsForLoopsCodeFixProvider : CodeFixProvider
         if (target is null || target.BlocksStatementInsertion())
             return null;
 
-        return new ReadTarget(invocation, memberAccess.Expression, variableSymbol, recordType, target);
+        return new ReadTarget(invocation, receiver, variableSymbol, recordType, target);
     }
 
     private static ExpressionStatementSyntax BuildSetLoadFieldsStatement(
@@ -172,11 +174,11 @@ public sealed class UsePartialRecordsForLoopsCodeFixProvider : CodeFixProvider
             read.Invocation, read.Variable, read.RecordType, semanticModel, cancellationToken);
 
         // Reuse the read's receiver expression, so the inserted call keeps the source spelling
-        // (quotes and casing) instead of the symbol name. The elastic marker makes the CodeAction
-        // formatter indent the inserted statement; source nodes lack the elastic trivia that
-        // factory tokens carry.
+        // (quotes and casing) instead of the symbol name; a bare read gets a bare call. The elastic
+        // marker makes the CodeAction formatter indent the inserted statement; source nodes lack
+        // the elastic trivia that factory tokens carry.
         return SyntaxFactoryHelper.MemberInvocationStatement(
-            read.Receiver.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
+            read.Receiver?.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
             "SetLoadFields",
             fieldNames.Select(fieldName => (CodeExpressionSyntax)SyntaxFactory.IdentifierName(
                 SyntaxFactory.Identifier(fieldName.QuoteIdentifierIfNeededWithReflection()))));
@@ -229,12 +231,13 @@ public sealed class UsePartialRecordsForLoopsCodeFixProvider : CodeFixProvider
     private sealed class ReadTarget
     {
         public InvocationExpressionSyntax Invocation { get; }
-        public CodeExpressionSyntax Receiver { get; }
+        /// <summary>The receiver as written, or null for a bare call.</summary>
+        public CodeExpressionSyntax? Receiver { get; }
         public IVariableSymbol Variable { get; }
         public IRecordTypeSymbol RecordType { get; }
         public StatementSyntax Target { get; }
 
-        public ReadTarget(InvocationExpressionSyntax invocation, CodeExpressionSyntax receiver,
+        public ReadTarget(InvocationExpressionSyntax invocation, CodeExpressionSyntax? receiver,
             IVariableSymbol variable, IRecordTypeSymbol recordType, StatementSyntax target)
         {
             Invocation = invocation;

@@ -26,21 +26,23 @@ public static class SyntaxFactoryHelper
     /// <summary>
     /// Builds the statement <c>receiver.MethodName(arguments);</c>. The receiver and arguments are used as
     /// given, so pass source nodes to keep their spelling; factory tokens make the call elastic for the formatter.
+    /// A null <paramref name="receiver"/> builds the bare call <c>MethodName(arguments);</c>.
     /// </summary>
     public static ExpressionStatementSyntax MemberInvocationStatement(
-        CodeExpressionSyntax receiver, string methodName, IEnumerable<CodeExpressionSyntax> arguments)
+        CodeExpressionSyntax? receiver, string methodName, IEnumerable<CodeExpressionSyntax> arguments)
     {
-        var memberAccess = SyntaxFactory.MemberAccessExpression(
-            receiver,
-            SyntaxFactory.Token(EnumProvider.SyntaxKind.DotToken),
-            SyntaxFactory.IdentifierName(methodName));
+        IdentifierNameSyntax method = SyntaxFactory.IdentifierName(methodName);
+        CodeExpressionSyntax callee = receiver is null
+            ? method
+            : SyntaxFactory.MemberAccessExpression(
+                receiver, SyntaxFactory.Token(EnumProvider.SyntaxKind.DotToken), method);
 
         var argumentList = new SeparatedSyntaxList<CodeExpressionSyntax>();
         foreach (CodeExpressionSyntax argument in arguments)
             argumentList = argumentList.Add(argument);
 
         return SyntaxFactory.ExpressionStatement(
-            SyntaxFactory.InvocationExpression(memberAccess, SyntaxFactory.ArgumentList(argumentList)),
+            SyntaxFactory.InvocationExpression(callee, SyntaxFactory.ArgumentList(argumentList)),
             SyntaxFactory.Token(EnumProvider.SyntaxKind.SemicolonToken));
     }
 }

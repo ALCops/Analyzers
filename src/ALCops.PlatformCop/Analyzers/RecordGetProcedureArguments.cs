@@ -69,6 +69,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
         if (invocation.GetReceiverTableType(ctx.ContainingSymbol, out _) is not ITableTypeSymbol table)
             return;
 
+        // The SDK returns no primary key for a table that has no key and no field that could be one,
+        // which is what a table looks like while it is being written.
+        if (table.PrimaryKey is null)
+            return;
+
         if (IsSingletonTable(table))
         {
             if (invocation.Arguments.Length == 0)
@@ -167,12 +172,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsFieldBasedOptionAccess(IArgument argument)
     {
-        IOperation current = argument.Value;
-        while (current is IConversionExpression conversion)
-            current = conversion.Operand;
-
-        if (current is not IOptionAccess { Instance: IFieldAccess fieldAccess })
+        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: { } instance } ||
+            instance.UnwrapConversions() is not IFieldAccess fieldAccess)
+        {
             return false;
+        }
 
 #if NETSTANDARD2_1
         var fieldType = fieldAccess.FieldSymbol.OriginalDefinition.GetTypeSymbol();
@@ -188,15 +192,11 @@ public sealed class RecordGetProcedureArguments : DiagnosticAnalyzer
 
     private static bool IsOptionMemberAccessOnMatchingPrimaryKeyField(IArgument argument, IFieldSymbol primaryKeyField, ITableTypeSymbol table)
     {
-        IOperation current = argument.Value;
-        while (current is IConversionExpression conversion)
-            current = conversion.Operand;
-
-        if (current is not IOptionAccess optionAccess)
+        if (argument.Value.UnwrapConversions() is not IOptionAccess { Instance: { } instance } ||
+            instance.UnwrapConversions() is not IFieldAccess fieldAccess)
+        {
             return false;
-
-        if (optionAccess.Instance is not IFieldAccess fieldAccess)
-            return false;
+        }
 
         // Verify the field access is on the same table as the .Get() invocation
         if (fieldAccess.FieldSymbol.GetContainingObjectTypeSymbol() is not ITableTypeSymbol fieldTable ||

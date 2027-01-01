@@ -27,6 +27,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("RecordCountNotEqualsOne")]
         [TestCase("TwoGreaterThanRecordCount")]
         [TestCase("CountRecSelf")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("CountBareSelf")]
         [TestCase("CountThisSelf")]
         [TestCase("CountRecSelfInTableExtension")]

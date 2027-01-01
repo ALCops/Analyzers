@@ -150,6 +150,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("PropertySyntaxNamedVariable")]
         [TestCase("PropertySyntaxRecSelfInTableExtension")]
         [TestCase("PropertySyntaxThisSelfInTableExtension")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("RecordArgumentBareSelfInTableExtension")]
         [TestCase("RecordArgumentGlobalReceiver")]
         [TestCase("RecordArgumentNamedVariable")]

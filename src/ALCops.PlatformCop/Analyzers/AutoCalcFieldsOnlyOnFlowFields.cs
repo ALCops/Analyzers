@@ -36,6 +36,10 @@ public sealed class AutoCalcFieldsOnlyOnFlowFields : DiagnosticAnalyzer
         if (!SemanticFacts.IsSameName(targetMethod.Name, SetAutoCalcFieldsMethodName))
             return;
 
+        // RecordRef.SetAutoCalcFields takes field numbers: a field passed there supplies its value
+        if (targetMethod.ContainingSymbol?.Name != "Table")
+            return;
+
         foreach (IArgument argument in invocation.Arguments)
         {
             IOperation? value = argument.Value;
