@@ -516,7 +516,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
     /// one. Null when no built-in method fetches the record: a procedure may not fetch it at all, and then the caller
     /// positioned the record before any call inserted here. A local has no caller that can position it, so there a
-    /// procedure that gets the record as <c>var</c> is enough. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
+    /// procedure that can fetch it is enough. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
     /// or when the list may be reset between the fetch and the loop.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
@@ -588,10 +588,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         return hasFetch ? possibleTarget : null;
 
         bool QualifiesAsFetch(SyntaxNode node) =>
-            IsBuiltInFetch(node, variable, semanticModel, cancellationToken)
-                || (isLocal
-                    && GetCall(node, semanticModel, cancellationToken) is { } call
-                    && PassesAsVar(call, variable));
+            isLocal || IsBuiltInFetch(node, variable, semanticModel, cancellationToken);
     }
 
     /// <summary>
@@ -632,13 +629,10 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             return false;
 
         return IsCalledOn(call, variable, semanticModel, cancellationToken)
-            || PassesAsVar(call, variable);
+            || call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
+                && index < call.Arguments.Length
+                && IsVariable(call.Arguments[index].Value, variable)).Any();
     }
-
-    private static bool PassesAsVar(IInvocationExpression call, ISymbol variable) =>
-        call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
-            && index < call.Arguments.Length
-            && IsVariable(call.Arguments[index].Value, variable)).Any();
 
     private static bool IsBuiltInFetch(
         SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken) =>
