@@ -111,7 +111,7 @@ Not pinned:
 - On SDKs without `MangleIntoValidXmlIdentifier` the rule produces nothing at all.
 - Collisions caused by space→underscore are also caught by the compiler's AL0757 (MetadataName maps spaces the same way); the redundant warning is acceptable.
 
-- For a base page from an `.app` package, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
+- For a base page or sibling extension from an `.app` package, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
 - For a base page from an `.app` package, a source expression with a comment or directive between its parts (`Rec. /* key */ "No."`), or with an inactive `#if` branch around it, is not recognised, so its key field counts as absent. `SyntaxFactory.ParseExpression` is internal at the SDK 12 floor, and the spelling is rare.
 
 ## SDK facts
