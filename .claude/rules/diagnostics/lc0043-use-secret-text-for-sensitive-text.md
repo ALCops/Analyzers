@@ -33,8 +33,8 @@ Registers `RegisterOperationAction` on `InvocationExpression`; each target has i
 ## Known issues
 
 - A `Label` header name qualified with `this` (`RequestHeaders.Add(this.AuthorizationTok, MyText)`, runtime 14.0 and later) is not reported. The header name is recognised by the syntax kind of the argument, a literal or a bare identifier, and `this.AuthorizationTok` is a member access.
-- Headers reached through a call, such as `Client.DefaultRequestHeaders().Add('Authorization', MyText)`, are not reported. The receiver type is read from the symbol of the receiver, which is the called method there and not the `HttpHeaders` it returns, so only a receiver that is itself a variable matches. The `HttpClient` branch of that check matches nothing, because `HttpClient` has none of the three methods.
-- `Set` and `SetEncrypted` with an argument list that matches no overload still report their second argument, whatever it is: `IsolatedStorage.Set(DataScope::Module, MyKey, MyValue)` reports `MyKey`. The value is taken by position, so the missing parameter binding does not stop it as it does for `Get`.
+- Headers reached through a call, such as `Client.DefaultRequestHeaders().Add('Authorization', MyText)`, are not reported. The receiver type is read from the symbol of the receiver, and a call has none (`GetSymbol()` gives null for an invocation), so only a receiver that is itself a variable, a parameter or a return value matches. The `HttpClient` branch of that check matches nothing, because `HttpClient` has none of the three methods.
+- `Set` and `SetEncrypted` with an argument list that matches no overload still report their second argument unless it is a `SecretText`, even when it is not the value: `IsolatedStorage.Set(DataScope::Module, MyKey, MyValue)` reports `MyKey`. The value is taken by position, so the missing parameter binding does not stop it as it does for `Get`.
 
 ## SDK facts
 
