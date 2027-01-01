@@ -79,6 +79,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SingletonRequestPageThisRec")]
         [TestCase("SingletonWithBlockBare")]
         [TestCase("SingletonXmlPortElementNamed")]
+        [TestCase("ReferenceBesideEnumOfSameName")]
+        [TestCase("ReferenceBesidePagePartOfSameName")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -149,16 +151,23 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ReportExtensionDataItemNamed")]
         [TestCase("TemporaryXmlPortElement")]
         [TestCase("XmlPortElementReadByPlatform")]
+        [TestCase("ReferencePassedInAsExpression")]
+        [TestCase("ReferencePassedInIsExpression")]
+        [TestCase("ReportExtensionModifiedDataItemBareSelf")]
+        [TestCase("ReportExtensionModifiedDataItemNamed")]
+        [TestCase("ReferencePassedInQueryColumnReceiver")]
+        [TestCase("ReferencePassedInTestPartReceiver")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ReferenceThisQualifiedGlobal", "ReferencePassedInConditionalExpression", "DataItemThis"],
+                ["ReferenceThisQualifiedGlobal", "ReferencePassedInConditionalExpression", "DataItemThis",
+                    "ReferencePassedInIsExpression", "ReferencePassedInAsExpression"],
                 testCase,
                 "14.0",
-                "The 'this' keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
+                "The 'this' keyword and conditional, is and as expressions require runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["ReportExtensionDataItemNamed"],
+                ["ReportExtensionDataItemNamed", "ReportExtensionModifiedDataItemNamed", "ReportExtensionModifiedDataItemBareSelf"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
