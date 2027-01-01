@@ -64,7 +64,7 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 ## SDK facts
 
 - `BoundTextIndexAccess` reports `OperationKind.FieldAccess` but implements `ITextIndexAccess`, not `IFieldAccess`; the field sits in `TextExpression` (verified against SDK 12.0 and 30.0 in `../nav-sdk-source`, `BoundTextIndexAccess.cs`).
-- A compound assignment binds to `BoundAssignmentStatement`, so the `AssignmentStatement` registration covers `+=` and the other operators; `BoundCompoundAssignmentStatement` and its operation kind exist but the binder does not produce them (verified against SDK 12.0 and 30.0, `Binder.BindCompoundAssignmentStatement`).
+- The single `AssignmentStatement` registration covers `+=` and the other operators: see "Compound assignments bind as plain assignments" in `symbol-resolution.md`.
 - `this` in a tableextension reaches only members of the target table: `Binder.ReportDiagnosticsIfNotInSameContainer` rejects a member whose containing object is the tableextension itself with AL0847, while `Rec` and bare self reach both (verified against SDK 30.0, `Binder.cs`).
 
 ## Test notes
