@@ -235,6 +235,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("CommentInsideBelowDirective")]
     [TestCase("CommentInsideBetweenStatements")]
     [TestCase("CommentInsideBelowDocumentationComment")]
+    [TestCase("DocumentationCommentInside")]
     [TestCase("ActiveConditionalBlockBeforeCalcFields")]
     [TestCase("CommentInsideAfterPreviousStatement")]
     [TestCase("TwoCalcFieldsFixOne")]

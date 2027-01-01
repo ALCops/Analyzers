@@ -493,7 +493,8 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             result.Add(comment);
         }
 
-        result.Add(lineBreak);
+        if (!EndsLine(result[result.Count - 1]))
+            result.Add(lineBreak);
         result.AddRange(indentation);
         return result;
     }
