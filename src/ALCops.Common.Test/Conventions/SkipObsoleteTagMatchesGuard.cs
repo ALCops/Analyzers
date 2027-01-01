@@ -12,6 +12,8 @@ namespace ALCops.Test.Conventions;
 /// The guard is found in the source text by its receiver: a variable named <c>ctx</c> or <c>context</c>, or with a
 /// name that ends in either (<c>symbolContext</c>). A call on any other name is a symbol check and does not count;
 /// analyzers that skip obsolete code only that way are listed in <see cref="SymbolCheckAnalyzers"/>.
+/// One match anywhere in the file counts the whole analyzer as guarded, so a callback without the guard next to a
+/// guarded one passes this test; reviewers check every callback by eye.
 /// Descriptor fields that no analyzer lists in <c>SupportedDiagnostics</c> but that share the ID of one that does
 /// (a second descriptor for the same rule) must follow the same verdict.
 /// The file is source-linked into every ALCops.*.Test project and inspects the assembly the test project is named
