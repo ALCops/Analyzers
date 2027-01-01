@@ -1,5 +1,7 @@
+using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
 
 namespace ALCops.Common.Extensions;
 
@@ -11,6 +13,59 @@ public static class StatementSyntaxExtensions
     /// </summary>
     public static bool IsInStatementList(this StatementSyntax statement) =>
         statement.Parent is BlockSyntax or RepeatStatementSyntax or CaseElseSyntax;
+
+    /// <summary>
+    /// Whether a fix can remove the statement as a whole. An embedded statement is a required child, and a
+    /// directive between its first and last token would be deleted with it. Directives on the lines above or
+    /// below do not matter: <see cref="GetRemovalSpan"/> leaves them alone.
+    /// </summary>
+    public static bool CanBeRemoved(this StatementSyntax statement) =>
+        statement.IsInStatementList()
+        && !(statement.ContainsDirectives
+            && statement.DescendantTrivia().Any(trivia => trivia.IsDirective && statement.Span.Contains(trivia.Span)));
+
+    /// <summary>
+    /// The text to delete when the statement is removed: its line, with the indentation and a comment on that
+    /// line. Comments, blank lines and directives above stay, because nothing proves that they describe the
+    /// statement. On a line shared with another statement, only the statement and its trailing comment go.
+    /// </summary>
+    public static TextSpan GetRemovalSpan(this StatementSyntax statement, SourceText text)
+    {
+        int start = statement.SpanStart;
+        int end = statement.Span.End;
+        foreach (SyntaxTrivia trivia in statement.GetTrailingTrivia())
+        {
+            if (trivia.Kind == EnumProvider.SyntaxKind.EndOfLineTrivia)
+                break;
+
+            end = trivia.Span.End;
+        }
+
+        TextLine lastLine = text.Lines.GetLineFromPosition(end);
+        if (!IsWhiteSpace(text, end, lastLine.End))
+            return TextSpan.FromBounds(start, end);
+
+        // A block comment that starts above the line and ends on it is not on the statement's own line.
+        int lineStart = text.Lines.GetLineFromPosition(start).Start;
+        bool startsLine = statement.FullSpan.Start <= lineStart
+            && !statement.GetLeadingTrivia().Any(trivia => trivia.SpanStart < lineStart && trivia.Span.End > lineStart);
+        // Otherwise the whitespace in front stays: a fix for the statement before it may delete that too,
+        // and the batch fixer drops overlapping deletions.
+        return startsLine
+            ? TextSpan.FromBounds(lineStart, lastLine.EndIncludingLineBreak)
+            : TextSpan.FromBounds(start, lastLine.End);
+    }
+
+    private static bool IsWhiteSpace(SourceText text, int start, int end)
+    {
+        for (int i = start; i < end; i++)
+        {
+            if (!char.IsWhiteSpace(text[i]))
+                return false;
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Whether the statement is the single statement of an if/else branch, a case line or a

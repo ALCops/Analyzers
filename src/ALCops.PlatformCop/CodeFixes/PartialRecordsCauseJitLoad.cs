@@ -57,9 +57,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
             return;
         }
 
-        // An embedded single statement cannot be removed without rewriting its parent, and a
-        // directive in the statement's trivia would be deleted with it.
-        if (!statement.IsInStatementList() || statement.ContainsDirectives)
+        if (!statement.CanBeRemoved())
             return;
 
         ctx.RegisterCodeFix(
@@ -72,24 +70,8 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     {
         return new PartialRecordsCauseJitLoadCodeAction(
             PlatformCopAnalyzers.PartialRecordsCauseJitLoadCodeAction,
-            ct => RemoveStatement(document, statement, ct),
+            ct => document.RemoveStatementAsync(statement, ct),
             nameof(PartialRecordsCauseJitLoadCodeFixProvider),
             generateFixAll);
-    }
-
-    private static async Task<Document> RemoveStatement(
-        Document document, ExpressionStatementSyntax statement,
-        CancellationToken cancellationToken)
-    {
-        var root = await document.GetSyntaxRootAsync(cancellationToken)
-            .ConfigureAwait(false);
-        if (root is null)
-            return document;
-
-        var newRoot = root.RemoveNode(statement, SyntaxRemoveOptions.KeepNoTrivia);
-        if (newRoot is null)
-            return document;
-
-        return document.WithSyntaxRoot(newRoot);
     }
 }
