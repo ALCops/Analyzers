@@ -28,6 +28,8 @@ namespace ALCops.PlatformCop.Test
         }
 
         [Test]
+        [TestCase("ReferenceBesideBareCallInReportExtensionModify")]
+        [TestCase("ReferenceBesideBareDataItemCall")]
         [TestCase("ReferenceCodeGet")]
         [TestCase("ReferenceFindFirstWithoutFilter")]
         [TestCase("ReferenceNameGet")]
@@ -87,7 +89,8 @@ namespace ALCops.PlatformCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["SingletonBareSelfInTableExtension", "SingletonRecSelfInTableExtension", "SingletonPageExtensionRec", "SingletonPageExtensionBareSelf"],
+                ["SingletonBareSelfInTableExtension", "SingletonRecSelfInTableExtension", "SingletonPageExtensionRec", "SingletonPageExtensionBareSelf",
+                    "ReferenceBesideBareCallInReportExtensionModify"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
