@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
@@ -46,7 +47,7 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
             return;
 
         var assignment = FindFixableAssignment(
-            syntaxRoot, context.Span, semanticModel, GetTablesExtendedWithValidate(semanticModel.Compilation), cancellationToken);
+            syntaxRoot, context.Span, semanticModel, cancellationToken);
         if (assignment is null)
             return;
 
@@ -75,7 +76,6 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
 
         // The SDK passes empty spans for every Fix All scope; non-empty spans only filter the diagnostics.
         ImmutableArray<TextSpan> regions = fixAllSpans.HasValue ? fixAllSpans.Value : default;
-        var extendedTables = GetTablesExtendedWithValidate(semanticModel.Compilation);
 
         var assignments = new HashSet<AssignmentStatementSyntax>();
         foreach (var diagnostic in diagnostics)
@@ -86,7 +86,7 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
             if (!regions.IsDefaultOrEmpty && !regions.Any(region => region.IntersectsWith(span)))
                 continue;
 
-            if (FindFixableAssignment(syntaxRoot, span, semanticModel, extendedTables, cancellationToken) is { } assignment)
+            if (FindFixableAssignment(syntaxRoot, span, semanticModel, cancellationToken) is { } assignment)
                 assignments.Add(assignment);
         }
 
@@ -94,12 +94,12 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
     }
 
     private static AssignmentStatementSyntax? FindFixableAssignment(
-        SyntaxNode syntaxRoot, TextSpan span, SemanticModel semanticModel, HashSet<ISymbol> extendedTables, CancellationToken cancellationToken)
+        SyntaxNode syntaxRoot, TextSpan span, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         var assignment = syntaxRoot.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<AssignmentStatementSyntax>();
 
         return assignment is not null && CanRewrite(assignment) &&
-            ValidateBindsToSameRecord(semanticModel, assignment, extendedTables, cancellationToken)
+            ValidateBindsToSameRecord(semanticModel, assignment, cancellationToken)
                 ? assignment
                 : null;
     }
@@ -116,7 +116,7 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
     }
 
     private static bool ValidateBindsToSameRecord(
-        SemanticModel semanticModel, AssignmentStatementSyntax assignment, HashSet<ISymbol> extendedTables, CancellationToken cancellationToken)
+        SemanticModel semanticModel, AssignmentStatementSyntax assignment, CancellationToken cancellationToken)
     {
         // Binding the assignment on its own does not see the 'with' records, so bind from the outermost 'with' down.
         var outermostWith = assignment.Ancestors().OfType<WithStatementSyntax>().LastOrDefault();
@@ -133,19 +133,24 @@ public sealed class UseValidateForFieldAssignmentCodeFixProvider : CodeFixProvid
         }
 
         // A Validate procedure of the table or a table extension is a candidate next to the built-in method and can win.
-        if (DeclaresValidate(table) || extendedTables.Contains(table))
-            return false;
-
-        return assignment.Target is not IdentifierNameSyntax ||
-            BareValidateBindsToSameRecord(semanticModel, assignment, instance, cancellationToken);
+        // The extensions come last, because finding them visits every table extension of every module.
+        return !DeclaresValidate(table) &&
+            (assignment.Target is not IdentifierNameSyntax ||
+                BareValidateBindsToSameRecord(semanticModel, assignment, instance, cancellationToken)) &&
+            !GetTablesExtendedWithValidate(semanticModel.Compilation).Any(extended => extended.IsSameApplicationObject(table));
     }
 
-    private static HashSet<ISymbol> GetTablesExtendedWithValidate(Compilation compilation) =>
-        new(compilation.GetApplicationObjectTypeSymbolsByKindAcrossModulesWithReflection(EnumProvider.SymbolKind.TableExtension)
-            .OfType<IApplicationObjectExtensionTypeSymbol>()
-            .Where(DeclaresValidate)
-            .Select(extension => extension.Target)
-            .OfType<ISymbol>());
+    // Cached because the scan runs for every diagnostic, and in Fix All for every document of a compilation.
+    private static readonly ConditionalWeakTable<Compilation, StrongBox<ImmutableArray<ISymbol>>> TablesExtendedWithValidateCache = new();
+
+    private static ImmutableArray<ISymbol> GetTablesExtendedWithValidate(Compilation compilation) =>
+        TablesExtendedWithValidateCache.GetValue(compilation, static c => new StrongBox<ImmutableArray<ISymbol>>(
+            c.GetApplicationObjectTypeSymbolsByKindAcrossModulesWithReflection(EnumProvider.SymbolKind.TableExtension)
+                .OfType<IApplicationObjectExtensionTypeSymbol>()
+                .Where(DeclaresValidate)
+                .Select(extension => extension.Target)
+                .OfType<ISymbol>()
+                .ToImmutableArray())).Value;
 
     // A bare call is looked up by the name Validate and the bare field by its own name, so a scope in between that
     // has a Validate but not the field captures the call: a 'with' over another record, or a declaration named Validate.
