@@ -33,6 +33,7 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 | Conversions around a `var` argument are peeled before matching the named return or its field; invocation receivers are matched directly | The binder inserts a conversion when the parameter type differs: a temporary record passed to a non-temporary `var Record`, and `Clear(Result)`. Receiver-conversion handling is omitted because no supported receiver scenario demonstrates a need for it |
 | `Clear(Result)` and `Result.Init()` count as assignment, even as the only statement | Both are explicit initialization. At runtime both apply the `InitValue` defaults, which a fresh record variable already holds, so neither changes an untouched return value; the rule still accepts them because the developer visibly chose the default value. They differ only when something was set before: `Init` keeps primary key, filters and key, `Clear` resets them |
 | `if` conditions, `case` selectors, `while` and `repeat until` conditions, `for` bounds and `foreach` collection expressions contribute the `var` side effects of the invocations they contain | Those expressions execute at least once regardless of the body, so `if not JsonObject.Get(Key, Result) then Error(...)` initializes `Result` |
+| Calls in an assignment value, and calls nested in the receiver or an argument of another call, contribute their writes too (`Found := Result.Get(No)`, `Message(Format(Result.Get(No)))`) | The value, the receiver and every argument are evaluated before the assignment or the outer call. Receiver and arguments are followed one by one, so an `and`/`or` in one argument does not hide a guaranteed write in another |
 | Under `and`/`or` only the left operand is guaranteed; right-operand states are unioned with the short-circuit path, and conditional expressions union both branches. `xor` is not treated as branching | AL short-circuits `and`/`or` and evaluates only one branch of a conditional expression, while `xor` always evaluates both operands |
 | A `case` over an enum or option without `else` is exhaustive when every value visible in the current compilation is covered | Matches how the compiler sees the enum, including enum-extension values; a missing `else` on an exhaustive `case` is not a missing return |
 | Named-return target matching falls back to symbol kind `ReturnValue`, never to name alone | Name comparison misclassified member accesses sharing the return variable's name (`Buf.Result := 5;` with a field named `Result`) |
@@ -73,16 +74,23 @@ Writing the named return. Only the return variable itself may satisfy the check,
 | Index of a returned text, or of a text field of a returned record | fixed | `NamedTextIndexWrite` |
 | Element of a returned array, by assignment or `var` argument, and a character of a text element | fixed | `NamedArrayElementWrite` |
 | Field, `var` argument, built-in method or user procedure on an element of a returned record array | fixed | `NamedRecordArrayElementWrite` |
+| The return written inside an assignment value, including the left operand of `and` (`Found := Result.Get(No)`) | fixed | `NamedInitializedInAssignmentValue` |
+| The return written inside an argument or the receiver of another call, in a statement or a condition | fixed | `NamedInitializedInNestedArgument` |
+| The same nested calls with the return passed by value | ok, reported | HD `NamedNestedCallReadsByValue` |
+| The same nested calls behind a short-circuit operator | ok, reported | HD `NamedNestedCallShortCircuit` |
 | Index or element written on one path only | ok, reported | HD `NamedArrayElementAssignedOnlyInIf` |
 | Index or element only read, passed by value, or used as the index of another variable | ok, reported | HD `NamedIndexOrElementOnlyRead` |
 | Current record through `Rec`, bare, `this` in a table (field, `var` argument, built-in method, user procedure) | ok, reported | HD `NamedRecordOwnRecordRecSelf`, `NamedRecordOwnRecordBareSelf`, `NamedRecordOwnRecordThisSelf` |
 | The same in a tableextension | ok, reported | HD `NamedRecordOwnRecordRecSelfInTableExtension`, `NamedRecordOwnRecordBareSelfInTableExtension`, `NamedRecordOwnRecordThisSelfInTableExtension` |
-| Current record through `Rec`, bare on a page | ok, reported | HD `NamedRecordOwnRecordPageRec`, `NamedRecordOwnRecordPageBareSelf` |
+| Current record through `Rec`, bare, `this.Rec` on a page | ok, reported | HD `NamedRecordOwnRecordPageRec`, `NamedRecordOwnRecordPageBareSelf`, `NamedRecordOwnRecordPageThisRec` |
+| Current record through `this.Rec` on a report request page | ok, reported | HD `NamedRecordOwnRecordRequestPageThisRec` |
+| Report data item by name, from a report procedure | ok, reported | HD `NamedRecordDataItemNamed` |
+| Xmlport table element by name, from an xmlport procedure | ok, reported | HD `NamedRecordXmlPortElement` |
 
 Not pinned:
 
 - An xmlport request page, which takes the same path as the report request page.
-- A write to the current record on a pageextension or request page, which takes the same path as on a page.
+- A write to the current record on a pageextension, or through `Rec` or bare on a request page, which takes the same path as on a page.
 
 ## Deliberate non-reports
 
@@ -90,7 +98,7 @@ Not pinned:
 - TryFunction methods.
 - Abstract interface members, even with a return type: they have no body.
 - Paths ending in a clean `Dialog.Error`, `Table.FieldError` or `FieldRef.FieldError` call, or in an incomplete call whose receiver binds to the matching type, or that has no receiver and binds to the matching built-in class (a bare `FieldError` in a table or tableextension).
-- Named returns or their fields passed by `var` or used as a receiver: assumed assigned, even when the callee never writes.
+- Named returns or their fields passed by `var` or used as a receiver: assumed assigned, even when the callee never writes. This includes a call that only reads inside an assignment value or argument (`Empty := Result.IsEmpty()`).
 - Named array returns of which only some elements are written, and named text returns of which only one character is written.
 - Named record returns initialized only through field or property assignments, or only through view-state calls (`SetRange`, `SetFilter`, `SetCurrentKey`, `SetLoadFields`).
 - Named record returns whose only initialization is `Init()` or `Clear()`, although neither changes an untouched record.

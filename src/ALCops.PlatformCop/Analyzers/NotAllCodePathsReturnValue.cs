@@ -124,7 +124,7 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         return ImmutableHashSet.Create(true);
                     }
 
-                    return states;
+                    return AnalyzeCondition(assignment.Value, states, hasNamedReturn, returnVariableName);
 
                 case IExitStatement exitStatement:
                     var returnsValue = exitStatement.ReturnedValue is not null;
@@ -354,11 +354,11 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     return forEachExprStates.Union(forEachBodyStates).Union(forEachBreakStates);
 
                 case IInvocationExpression invocation:
-                    return AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
+                    return AnalyzeInvocationWithOperands(invocation, states, hasNamedReturn, returnVariableName);
 
                 case IExpressionStatement expressionStatement
                     when expressionStatement.Expression is IInvocationExpression wrappedInvocation:
-                    return AnalyzeInvocation(wrappedInvocation, states, hasNamedReturn, returnVariableName);
+                    return AnalyzeInvocationWithOperands(wrappedInvocation, states, hasNamedReturn, returnVariableName);
 
                 default:
                     return states;
@@ -382,6 +382,28 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
 
             return states;
+        }
+
+        // Also follows the receiver and the arguments, which are evaluated before the call itself:
+        // `Message(Format(Result.Get(No)))`. Each goes through AnalyzeCondition on its own, so a
+        // short-circuit operator in one argument does not hide a guaranteed write in another.
+        private static ImmutableHashSet<bool> AnalyzeInvocationWithOperands(
+            IInvocationExpression invocation,
+            ImmutableHashSet<bool> states,
+            bool hasNamedReturn,
+            string returnVariableName)
+        {
+            if (invocation.Instance is not null)
+            {
+                states = AnalyzeCondition(invocation.Instance, states, hasNamedReturn, returnVariableName);
+            }
+
+            foreach (var argument in invocation.Arguments)
+            {
+                states = AnalyzeCondition(argument.Value, states, hasNamedReturn, returnVariableName);
+            }
+
+            return AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
         }
 
         private bool IsExhaustiveCase(ICaseStatement caseStatement)
@@ -463,6 +485,8 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
         }
 
+        // Follows the calls in any expression that is evaluated: a condition, loop bound,
+        // assignment value, call receiver or call argument.
         private static ImmutableHashSet<bool> AnalyzeCondition(
             IOperation condition,
             ImmutableHashSet<bool> states,
@@ -525,6 +549,11 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     states,
                     hasNamedReturn,
                     returnVariableName);
+            }
+
+            if (condition is IInvocationExpression call)
+            {
+                return AnalyzeInvocationWithOperands(call, states, hasNamedReturn, returnVariableName);
             }
 
             if (ContainsBranchingExpression(condition))
