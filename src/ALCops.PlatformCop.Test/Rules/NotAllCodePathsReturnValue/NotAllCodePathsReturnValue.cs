@@ -52,6 +52,16 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("NamedRecordFieldInvocationOnlyInIf")]
     [TestCase("NamedRecordOtherFieldInvocations")]
     [TestCase("NamedRecordFieldPassedByValue")]
+    [TestCase("NamedArrayElementAssignedOnlyInIf")]
+    [TestCase("NamedIndexOrElementOnlyRead")]
+    [TestCase("NamedRecordOwnRecordBareSelf")]
+    [TestCase("NamedRecordOwnRecordBareSelfInTableExtension")]
+    [TestCase("NamedRecordOwnRecordPageBareSelf")]
+    [TestCase("NamedRecordOwnRecordPageRec")]
+    [TestCase("NamedRecordOwnRecordRecSelf")]
+    [TestCase("NamedRecordOwnRecordRecSelfInTableExtension")]
+    [TestCase("NamedRecordOwnRecordThisSelf")]
+    [TestCase("NamedRecordOwnRecordThisSelfInTableExtension")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -59,6 +69,25 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
             testCase,
             "13.0",
             "Extending an enum declared in the same module requires runtime version 13.0.");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "NamedRecordOwnRecordBareSelfInTableExtension",
+                "NamedRecordOwnRecordRecSelfInTableExtension",
+                "NamedRecordOwnRecordThisSelfInTableExtension"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "NamedRecordOwnRecordThisSelf",
+                "NamedRecordOwnRecordThisSelfInTableExtension"
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
@@ -116,6 +145,30 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("NamedRecordReadIsolationAssignment")]
     [TestCase("NamedRecordFieldInitializedByVarArgument")]
     [TestCase("NamedRecordFieldInitializedByReceiver")]
+    [TestCase("NamedArrayElementWrite")]
+    [TestCase("NamedRecordArrayElementWrite")]
+    [TestCase("NamedRecordInitializedByUserProcedure")]
+    [TestCase("NamedRecordNamespaced")]
+    [TestCase("NamedTextIndexWrite")]
+    [TestCase("UnnamedFieldErrorBareSelf")]
+    [TestCase("UnnamedFieldErrorBareSelfInTableExtension")]
+    [TestCase("UnnamedFieldErrorDataItemNamed")]
+    [TestCase("UnnamedFieldErrorNamedVariable")]
+    [TestCase("UnnamedFieldErrorNamespaced")]
+    [TestCase("UnnamedFieldErrorPageBareSelf")]
+    [TestCase("UnnamedFieldErrorPageBareSelfInPageExtension")]
+    [TestCase("UnnamedFieldErrorPageRec")]
+    [TestCase("UnnamedFieldErrorPageRecInPageExtension")]
+    [TestCase("UnnamedFieldErrorPageThisRec")]
+    [TestCase("UnnamedFieldErrorRecSelf")]
+    [TestCase("UnnamedFieldErrorRecSelfInTableExtension")]
+    [TestCase("UnnamedFieldErrorRequestPageBareSelf")]
+    [TestCase("UnnamedFieldErrorRequestPageRec")]
+    [TestCase("UnnamedFieldErrorRequestPageThisRec")]
+    [TestCase("UnnamedFieldErrorThisSelf")]
+    [TestCase("UnnamedFieldErrorThisSelfInTableExtension")]
+    [TestCase("UnnamedFieldErrorXmlPortElement")]
+    [TestCase("UnnamedFieldRefFieldErrorWithoutParentheses")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -135,6 +188,29 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
             testCase,
             "11.0",
             "The ReadIsolation record property requires runtime version 11.0.");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "UnnamedFieldErrorBareSelfInTableExtension",
+                "UnnamedFieldErrorPageBareSelfInPageExtension",
+                "UnnamedFieldErrorPageRecInPageExtension",
+                "UnnamedFieldErrorRecSelfInTableExtension",
+                "UnnamedFieldErrorThisSelfInTableExtension"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "UnnamedFieldErrorPageThisRec",
+                "UnnamedFieldErrorRequestPageThisRec",
+                "UnnamedFieldErrorThisSelf",
+                "UnnamedFieldErrorThisSelfInTableExtension"
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
@@ -176,8 +252,18 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("UnnamedIfElseErrorUnboundArgumentTerminates")]
     [TestCase("UnnamedIfElseFieldErrorUnboundArgumentTerminates")]
     [TestCase("UnnamedIfElseFieldRefFieldErrorUnboundArgumentTerminates")]
+    [TestCase("UnnamedFieldErrorBareSelfUnboundArgument")]
+    [TestCase("UnnamedFieldErrorBareSelfUnboundArgumentInTableExtension")]
     public async Task NoDiagnosticInDocumentWithErrors(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            [
+                "UnnamedFieldErrorBareSelfUnboundArgumentInTableExtension"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
 
