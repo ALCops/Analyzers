@@ -122,7 +122,7 @@ HasFix files use current/expected pairs:
 
 ## The host without Microsoft.Dynamics.Nav.Analyzers.Common
 
-The AL hosts resolve `Microsoft.Dynamics.Nav.Analyzers.Common` only when one of Microsoft's cops is configured (`common-library.md`). The ApplicationCop, LinterCop and PlatformCop test projects copy that assembly next to the tests (`Private=True`, for the helpers that still need it), and the BCApps scan probes the Dev Tools folder for it, so neither can show a rule that fails without it. Two tests cover the gap:
+The AL hosts resolve `Microsoft.Dynamics.Nav.Analyzers.Common` only when one of Microsoft's cops is configured (`common-library.md`). The ApplicationCop, LinterCop and PlatformCop test projects copy that assembly next to the tests (`Private=True`, for the helpers that still need it), and the BCApps scan probes the Dev Tools folder for it, so neither can show a rule that fails without it. Two tests cover the gap, except for indirect use: a cop rule that calls `MandatoryAffixes.GetAffixes` or `GetPermissionSetDocuments` references only Common, so it passes both tests and still fails in such a host. Check new callers of those helpers by eye.
 
 - `AnalyzersCommonDependencyIsConfined` (`src/ALCops.Common.Test/Conventions/`, linked into every test project) reads the metadata of the assembly under test and compares the types it uses from `Microsoft.Dynamics.Nav.Analyzers.Common` with a fixed list. It needs no host and covers code that no test executes.
 - `ManifestHelperTests` runs in `ALCops.Common.Test`, which does not reference the assembly, so a call into it throws the same `FileNotFoundException` as in the host. Do not add the reference to that project; a test there fails when the assembly can be loaded.

@@ -29,6 +29,7 @@ Registers a compilation action and reports on `runtime` in `app.json`.
 ## Known issues
 
 - A target newer than the loaded SDK is compared with the newest runtime that SDK knows, so the suggested runtime can be lower than the target's own.
+- A `runtime` that is set only in `Directory.App.Props.json` has no position in `app.json`, so the diagnostic falls back to the manifest's default location, and the message still says the runtime is specified in `app.json`.
 
 ## Test notes
 

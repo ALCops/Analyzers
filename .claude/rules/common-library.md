@@ -43,7 +43,7 @@ Microsoft's cops share helpers through `Microsoft.Dynamics.Nav.Analyzers.Common.
 
 - **Do not add a use of it.** Common reimplements what it needs on `Microsoft.Dynamics.Nav.CodeAnalysis`, which is always loaded. `ManifestHelper` does this: the SDK's helper only reads `app.json` from `Compilation.FileSystem` and passes it to the public `ProjectManifest.ReadFromString`.
 - **Keep the manifest equal to the SDK's.** From SDK 16.0 the compiler applies `Directory.App.Props.json` (variables and default values for `app.json`, searched from the app folder upwards). `ProjectManifestHelper` loads it by reflection, because the SDKs that the netstandard2.1 and net8.0 binaries are compiled against do not have the type. A reader without it returns an unexpanded `$(Variable)` or a missing publisher.
-- **Two helpers still use it**: `AppSourceCopConfigurationProvider` and `FileSystemInterfaceExtensions.GetPermissionSetDocuments`. Their callers (the mandatory-affix rules and AC0010) throw in such a host.
+- **Two helpers still use it**: `AppSourceCopConfigurationProvider` and `FileSystemInterfaceExtensions.GetPermissionSetDocuments`. In such a host LC0054, PC0020/PC0021 and AC0010 throw when they reach them. LC0092 degrades silently instead: it catches every exception around the affix lookup and checks names without stripping the mandatory affix, so a wrong LC0092 report can come from the missing assembly although no analyzer exception shows.
 - The convention test `AnalyzersCommonDependencyIsConfined` holds the list of types in use and fails when one is added or the list is out of date.
 
 ## Settings System

@@ -26,6 +26,10 @@ Registers a symbol action on codeunits, enums, interfaces, permission sets, quer
 - Enums and interfaces when the manifest cannot be read: the runtime is unknown, and a report that the developer cannot resolve is worse than none.
 - Table fields, which also accept `Access`.
 
+## Known issues
+
+- The runtime check is cached per compilation in a static dictionary with strong references, and nothing removes an entry. Every compilation with an enum or interface that reaches the check stays in memory until the host process ends.
+
 ## Test notes
 
 - The rule is disabled by default, so every fixture uses `AccessPropertyExplicitlySet.ruleset.json`. The enum and interface fixtures also inject an `app.json` with the runtime.
