@@ -39,8 +39,8 @@ public static class AnalysisContextExtensions
             return true;
 
         // A trigger of an obsolete field, control or action is obsolete as well, also when an extension adds the trigger
-        // in a modify block, although neither the trigger nor the object says so.
-        for (var container = symbol.ContainingSymbol; container is not (null or IObjectTypeSymbol); container = container.ContainingSymbol)
+        // in a modify block, although neither the trigger nor the object says so. The symbol can be the modify block itself.
+        for (var container = symbol; container is not (null or IObjectTypeSymbol); container = container.ContainingSymbol)
         {
             var member = container is IFieldSymbol or IControlSymbol or IActionSymbol ? container : container.GetModifiedSymbol();
             if (member is not null && member.IsObsolete())
