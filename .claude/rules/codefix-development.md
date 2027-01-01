@@ -121,9 +121,9 @@ Key details:
 - **Delegate signature.** `FixAllProvider.Create(...)` requires `Task<Document?>` (nullable). Returning `Task<Document>` compiles but binds to a different overload path and can misbehave.
 - **`Optional<ImmutableArray<TextSpan>>` quirk.** In the AL SDK, `fixAllSpans.HasValue` is `true` while `fixAllSpans.Value.IsDefaultOrEmpty` is also `true`: `FixAllState.GetFixAllSpansAsync` (`Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces/.../Microsoft.Dynamics.Nav.CodeAnalysis.CodeFixes/FixAllState.cs`) maps every document of the Document, Project or Workspace scope to an empty span array, so the spans are never a selection range or the diagnostic spans. Always guard with `!IsDefaultOrEmpty` and fall back to `fixAllContext.GetDocumentDiagnosticsAsync(document)`; that fallback is the path that runs in VS Code and in tests.
 - **One-pass rewrite for `SeparatedSyntaxList`.** Use `root.RemoveNodes(collection, SyntaxRemoveOptions.KeepNoTrivia)` (plural). It handles separator removal correctly across siblings in the same list, whereas per-diagnostic `ReplaceNode` calls conflict.
-- **Trivia handling.** For node removals, prefer `SyntaxRemoveOptions.KeepNoTrivia` so multi-line signatures do not leave dangling comments or blank continuation lines. This also removes directives attached to the node; if a directive can be paired outside the removed node, explicitly preserve, transfer, or remove its matching directive before the node rewrite. See `ParameterNotReferencedCodeFixProvider` for a parameter-list implementation and "Compiler directives and disabled text" below for the policy.
+- **Trivia handling.** For list elements (parameters, permission entries), prefer `SyntaxRemoveOptions.KeepNoTrivia` so multi-line signatures do not leave dangling comments or blank continuation lines. A whole statement follows "Removing a statement" below instead. `KeepNoTrivia` also removes directives attached to the node; if a directive can be paired outside the removed node, explicitly preserve, transfer, or remove its matching directive before the node rewrite. See `ParameterNotReferencedCodeFixProvider` for a parameter-list implementation and "Compiler directives and disabled text" below for the policy.
 - **Scope filter via `CodeActionEquivalenceKey`.** Register multiple `CodeAction`s with distinct `EquivalenceKey`s if a rule needs "Fix all of kind X" variants. Read `fixAllContext.CodeActionEquivalenceKey` inside `FixAllAsync` to know which action the user invoked.
-- **Single-fix path stays consistent.** Use `root.RemoveNode(node, SyntaxRemoveOptions.KeepNoTrivia)` (singular) for the individual quick-fix so single and Fix-All behave identically.
+- **Single-fix path stays consistent.** For a list element, use `root.RemoveNode(node, SyntaxRemoveOptions.KeepNoTrivia)` (singular) for the individual quick-fix so single and Fix-All behave identically.
 - **Project scope.** `TestFixAll(..., scope: FixAllScope.Project)` exercises `BatchFixer` and custom providers alike with the diagnostics of the whole test project. The editor host does not apply a FixAll result to its workspace: it diffs every changed document against the workspace snapshot with `Document.GetTextChangesAsync` and sends those text edits to the editor, so a fix must produce edits that survive that diff (`TestFixAll` replays it by default).
 
 Reference implementation: `ParameterNotReferencedCodeFixProvider` in `ALCops.LinterCop`. See `.claude/rules/diagnostics/lc0095-lc0099-parameter-not-referenced.md` for its scope-split CodeActions.
@@ -136,7 +136,8 @@ Copy the nearest existing provider rather than inventing a transformation:
 |---|---|
 | Add, update or remove a property in a property list | `EditableFlowField`, `AllowInCustomizationsRedundancy`, `InstallAndUpgradeCodeunitsShouldBeInternal` (insert at a position) |
 | Replace or wrap an invocation, preserving the receiver and trivia | `RecordInstanceIsolationLevel`, `UseParenthesisForFunctionCall`, `GuidEmptyStringComparison` |
-| Plain text edit (`SourceText.WithChanges`) | `CasingMismatchKeyword` (the only one; prefer syntax rewrites) |
+| Remove a whole statement | Common `RemoveStatementAsync` (see "Removing a statement"); callers `PartialRecordsCauseJitLoad` and `PartialRecordsOnSetupTables` |
+| Plain text edit (`SourceText.WithChanges`) | `CasingMismatchKeyword` and Common `RemoveStatementAsync` (the only ones; prefer syntax rewrites) |
 | Add `Locked = true` to a label | `EmptyCaptionLocked`, `LabelWithTokSuffixMustBeLocked` |
 | Remove siblings from a `SeparatedSyntaxList` with FixAll | `ParameterNotReferencedCodeFixProvider` |
 | Insert a statement before another, wrapping an embedded statement (if/else branch, case line, loop body) in `begin..end`, with Fix All over nested edits | Common `SyntaxEditorExtensions.InsertStatementsBefore` with `FindStatementInsertionTarget` and `BlocksStatementInsertion` (`StatementSyntaxExtensions`); callers `UsePartialRecordsForLoops` and `UseSetAutoCalcFieldsForLoops` (also removes a statement and appends arguments to an existing call) |
@@ -146,6 +147,21 @@ Copy the nearest existing provider rather than inventing a transformation:
 Always build the replacement from the existing nodes and tokens (`WithTriviaFrom`, keep the receiver expression) and guard every navigation step: a missing optional node returns the unchanged document instead of throwing.
 
 **SDK facts for statement edits.** `Microsoft.Dynamics.Nav.CodeAnalysis.Editing.SyntaxEditor` (Workspaces, public from the SDK 12 floor) composes nested edits: `GetChangedRoot` tracks every edited node and passes each `ReplaceNode` callback the already rewritten node, so an outer wrap and an inner insert need no index matching. `InsertBefore`/`InsertNodesBefore` only work on list members and throw for an embedded statement, which is why embedded targets are wrapped. `SyntaxFactory.Token(kind)` carries elastic trivia on both sides, and the elastic formatting rule turns an elastic gap before `end` into a blank line, so give `end` a real line break. The formatter never removes a line break: `end else` must come from the edit (the formatter gives `else` `PreserveLines(0)`), and the SDK's `SyntaxNormalizer` always breaks before `else`, so it cannot be used. A formatted span reaches from the token before an elastic trivia's token to the token after it.
+
+## Removing a statement
+
+Leading trivia belongs to the next token, as in Roslyn's own fixers. Every fix that removes a whole statement follows one convention:
+
+- A comment on the removed statement's own line (a trailing same-line comment) goes with the statement.
+- Comments and blank lines above the statement stay, whatever the spacing: nothing proves that a comment above describes the line below it.
+- Directives (`#if`, `#pragma`, `#region`) always stay, as "Compiler directives and disabled text" below requires.
+- The statement's own line and indentation go, so no empty line is left behind.
+
+**Mechanism.** Register only when Common `StatementSyntaxExtensions.CanBeRemoved` holds (a member of a statement list, no directive between its first and last token) and apply Common `DocumentExtensions.RemoveStatementAsync`. It deletes one text span and leaves the tree alone, because the line break behind a trailing comment is leading trivia of the next token: no `SyntaxRemoveOptions` value removes it, so a syntax rewrite leaves an empty line or has to edit the next statement too. An exact deletion also keeps the edits of adjacent removals apart, so `BatchFixer` merges them, and it does not go through `SyntaxDiffer`. `RemoveNode` with `KeepNoTrivia` is wrong for a statement: it drops the comments, blank lines and directives above. It is only for list elements such as parameters or permission entries.
+
+A line that the statement shares with another statement stays, and so does a comment in front of the removed statement on such a line.
+
+**Exception.** `UseSetAutoCalcFieldsForLoops` moves the work of the statement to another place instead of dropping it, and keeps the comments on and inside the statement's line as well.
 
 ## Compiler directives and disabled text
 
