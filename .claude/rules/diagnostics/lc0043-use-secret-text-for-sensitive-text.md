@@ -8,7 +8,7 @@ paths:
 
 ## Purpose
 
-Flags a credential passed as plain text where the platform accepts a `SecretText`: the value of `IsolatedStorage.Get`, `Set` and `SetEncrypted`, and the value of an `Authorization` header on `HttpHeaders`, `HttpClient` and the System Application's `Rest Client` codeunit. A `Text` value is readable in the AL debugger, a `SecretText` is not.
+Flags a credential passed as plain text where the platform accepts a `SecretText`: the value of `IsolatedStorage.Get`, `Set` and `SetEncrypted`, and the value of an `Authorization` header passed to `Add`, `TryAddWithoutValidation` or `GetValues` of an `HttpHeaders` variable, or to `SetDefaultRequestHeader` of the System Application's `Rest Client` codeunit. A `Text` value is readable in the AL debugger, a `SecretText` is not.
 
 Registers `RegisterOperationAction` on `InvocationExpression`; each target has its own `Analyze*` method in `UseSecretTextForSensitiveText`.
 
@@ -27,12 +27,18 @@ Registers `RegisterOperationAction` on `InvocationExpression`; each target has i
 ## Deliberate non-reports
 
 - `IsolatedStorage.Get` with an argument list that matches no overload, such as `Get(MyKey, 1)` or `Get(MyKey, MyText, DataScope::Module)`: it does not compile, and without a bound parameter nothing tells which argument is the value.
-- A header name that is not a string literal or a `Label`: the rule does not follow the value of a variable or a call.
+- A header name passed as anything else than a string literal or a `Label`: the rule does not follow the value of a variable or a call.
 - Obsolete code (`IsObsolete()`).
+
+## Known issues
+
+- A `Label` header name qualified with `this` (`RequestHeaders.Add(this.AuthorizationTok, MyText)`, runtime 14.0 and later) is not reported. The header name is recognised by the syntax kind of the argument, a literal or a bare identifier, and `this.AuthorizationTok` is a member access.
+- Headers reached through a call, such as `Client.DefaultRequestHeaders().Add('Authorization', MyText)`, are not reported. The receiver type is read from the symbol of the receiver, which is the called method there and not the `HttpHeaders` it returns, so only a receiver that is itself a variable matches. The `HttpClient` branch of that check matches nothing, because `HttpClient` has none of the three methods.
+- `Set` and `SetEncrypted` with an argument list that matches no overload still report their second argument, whatever it is: `IsolatedStorage.Set(DataScope::Module, MyKey, MyValue)` reports `MyKey`. The value is taken by position, so the missing parameter binding does not stop it as it does for `Get`.
 
 ## SDK facts
 
-- `IArgument.Parameter` is null for every argument of a call whose overload resolution fails, also for the arguments that are right. The target is then the single candidate, or, for a method with overloads, an error method without parameters that keeps the name and the containing type of the callee, so the `IsolatedStorage` gate still passes (verified against SDK 12.0 and 30.0).
+- A call that matches no overload keeps the name and the containing type of its target, so the `IsolatedStorage` gate passes, while none of its arguments has a `Parameter`: `symbol-resolution.md` (Method symbols, bad calls).
 
 ## Test notes
 
