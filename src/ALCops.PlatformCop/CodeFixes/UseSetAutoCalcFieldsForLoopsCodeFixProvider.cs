@@ -219,16 +219,18 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
     /// <summary>
     /// The call at <paramref name="node"/> in any receiver form (<c>Rec.Next()</c>, <c>this.Next()</c>, <c>Next()</c>),
-    /// with or without parentheses. Null for the callee inside a call with parentheses, so that each call is found once.
+    /// with or without parentheses, or a setter call (<c>Load := Value</c>). Null for the callee inside a call, so that
+    /// each call is found once. The callee of a setter call also binds as a call, but one without the argument.
     /// </summary>
     private static IInvocationExpression? GetCall(
         SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         bool isCall = node switch
         {
-            InvocationExpressionSyntax => true,
+            InvocationExpressionSyntax or AssignmentStatementSyntax => true,
             MemberAccessExpressionSyntax or IdentifierNameSyntax =>
                 (node.Parent as InvocationExpressionSyntax)?.Expression != node
+                && (node.Parent as AssignmentStatementSyntax)?.Target != node
                 && (node.Parent as MemberAccessExpressionSyntax)?.Name != node,
             _ => false
         };
@@ -525,7 +527,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             SyntaxList<StatementSyntax> siblings = GetSiblings(current);
             for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
             {
-                List<SyntaxNode> fetches = siblings[i].DescendantNodes()
+                List<SyntaxNode> fetches = siblings[i].DescendantNodesAndSelf()
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
 
                 if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
@@ -605,7 +607,9 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (GetCall(node, semanticModel, cancellationToken) is not { } call || IsBuiltIn(call))
             return false;
 
-        return IsCalledOn(call, variable, semanticModel, cancellationToken)
+        // An event publisher has no body, so raising it on the record fetches nothing. A publisher that gets the
+        // record as var still counts: a subscriber can fetch it, as in the IsHandled pattern.
+        return (!call.TargetMethod.IsEvent && IsCalledOn(call, variable, semanticModel, cancellationToken))
             || call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
                 && index < call.Arguments.Length
                 && IsVariable(call.Arguments[index].Value, variable)).Any();

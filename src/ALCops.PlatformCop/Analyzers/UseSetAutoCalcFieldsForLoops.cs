@@ -83,8 +83,8 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
         private readonly IMethodSymbol _containingMethod;
         private readonly List<CalcFieldsDiagnosticInfo> _diagnostics = new();
 
-        // One entry per enclosing loop: the record that drives it, or null when no record does.
-        private readonly Stack<ISymbol?> _loopRecords = new();
+        // One entry per enclosing loop: the records that drive it, empty when no record does.
+        private readonly Stack<ImmutableArray<ISymbol>> _loopRecords = new();
 
         // Tracks nesting depth inside conditional branches (if/case) relative to
         // the current loop. Reset to 0 when entering a new loop body.
@@ -101,7 +101,7 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
 
             // If this is an OnAfterGetRecord trigger, the entire body is an implicit loop
             if (implicitLoopRecord is not null)
-                _loopRecords.Push(implicitLoopRecord);
+                _loopRecords.Push(ImmutableArray.Create<ISymbol>(implicitLoopRecord));
         }
 
         public override void VisitInvocationExpression(IInvocationExpression operation)
@@ -131,8 +131,8 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
 
             if (operation.LoopKind == EnumProvider.LoopKind.Repeat)
             {
-                // repeat-until: loop variable is the one that calls Next() in the condition
-                PushLoop(FindCalledRecord(operation.Condition, NextMethods));
+                // repeat-until: every record that calls Next() in the condition drives the loop
+                PushLoop(FindCalledRecords(operation.Condition, NextMethods));
                 Visit(operation.Body);
                 Visit(operation.Condition);
                 PopLoop();
@@ -140,7 +140,7 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
             else
             {
                 // while-do: loop variable could be in the condition (FindSet/Find)
-                PushLoop(FindCalledRecord(operation.Condition, FindSetMethods));
+                PushLoop(FindCalledRecords(operation.Condition, FindSetMethods));
                 Visit(operation.Condition);
                 Visit(operation.Body);
                 PopLoop();
@@ -151,7 +151,9 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
         {
             _cancellationToken.ThrowIfCancellationRequested();
 
-            PushLoop(operation.IterationVariable?.GetRecordSymbol());
+            PushLoop(operation.IterationVariable?.GetRecordSymbol() is { } record
+                ? ImmutableArray.Create(record)
+                : ImmutableArray<ISymbol>.Empty);
             Visit(operation.Expression);
             Visit(operation.Body);
             PopLoop();
@@ -163,7 +165,7 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
 
             // For loops don't typically loop over records, but we still walk the body
             // without a loop record (CalcFields won't match this loop)
-            PushLoop(null);
+            PushLoop(ImmutableArray<ISymbol>.Empty);
             Visit(operation.InitialValue);
             Visit(operation.EndValue);
             Visit(operation.Body);
@@ -211,13 +213,13 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
 
         private bool IsInLoop() => _loopRecords.Count > 0;
 
-        private void PushLoop(ISymbol? loopRecord)
+        private void PushLoop(ImmutableArray<ISymbol> loopRecords)
         {
-            // Save current conditional depth on the stack (encoded with the loop record)
+            // Save current conditional depth on the stack (encoded with the loop records)
             // and reset to 0: inside a new loop, code is unconditional relative to that loop.
             _savedConditionalDepths.Push(_conditionalDepth);
             _conditionalDepth = 0;
-            _loopRecords.Push(loopRecord);
+            _loopRecords.Push(loopRecords);
         }
 
         private void PopLoop()
@@ -227,7 +229,7 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
         }
 
         private bool IsLoopRecord(ISymbol record) =>
-            _loopRecords.Any(loopRecord => loopRecord is not null && loopRecord.Equals(record));
+            _loopRecords.Any(loopRecords => loopRecords.Any(loopRecord => loopRecord.Equals(record)));
 
         private static bool IsCalcFieldsCall(IInvocationExpression invocation)
         {
@@ -252,29 +254,29 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// The record that one of the built-in <paramref name="methodNames"/> is called on in a loop condition,
+        /// The records that one of the built-in <paramref name="methodNames"/> is called on in a loop condition,
         /// such as <c>Rec.Next() = 0</c> or <c>Rec.FindSet()</c>.
         /// </summary>
-        private ISymbol? FindCalledRecord(IOperation? condition, ImmutableHashSet<string> methodNames)
+        private ImmutableArray<ISymbol> FindCalledRecords(IOperation? condition, ImmutableHashSet<string> methodNames)
         {
             if (condition is null)
-                return null;
+                return ImmutableArray<ISymbol>.Empty;
 
             var finder = new MethodCallFinder(methodNames, _containingMethod);
             finder.Visit(condition);
-            return finder.FoundRecord;
+            return finder.FoundRecords.ToImmutableArray();
         }
     }
 
     /// <summary>
-    /// Finds a built-in method call (from a set of method names) in an operation tree
-    /// and identifies the record it is called on.
+    /// Finds the built-in method calls (from a set of method names) in an operation tree
+    /// and identifies the records they are called on.
     /// </summary>
     private sealed class MethodCallFinder : OperationWalker
     {
         private readonly ImmutableHashSet<string> _methodNames;
         private readonly IMethodSymbol _containingMethod;
-        public ISymbol? FoundRecord { get; private set; }
+        public List<ISymbol> FoundRecords { get; } = new();
 
         public MethodCallFinder(ImmutableHashSet<string> methodNames, IMethodSymbol containingMethod)
         {
@@ -284,15 +286,13 @@ public sealed class UseSetAutoCalcFieldsForLoops : DiagnosticAnalyzer
 
         public override void VisitInvocationExpression(IInvocationExpression operation)
         {
-            if (FoundRecord is not null)
-                return;
-
             var targetMethod = operation.TargetMethod;
             if (targetMethod is not null &&
                 targetMethod.MethodKind == EnumProvider.MethodKind.BuiltInMethod &&
-                _methodNames.Contains(targetMethod.Name))
+                _methodNames.Contains(targetMethod.Name) &&
+                operation.GetReceiverRecordSymbol(_containingMethod) is { } record)
             {
-                FoundRecord = operation.GetReceiverRecordSymbol(_containingMethod);
+                FoundRecords.Add(record);
             }
 
             base.VisitInvocationExpression(operation);

@@ -30,6 +30,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoop")]
     [TestCase("NestedLoopInConditional")]
     [TestCase("ThisQualifiedGlobalVariable")]
+    [TestCase("UntilNextOnTwoRecords")]
     [TestCase("BareSelfInTableExtensionFieldTrigger")]
     [TestCase("NamedVariableInTable")]
     [TestCase("NamedVariableInTableExtension")]
@@ -221,6 +222,12 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("CommentsOnSharedLine")]
     [TestCase("CommentInsideAfterPreviousStatement")]
     [TestCase("TwoCalcFieldsFixOne")]
+    [TestCase("FetchInVarParameterPropertySyntax")]
+    [TestCase("UntilNextOnTwoRecords")]
+    [TestCase("BareSelfFetchPropertySyntax")]
+    [TestCase("ThisSelfFetchPropertySyntax")]
+    [TestCase("NamedVariableFetchPropertySyntax")]
+    [TestCase("EventReceivesRecordAsVar")]
     [TestCase("BareSelfInFieldTrigger")]
     [TestCase("BareSelfTableProcedureNamedLikeBuiltIn")]
     [TestCase("RecSelf")]
@@ -265,6 +272,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 "ThisQualifiedGlobalVariable",
                 "ThisSelf",
                 "ThisSelfFetchInTableProcedure",
+                "ThisSelfFetchPropertySyntax",
                 "ThisSelfInTableExtension"
             ],
             testCase,
@@ -311,6 +319,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
+    [TestCase("UntilNextOnTwoRecords")]
     [TestCase("BareSelfTwoCalcFields")]
     [TestCase("MixedSelfForms")]
     [TestCase("OnRunRecBareTwoLoops")]
@@ -348,6 +357,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
+    [TestCase("UntilNextOnTwoRecords")]
     [TestCase("BareSelfTwoCalcFields")]
     [TestCase("MixedSelfForms")]
     [TestCase("OnRunRecBareTwoLoops")]
@@ -391,6 +401,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ResetInLoopAroundTarget")]
     [TestCase("ResetInWhileBody")]
     [TestCase("ExistingCallBeforeWhileWithReset")]
+    [TestCase("BareSelfEventBeforeLoop")]
+    [TestCase("RecSelfEventBeforeLoop")]
+    [TestCase("ThisSelfEventBeforeLoop")]
     [TestCase("WithBlockInsideFetch")]
     [TestCase("BareSelfResetBetweenReadAndLoop")]
     [TestCase("BareSelfNoFetchInMethod")]
@@ -401,6 +414,14 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("BareSelfInactiveDirective")]
     public async Task NoFix(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            [
+                "ThisSelfEventBeforeLoop"
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
             .ConfigureAwait(false);
 
