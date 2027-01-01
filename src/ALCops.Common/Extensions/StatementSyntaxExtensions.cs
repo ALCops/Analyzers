@@ -39,6 +39,9 @@ public static class StatementSyntaxExtensions
     /// Comments, blank lines and directives above stay, because nothing proves that they describe the
     /// statement, and so does a comment in front of it. A line goes only when nothing else is on it, so the
     /// statements are judged together: two of them can share a line. The spans are ordered and do not overlap.
+    /// A space between other code on the line and the statement stays: without it, the token before the
+    /// statement gets a line break where the space was, and the syntax tree differ of SDK 14.0 to 15.x throws
+    /// on such a change.
     /// </summary>
     public static IReadOnlyList<TextSpan> GetRemovalSpans(this IEnumerable<StatementSyntax> statements, SourceText text)
     {
@@ -65,9 +68,6 @@ public static class StatementSyntaxExtensions
                     start = lineStart;
                     end = lastLine.EndIncludingLineBreak;
                 }
-
-                while (start > lineStart && char.IsWhiteSpace(text[start - 1]))
-                    start--;
             }
 
             spans.Add(TextSpan.FromBounds(start, end));

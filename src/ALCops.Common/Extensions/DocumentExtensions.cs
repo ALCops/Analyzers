@@ -13,7 +13,8 @@ public static class DocumentExtensions
     /// <summary>
     /// Removes statements for which <see cref="StatementSyntaxExtensions.CanBeRemoved"/> holds, with their
     /// lines and the comments behind them (<see cref="StatementSyntaxExtensions.GetRemovalSpans"/>). A text
-    /// edit, so the changes sent to the editor are exactly these deletions.
+    /// edit, so for a single fix the changes sent to the editor are exactly these deletions. Fix All keeps only
+    /// the new syntax root, so there the host compares the syntax trees.
     /// </summary>
     public static async Task<Document> RemoveStatementsAsync(
         this Document document, IEnumerable<StatementSyntax> statements, CancellationToken cancellationToken)
