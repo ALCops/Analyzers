@@ -62,6 +62,12 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("NamedRecordOwnRecordRecSelfInTableExtension")]
     [TestCase("NamedRecordOwnRecordThisSelf")]
     [TestCase("NamedRecordOwnRecordThisSelfInTableExtension")]
+    [TestCase("NamedNestedCallReadsByValue")]
+    [TestCase("NamedNestedCallShortCircuit")]
+    [TestCase("NamedRecordDataItemNamed")]
+    [TestCase("NamedRecordOwnRecordPageThisRec")]
+    [TestCase("NamedRecordOwnRecordRequestPageThisRec")]
+    [TestCase("NamedRecordXmlPortElement")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
@@ -82,6 +88,8 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
 
         SkipTestIfVersionIsTooLow(
             [
+                "NamedRecordOwnRecordPageThisRec",
+                "NamedRecordOwnRecordRequestPageThisRec",
                 "NamedRecordOwnRecordThisSelf",
                 "NamedRecordOwnRecordThisSelfInTableExtension"
             ],
@@ -169,6 +177,8 @@ public class NotAllCodePathsReturnValue : NavCodeAnalysisBase
     [TestCase("UnnamedFieldErrorThisSelfInTableExtension")]
     [TestCase("UnnamedFieldErrorXmlPortElement")]
     [TestCase("UnnamedFieldRefFieldErrorWithoutParentheses")]
+    [TestCase("NamedInitializedInAssignmentValue")]
+    [TestCase("NamedInitializedInNestedArgument")]
     public async Task NoDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
