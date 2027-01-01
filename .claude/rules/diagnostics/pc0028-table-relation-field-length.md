@@ -18,13 +18,19 @@ Registers a symbol action on `Field`; main type `TableRelationFieldLength`.
 |---|---|
 | A relation that names only a table is compared with the field of its primary key, read through `PrimaryKey` and not `Keys` | A table without a `keys` section has a synthesized primary key that `Keys` never lists (`receiver-forms.md`), and the relation points to that key like to a declared one (`TableRelationSynthesizedPrimaryKey`) |
 | A related table without any primary key counts as having no key field: that branch of the relation is skipped and the `else` branches are still checked | The table does not compile, but the analyzer runs on it in the editor; stopping at that branch would hide a mismatch in a later one (`ElseBranchAfterTableWithoutPrimaryKey`) |
-| Extension objects: fields added by a tableextension are checked, and a relation may point to such a field | The symbol action fires for every declared field, and a field that the related table does not declare itself is looked up in the tableextensions of the compilation |
+| Extension objects: fields added by a tableextension are checked (`TableRelationLongerInTableExtension`), and a relation may point to such a field (`TableExtRelationLonger`) | The symbol action fires for every declared field, and a field that the related table does not declare itself is looked up in the tableextensions of the current module |
 
 ## Deliberate non-reports
 
 - A relation that names only a table with a composite primary key: no single key field to compare with.
 - A relation to a table for which the compiler finds no primary key, because no field can form one (`TableRelationToTableWithoutPrimaryKey`, `TableRelationToTableWithoutPrimaryKeyWithNamespace`).
 - Obsolete symbols (standard ALCops convention).
+
+## Known issues
+
+- A `TableRelation` set in the `modify` block of a tableextension is never checked: the block is a `Change` symbol, not a `Field`, and the modified field does not carry the property itself.
+- A relation to a field that a tableextension in a referenced app adds is not checked: the lookup reads the objects declared in the current module only.
+- When two apps declare a table with the same name in different namespaces, the lookup by name takes the first match and ignores `using` directives. A relation written without a namespace can then be compared with the wrong table, which gives a false or a missed report; a fully qualified relation to the other table is only missed, because the namespace of the first match is compared. Within one app the compiler rejects the duplicate name (AL0197).
 
 ## SDK facts
 
