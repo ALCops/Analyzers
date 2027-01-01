@@ -5,12 +5,18 @@ namespace ALCops.LinterCop.Test
     public class UseSecretTextForSensitiveText : NavCodeAnalysisBase
     {
         private AnalyzerTestFixture _fixture;
+        private AnalyzerTestFixture _errorTolerantFixture;
         private string _testCasePath;
 
         [SetUp]
         public void Setup()
         {
             _fixture = RoslynFixtureFactory.Create<Analyzers.UseSecretTextForSensitiveText>();
+            _errorTolerantFixture = RoslynFixtureFactory.Create<Analyzers.UseSecretTextForSensitiveText>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
 
             _testCasePath = Path.Combine(
                 Directory.GetParent(
@@ -52,6 +58,38 @@ namespace ALCops.LinterCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.UseSecretTextForSensitiveText);
+        }
+
+        [Test]
+        [TestCase("ValidCallBesideMistypedArgument")]
+        public async Task HasDiagnosticInDocumentWithErrors(string testCase)
+        {
+            RequireMinimumVersion(
+                "13.0",
+                "No support for SecretText in IsolatedStorage in versions prior to 13.0."
+            );
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.UseSecretTextForSensitiveText);
+        }
+
+        [Test]
+        [TestCase("MistypedArgument")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            RequireMinimumVersion(
+                "13.0",
+                "No support for SecretText in IsolatedStorage in versions prior to 13.0."
+            );
+
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.UseSecretTextForSensitiveText);
         }
     }
 }

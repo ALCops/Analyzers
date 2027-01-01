@@ -77,12 +77,12 @@ public sealed class UseSecretTextForSensitiveText : DiagnosticAnalyzer
             return false;
 
         // Only some methods have a value argument that should be SecretText.
-        // - Get: var parameter
+        // - Get: var parameter; an argument the binder could not match (code that does not compile) has a null Parameter
         // - Set/SetEncrypted: second argument (index 1)
         IArgument? valueArgument = targetMethod.Name switch
         {
             var n when SemanticFacts.IsSameName(n, "Get")
-                => invocation.Arguments.FirstOrDefault(a => a.Parameter.IsVar),
+                => invocation.Arguments.FirstOrDefault(a => a.Parameter is { IsVar: true }),
 
             var n when (SemanticFacts.IsSameName(n, "Set") || SemanticFacts.IsSameName(n, "SetEncrypted")) && invocation.Arguments.Length > 1
                 => invocation.Arguments[1],
