@@ -1,4 +1,5 @@
 using System.Globalization;
+using ALCops.Common;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.LinterCop;
@@ -13,7 +14,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ApiPageCanonicalFieldNameGuideDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ApiPageCanonicalFieldNameGuide));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ApiPageCanonicalFieldNameGuide),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AllowInCustomizationsRedundancy = new(
         id: DiagnosticIds.AllowInCustomizationsRedundancy,
@@ -23,7 +25,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.AllowInCustomizationsRedundancyDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.AllowInCustomizationsRedundancy));
+        helpLinkUri: GetHelpUri(DiagnosticIds.AllowInCustomizationsRedundancy),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ApplicationAreaRedundancy = new(
         id: DiagnosticIds.ApplicationAreaRedundancy,
@@ -33,7 +36,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ApplicationAreaRedundancyDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ApplicationAreaRedundancy));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ApplicationAreaRedundancy),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AppManifestRuntimeBehind = new(
         id: DiagnosticIds.AppManifestRuntimeBehind,
@@ -53,7 +57,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.BuiltInDateTimeMethodDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.BuiltInDateTimeMethod));
+        helpLinkUri: GetHelpUri(DiagnosticIds.BuiltInDateTimeMethod),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CognitiveComplexityMetric = new(
         id: DiagnosticIds.CognitiveComplexityMetric,
@@ -63,7 +68,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.CognitiveComplexityMetricDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityMetric));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityMetric),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CognitiveComplexityIncrement = new(
         id: DiagnosticIds.CognitiveComplexityIncrement,
@@ -73,7 +79,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.CognitiveComplexityIncrementDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityIncrement));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityIncrement),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CognitiveComplexityThresholdExceeded = new(
         id: DiagnosticIds.CognitiveComplexityThresholdExceeded,
@@ -83,7 +90,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.CognitiveComplexityThresholdExceededDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityThresholdExceeded));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CognitiveComplexityThresholdExceeded),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CyclomaticComplexityMetric = new(
         id: DiagnosticIds.CyclomaticComplexityMetric,
@@ -93,7 +101,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.CyclomaticComplexityMetricDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CyclomaticComplexityMetric));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CyclomaticComplexityMetric),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor CyclomaticComplexityThresholdExceeded = new(
         id: DiagnosticIds.CyclomaticComplexityThresholdExceeded,
@@ -103,7 +112,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.CyclomaticComplexityThresholdExceededDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.CyclomaticComplexityThresholdExceeded));
+        helpLinkUri: GetHelpUri(DiagnosticIds.CyclomaticComplexityThresholdExceeded),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor DataClassificationRedundancy = new(
         id: DiagnosticIds.DataClassificationRedundancy,
@@ -113,7 +123,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.DataClassificationRedundancyDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.DataClassificationRedundancy));
+        helpLinkUri: GetHelpUri(DiagnosticIds.DataClassificationRedundancy),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ErrorInvocationUsingTextConstant = new(
           id: DiagnosticIds.ErrorInvocationUsingTextConstant,
@@ -123,7 +134,8 @@ public static class DiagnosticDescriptors
           defaultSeverity: DiagnosticSeverity.Warning,
           isEnabledByDefault: true,
           description: LinterCopAnalyzers.ErrorInvocationUsingTextConstantDescription,
-          helpLinkUri: GetHelpUri(DiagnosticIds.ErrorInvocationUsingTextConstant));
+          helpLinkUri: GetHelpUri(DiagnosticIds.ErrorInvocationUsingTextConstant),
+          customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ExplicitlySetRunTrigger = new(
         id: DiagnosticIds.ExplicitlySetRunTrigger,
@@ -133,7 +145,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ExplicitlySetRunTriggerDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ExplicitlySetRunTrigger));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ExplicitlySetRunTrigger),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor IdentifiersInEventSubscribers = new(
         id: DiagnosticIds.IdentifiersInEventSubscribers,
@@ -153,7 +166,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.InternalProcedureNotReferencedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureNotReferenced));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureNotReferenced),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor InternalProcedureOnlyUsedInCurrentObject = new(
         id: DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject,
@@ -163,7 +177,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.InternalProcedureOnlyUsedInCurrentObjectDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InternalProcedureOnlyUsedInCurrentObject),
+        customTags: DiagnosticTags.SkipObsolete);
     public static readonly DiagnosticDescriptor InterfaceObjectNameGuide = new(
         id: DiagnosticIds.InterfaceObjectNameGuide,
         title: LinterCopAnalyzers.InterfaceObjectNameGuideTitle,
@@ -172,7 +187,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.InterfaceObjectNameGuideDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.InterfaceObjectNameGuide));
+        helpLinkUri: GetHelpUri(DiagnosticIds.InterfaceObjectNameGuide),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor MaintainabilityIndexMetric = new(
         id: DiagnosticIds.MaintainabilityIndexMetric,
@@ -182,7 +198,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.MaintainabilityIndexMetricDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.MaintainabilityIndexMetric));
+        helpLinkUri: GetHelpUri(DiagnosticIds.MaintainabilityIndexMetric),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor MaintainabilityIndexThresholdExceeded = new(
         id: DiagnosticIds.MaintainabilityIndexThresholdExceeded,
@@ -192,7 +209,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.MaintainabilityIndexThresholdExceededDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.MaintainabilityIndexThresholdExceeded));
+        helpLinkUri: GetHelpUri(DiagnosticIds.MaintainabilityIndexThresholdExceeded),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor NamingPattern = new(
         id: DiagnosticIds.NamingPattern,
@@ -202,7 +220,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.NamingPatternDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.NamingPattern));
+        helpLinkUri: GetHelpUri(DiagnosticIds.NamingPattern),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ObjectIdInDeclaration = new(
         id: DiagnosticIds.ObjectIdInDeclaration,
@@ -212,7 +231,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ObjectIdInDeclarationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ObjectIdInDeclaration));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ObjectIdInDeclaration),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ObjectIdInDeclarationWithoutCodeFix = new(
         id: DiagnosticIds.ObjectIdInDeclaration,
@@ -222,7 +242,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ObjectIdInDeclarationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ObjectIdInDeclaration));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ObjectIdInDeclaration),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor OptionTypeShouldBeEnum = new(
         id: DiagnosticIds.OptionTypeShouldBeEnum,
@@ -232,7 +253,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.OptionTypeShouldBeEnumDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.OptionTypeShouldBeEnum));
+        helpLinkUri: GetHelpUri(DiagnosticIds.OptionTypeShouldBeEnum),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PageStyleStringLiteral = new(
         id: DiagnosticIds.PageStyleStringLiteral,
@@ -242,7 +264,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.PageStyleStringLiteralDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.PageStyleStringLiteral));
+        helpLinkUri: GetHelpUri(DiagnosticIds.PageStyleStringLiteral),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor RecordInstanceIsolationLevel = new(
         id: DiagnosticIds.RecordInstanceIsolationLevel,
@@ -252,7 +275,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.RecordInstanceIsolationLevelDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.RecordInstanceIsolationLevel));
+        helpLinkUri: GetHelpUri(DiagnosticIds.RecordInstanceIsolationLevel),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor TranslatableTextShouldBeTranslated = new(
         id: DiagnosticIds.TranslatableTextShouldBeTranslated,
@@ -272,7 +296,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.UseIsEmptyMethodInsteadOfCountDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UseIsEmptyMethodInsteadOfCount));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UseIsEmptyMethodInsteadOfCount),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor UseQueryOrFindWithNextInsteadOfCount = new(
         id: DiagnosticIds.UseQueryOrFindWithNextInsteadOfCount,
@@ -282,7 +307,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.UseQueryOrFindWithNextInsteadOfCountDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UseQueryOrFindWithNextInsteadOfCount));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UseQueryOrFindWithNextInsteadOfCount),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor UnnecessaryRecordParameterInMethodCall = new(
         id: DiagnosticIds.UnnecessaryRecordParameterInMethodCall,
@@ -292,7 +318,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.UnnecessaryRecordParameterInMethodCallDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UnnecessaryRecordParameterInMethodCall));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UnnecessaryRecordParameterInMethodCall),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EventSubscriberNamingPattern = new(
         id: DiagnosticIds.EventSubscriberNamingPattern,
@@ -302,7 +329,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.EventSubscriberNamingPatternDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EventSubscriberNamingPattern));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EventSubscriberNamingPattern),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor ParameterNotReferenced = new(
         id: DiagnosticIds.ParameterNotReferenced,
@@ -312,7 +340,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.ParameterNotReferencedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.ParameterNotReferenced));
+        helpLinkUri: GetHelpUri(DiagnosticIds.ParameterNotReferenced),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor EventSubscriberParameterNotReferenced = new(
         id: DiagnosticIds.EventSubscriberParameterNotReferenced,
@@ -322,7 +351,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.EventSubscriberParameterNotReferencedDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.EventSubscriberParameterNotReferenced));
+        helpLinkUri: GetHelpUri(DiagnosticIds.EventSubscriberParameterNotReferenced),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor MixedExitAndNamedReturnAssignment = new(
         id: DiagnosticIds.MixedExitAndNamedReturnAssignment,
@@ -332,7 +362,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: LinterCopAnalyzers.MixedExitAndNamedReturnAssignmentDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.MixedExitAndNamedReturnAssignment));
+        helpLinkUri: GetHelpUri(DiagnosticIds.MixedExitAndNamedReturnAssignment),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor UseSecretTextForSensitiveText = new(
         id: DiagnosticIds.UseSecretTextForSensitiveText,
@@ -342,7 +373,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: LinterCopAnalyzers.UseSecretTextForSensitiveTextDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UseSecretTextForSensitiveText));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UseSecretTextForSensitiveText),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AnalyzerException = new(
         id: DiagnosticIds.AnalyzerException,

@@ -1,4 +1,5 @@
 using System.Globalization;
+using ALCops.Common;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
 namespace ALCops.FormattingCop;
@@ -24,7 +25,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: FormattingCopAnalyzers.SemicolonAfterMethodOrTriggerDeclarationDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.SemicolonAfterMethodOrTriggerDeclaration));
+        helpLinkUri: GetHelpUri(DiagnosticIds.SemicolonAfterMethodOrTriggerDeclaration),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor UseParenthesisForFunctionCall = new(
         id: DiagnosticIds.UseParenthesisForFunctionCall,
@@ -44,7 +46,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: FormattingCopAnalyzers.UseParenthesisForMethodAssignmentDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.UseParenthesisForMethodAssignment));
+        helpLinkUri: GetHelpUri(DiagnosticIds.UseParenthesisForMethodAssignment),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor PermissionDeclarationOrder = new(
         id: DiagnosticIds.PermissionDeclarationOrder,
@@ -64,7 +67,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: FormattingCopAnalyzers.PermissionValuesShouldBeLowercaseDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.PermissionValuesShouldBeLowercase));
+        helpLinkUri: GetHelpUri(DiagnosticIds.PermissionValuesShouldBeLowercase),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor KeywordShouldEndLine = new(
         id: DiagnosticIds.KeywordShouldEndLine,
@@ -74,7 +78,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: FormattingCopAnalyzers.KeywordShouldEndLineDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.KeywordShouldEndLine));
+        helpLinkUri: GetHelpUri(DiagnosticIds.KeywordShouldEndLine),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor StatementBlocksSeparatedByBlankLine = new(
         id: DiagnosticIds.StatementBlocksSeparatedByBlankLine,
@@ -84,7 +89,8 @@ public static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: false,
         description: FormattingCopAnalyzers.StatementBlocksSeparatedByBlankLineDescription,
-        helpLinkUri: GetHelpUri(DiagnosticIds.StatementBlocksSeparatedByBlankLine));
+        helpLinkUri: GetHelpUri(DiagnosticIds.StatementBlocksSeparatedByBlankLine),
+        customTags: DiagnosticTags.SkipObsolete);
 
     public static readonly DiagnosticDescriptor AnalyzerException = new(
         id: DiagnosticIds.AnalyzerException,
