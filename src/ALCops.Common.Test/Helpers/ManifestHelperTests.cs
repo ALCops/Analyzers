@@ -2,6 +2,7 @@ using System.Text;
 using ALCops.Common.Extensions;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CommandLine;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Packaging;
 
 namespace ALCops.Common.Test;
 
@@ -88,27 +89,63 @@ public class ManifestHelperTests
     [Test]
     public void DirectoryAppPropsSupplyValuesAndVariables()
     {
-        if (typeof(ProjectManifest).Assembly.GetType("Microsoft.Dynamics.Nav.CodeAnalysis.CommandLine.ProjectManifestProps") is null)
-            Assert.Ignore("This SDK does not read Directory.App.Props.json.");
+        RequireSdkThatReadsDirectoryAppProps();
 
+        var manifest = ReadManifestNextToProps(
+            """{ "variables": { "AlcopsBrand": "Contoso" }, "properties": { "publisher": "$(AlcopsBrand) Ltd." } }""");
+
+        Assert.That(manifest, Is.Not.Null);
+        Assert.That(manifest!.AppName, Is.EqualTo("Contoso App"));
+        Assert.That(manifest.AppPublisher, Is.EqualTo("Contoso Ltd."));
+    }
+
+    [Test]
+    public void UnreadableDirectoryAppProps_ReadsTheManifestWithoutThem()
+    {
+        var manifest = ReadManifestNextToProps("{ this is not json");
+
+        Assert.That(manifest, Is.Not.Null);
+        Assert.That(manifest!.AppName, Is.EqualTo("$(AlcopsBrand) App"));
+        Assert.That(manifest.AppPublisher, Is.Null.Or.Empty);
+    }
+
+    private static NavAppManifest? ReadManifestNextToProps(string propsJson)
+    {
         var root = Directory.CreateTempSubdirectory("ALCops.ManifestHelperTests");
         try
         {
             var app = root.CreateSubdirectory("App");
-            File.WriteAllText(Path.Combine(root.FullName, "Directory.App.Props.json"),
-                """{ "variables": { "AlcopsBrand": "Contoso" }, "properties": { "publisher": "$(AlcopsBrand) Ltd." } }""");
+            File.WriteAllText(Path.Combine(root.FullName, "Directory.App.Props.json"), propsJson);
             File.WriteAllText(Path.Combine(app.FullName, "app.json"),
                 """{ "id": "11111111-1111-1111-1111-111111111111", "name": "$(AlcopsBrand) App", "version": "1.0.0.0" }""");
 
-            var manifest = ManifestHelper.GetManifest(CreateCompilation(new RelativeFileSystem(app.FullName)))!;
-
-            Assert.That(manifest, Is.Not.Null);
-            Assert.That(manifest.AppName, Is.EqualTo("Contoso App"));
-            Assert.That(manifest.AppPublisher, Is.EqualTo("Contoso Ltd."));
+            return ManifestHelper.GetManifest(CreateCompilation(new RelativeFileSystem(app.FullName)));
         }
         finally
         {
             root.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Skips on an SDK without the props reader, and on one whose reader cannot run in this process: the released 17.0.x
+    /// builds need System.Text.Json 10, which ships next to the compiler but not with the net8.0 runtime of the test
+    /// host. The reader then returns no props instead of throwing.
+    /// </summary>
+    private static void RequireSdkThatReadsDirectoryAppProps()
+    {
+        var sdk = typeof(ProjectManifest).Assembly;
+        if (sdk.GetType("Microsoft.Dynamics.Nav.CodeAnalysis.CommandLine.ProjectManifestProps") is null)
+            Assert.Ignore("This SDK does not read Directory.App.Props.json.");
+
+        var json = sdk.GetReferencedAssemblies().Single(reference => reference.Name == "System.Text.Json");
+        try
+        {
+            System.Reflection.Assembly.Load(json);
+        }
+        catch (FileNotFoundException)
+        {
+            Assert.Ignore($"The test host cannot load {json}, which this SDK needs to read Directory.App.Props.json.");
         }
     }
 
