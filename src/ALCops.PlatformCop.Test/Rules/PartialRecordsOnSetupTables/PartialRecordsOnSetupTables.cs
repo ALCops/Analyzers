@@ -64,16 +64,30 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SingletonThisSelfInTableExtension")]
         [TestCase("SingletonTwoCallsBeforeOneRead")]
         [TestCase("SingletonWithoutParentheses")]
+        [TestCase("SingletonBareSelfWithoutParentheses")]
+        [TestCase("SingletonNamedVariableInDataItem")]
+        [TestCase("SingletonOnRunBareSelf")]
+        [TestCase("SingletonPageBareSelf")]
+        [TestCase("SingletonPageExtensionBareSelf")]
+        [TestCase("SingletonPageExtensionRec")]
+        [TestCase("SingletonPageThisRec")]
+        [TestCase("SingletonReportBodyRec")]
+        [TestCase("SingletonRequestPageBareSelf")]
+        [TestCase("SingletonRequestPageRec")]
+        [TestCase("SingletonRequestPageThisRec")]
+        [TestCase("SingletonWithBlockBare")]
+        [TestCase("SingletonXmlPortElementNamed")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["SingletonThisSelf", "SingletonThisSelfInTableExtension", "SingletonThisQualifiedGlobal", "ReferenceThisGlobalLoopedBesideLocal"],
+                ["SingletonThisSelf", "SingletonThisSelfInTableExtension", "SingletonThisQualifiedGlobal", "ReferenceThisGlobalLoopedBesideLocal",
+                    "SingletonPageThisRec", "SingletonRequestPageThisRec"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["SingletonBareSelfInTableExtension", "SingletonRecSelfInTableExtension"],
+                ["SingletonBareSelfInTableExtension", "SingletonRecSelfInTableExtension", "SingletonPageExtensionRec", "SingletonPageExtensionBareSelf"],
                 testCase,
                 "13.0",
                 "No support for extensions when the target itself is declared in the same module");
@@ -122,13 +136,29 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TemporaryRecord")]
         [TestCase("TemporaryTableType")]
         [TestCase("XRecReadAfterRecCall")]
+        [TestCase("ArrayElement")]
+        [TestCase("ClearXmlPortElementBeforeRead")]
+        [TestCase("DataItemBareSelf")]
+        [TestCase("DataItemNamed")]
+        [TestCase("DataItemReadByPlatform")]
+        [TestCase("DataItemThis")]
+        [TestCase("ReferenceXmlPortElement")]
+        [TestCase("ReportExtensionDataItemNamed")]
+        [TestCase("TemporaryXmlPortElement")]
+        [TestCase("XmlPortElementReadByPlatform")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["ReferenceThisQualifiedGlobal", "ReferencePassedInConditionalExpression"],
+                ["ReferenceThisQualifiedGlobal", "ReferencePassedInConditionalExpression", "DataItemThis"],
                 testCase,
                 "14.0",
                 "The 'this' keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                ["ReportExtensionDataItemNamed"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
 
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
@@ -159,8 +189,21 @@ namespace ALCops.PlatformCop.Test
         [TestCase("DirectivesOnNextStatement", "SetLoadFields")]
         [TestCase("ReferenceGet", "SetLoadFields")]
         [TestCase("SingletonGet", "SetLoadFields")]
+        [TestCase("BareSelf", "SetLoadFields")]
+        [TestCase("OnRunBareSelf", "SetLoadFields")]
+        [TestCase("PageBareSelf", "SetLoadFields")]
+        [TestCase("RecSelf", "SetLoadFields")]
+        [TestCase("ThisSelf", "SetLoadFields")]
+        [TestCase("XmlPortElementNamed", "SetLoadFields")]
+        [TestCase("BareSelfWithoutParentheses", "SetBaseLoadFields")]
         public async Task HasFix(string testCase, string removedMethod)
         {
+            SkipTestIfVersionIsTooLow(
+                ["ThisSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
                 .ConfigureAwait(false);
 
@@ -172,6 +215,9 @@ namespace ALCops.PlatformCop.Test
                 {
                     AdditionalAnalyzers = [_analyzer]
                 });
+
+            // TestCodeFix creates the diagnostic itself when the analyzer reports none.
+            _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.PartialRecordsOnSetupTables);
 
             // The id string overload is used only to select the action by title; no descriptor overload does that.
             fixture.TestCodeFix(currentCode, expectedCode, DiagnosticIds.PartialRecordsOnSetupTables, $"ALCops: Remove {removedMethod}");
@@ -206,6 +252,7 @@ namespace ALCops.PlatformCop.Test
                     AdditionalAnalyzers = [_analyzer]
                 });
 
+            _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsOnSetupTables);
             fixture.NoCodeFix(code, DiagnosticDescriptors.PartialRecordsOnSetupTables);
         }
 
