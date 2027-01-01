@@ -40,6 +40,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             ImmutableArray<IApplicationObjectTypeSymbol>.Enumerator objectEnumerator = compilationAnalysisContext.Compilation.GetDeclaredApplicationObjectSymbols().GetEnumerator();
             while (objectEnumerator.MoveNext())
             {
+                compilationAnalysisContext.CancellationToken.ThrowIfCancellationRequested();
+
                 IApplicationObjectTypeSymbol applicationSymbol = objectEnumerator.Current;
                 ImmutableArray<ISymbol>.Enumerator objectMemberEnumerator = applicationSymbol.GetMembers().GetEnumerator();
                 while (objectMemberEnumerator.MoveNext())
@@ -123,6 +125,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             ImmutableArray<SyntaxTree>.Enumerator enumerator = compilation.SyntaxTrees.GetEnumerator();
             while (enumerator.MoveNext())
             {
+                compilationAnalysisContext.CancellationToken.ThrowIfCancellationRequested();
+
                 if (methodSymbols.Count == 0)
                 {
                     break;
@@ -149,9 +153,9 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     // so the name pre-filter unquotes before it compares with the collected symbol names.
                     if (methodNames.Contains(identifierNameSyntax.Identifier.ValueText.UnquoteIdentifier()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
                     {
-                        // The name can also resolve to a procedure that was not collected: an excluded one, or one of a dependency
-                        // that declares this app a friend (`internalsVisibleTo`), whose object can even share the name and kind.
-                        if (methodSymbol is not null && methodSymbols.ContainsKey(methodSymbol))
+                        // The name can also resolve to an excluded procedure, which was not collected. A call inside the procedure's
+                        // own declaration is recursion and does not make the procedure used.
+                        if (methodSymbol is not null && methodSymbols.ContainsKey(methodSymbol) && !IsInsideDeclaration(syntaxNode, methodSymbol))
                         {
                             if (methodSymbol.IsInternal)
                             {
@@ -178,6 +182,13 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                 && methodSymbol.DeclaringSyntaxReference is { } declaration
                 && declaration.SyntaxTree == objectSyntax.SyntaxTree
                 && objectSyntax.Span.Contains(declaration.Span);
+        }
+
+        private static bool IsInsideDeclaration(SyntaxNode reference, IMethodSymbol methodSymbol)
+        {
+            return methodSymbol.DeclaringSyntaxReference is { } declaration
+                && declaration.SyntaxTree == reference.SyntaxTree
+                && declaration.Span.Contains(reference.Span);
         }
 
         internal static bool TryGetSymbolFromIdentifier(SemanticModel semanticModel, IdentifierNameSyntax identifierName, SymbolKind symbolKind, out IMethodSymbol? methodSymbol)
