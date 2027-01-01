@@ -156,40 +156,18 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
 
     // The trigger symbol's containing symbol is the field (table/table extension) or the
     // control (page/page extension) that owns the trigger. For a control, the owner field
-    // is the table field bound to its source expression, when that is a field of the page's own record. For OnBeforeValidate/OnAfterValidate
-    // the owner is a change-modify symbol whose modified base field/control is exposed via
-    // an internal 'Target' property.
+    // is the table field bound to its source expression, when that is a field of the page's own record.
+    // For OnBeforeValidate/OnAfterValidate the owner is the modify block that names the base field or control.
     private static IFieldSymbol? ResolveTriggerOwnerField(OperationAnalysisContext ctx)
         => ResolveOwnerField(ctx, ctx.ContainingSymbol?.ContainingSymbol);
 
-    // Name of the internal 'SourceChangeModifySymbol.Target' property. It is not exposed on
-    // the public IChangeSymbol interface (which only surfaces ChangeKind and Type), so the
-    // modified base field/control can only be reached via reflection.
-    private const string ChangeModifyTargetPropertyName = "Target";
-
-    private static IFieldSymbol? ResolveOwnerField(OperationAnalysisContext ctx, ISymbol? owner)
-    {
-        switch (owner)
+    private static IFieldSymbol? ResolveOwnerField(OperationAnalysisContext ctx, ISymbol? owner) =>
+        (owner?.GetModifiedSymbol() ?? owner) switch
         {
-            case null:
-                return null;
-            case IFieldSymbol field:
-                return field;
-            case IControlSymbol control:
-                return ShowsOtherRecord(ctx, control) ? null : control.RelatedFieldSymbol;
-        }
-
-        // modify(field)/modify(control) in extensions: the owner is a change-modify symbol
-        // (SymbolKind.Change) whose modified base symbol is exposed via the internal 'Target'.
-        if (owner.Kind != EnumProvider.SymbolKind.Change)
-            return null;
-
-        var target = owner.GetPropertyIfExists<ISymbol>(ChangeModifyTargetPropertyName);
-        if (target is not null && !ReferenceEquals(target, owner))
-            return ResolveOwnerField(ctx, target);
-
-        return null;
-    }
+            IFieldSymbol field => field,
+            IControlSymbol control => ShowsOtherRecord(ctx, control) ? null : control.RelatedFieldSymbol,
+            _ => null
+        };
 
     // RelatedFieldSymbol is also set for a control bound to a field of a record variable; such a control does not
     // validate the page's own record. A control of another compilation cannot be bound here and counts as the
