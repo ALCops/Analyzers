@@ -151,17 +151,11 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                         {
                             if (methodSymbol.IsInternal)
                             {
-                                var objectSyntax = syntaxNode.GetContainingApplicationObjectSyntax();
-                                // Same reason as the pre-filter: a quoted object name ("My Codeunit") keeps its quotes in ValueText.
-                                var objectSyntaxName = objectSyntax.Name.Identifier.ValueText?.UnquoteIdentifier().ToLowerInvariant();
+                                // Compared by symbol, not by name: a friend app's object can share the name and kind of this one.
+                                var referencingObject = semanticModel.GetDeclaredSymbol(syntaxNode.GetContainingApplicationObjectSyntax());
+                                var declaringObject = methodSymbol.GetContainingApplicationObjectTypeSymbol();
 
-                                var methodObjectSymbol = methodSymbol.GetContainingApplicationObjectTypeSymbol();
-                                var methodObjectSymbolName = methodObjectSymbol?.Name.ToLowerInvariant();
-
-                                if (
-                                    (methodObjectSymbolName == objectSyntaxName) &&
-                                    (objectSyntax.Kind.ToString().Replace("Object", "").Equals(methodObjectSymbol?.Kind.ToString().ToLowerInvariant(), StringComparison.InvariantCultureIgnoreCase))
-                                )
+                                if (declaringObject is not null && referencingObject is not null && declaringObject.Equals(referencingObject))
                                 {
                                     internalMethodsUsedInCurrentObject[methodSymbol] = methodSymbol.Name.ToLowerInvariant();
                                 }
