@@ -5,7 +5,7 @@ codeunit 50100 MyCodeunit
         MySetup: Record MySetup;
     begin
         /* The next statement
-           only needs one field */ 
+           only needs one field */
         MySetup.Get();
         Message(MySetup.Description);
     end;

@@ -4,6 +4,7 @@ codeunit 50100 MyCodeunit
     var
         MyTable: Record MyTable;
     begin
+        /* one field */
         MyTable.Get('001');
         MyTable.Description := 'Updated';
         MyTable.Delete();

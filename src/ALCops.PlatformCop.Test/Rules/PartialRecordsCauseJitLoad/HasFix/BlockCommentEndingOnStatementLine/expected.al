@@ -5,7 +5,7 @@ codeunit 50100 MyCodeunit
         MyTable: Record MyTable;
     begin
         /* The next statement
-           only needs one field */ 
+           only needs one field */
         MyTable.Get('001');
         MyTable.Description := 'Updated';
         MyTable.Delete();

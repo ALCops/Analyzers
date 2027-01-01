@@ -8,9 +8,7 @@ codeunit 50100 MyCodeunit
             MyTable.SetAutoCalcFields(MyFlowField, MyOtherFlowField);
             if MyTable.FindSet() then
                 repeat
-                // first
                 // above
-                // second
                 until MyTable.Next() = 0;
         end;
     end;

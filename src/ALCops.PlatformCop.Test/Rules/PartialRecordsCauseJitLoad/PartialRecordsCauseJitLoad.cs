@@ -205,6 +205,10 @@ namespace ALCops.PlatformCop.Test
         [TestCase("BeforeStatementOnSameLine")]
         [TestCase("BlockCommentBeforeStatement")]
         [TestCase("BlockCommentEndingOnStatementLine")]
+        [TestCase("BlockCommentBelowStatement")]
+        [TestCase("CommentBeforeNextStatementOnSameLine")]
+        [TestCase("TrailingDocumentationComment")]
+        [TestCase("TrailingDelimitedDocumentationComment")]
         [TestCase("OnRunRecBareInConditionalDirective")]
         [TestCase("OnRunRecBareAfterInactiveConditionalDirective")]
         [TestCase("OnRunRecBareInPragma")]
@@ -232,6 +236,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnRunRecBareAdjacentCalls")]
         [TestCase("CommentsAroundTwoCalls")]
         [TestCase("TwoCallsOnSameLine")]
+        [TestCase("OnlyRemovableCallsOnLine")]
         public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
 
         [Test]
