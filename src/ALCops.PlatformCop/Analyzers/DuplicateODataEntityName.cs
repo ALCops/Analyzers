@@ -1,14 +1,11 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 using ALCops.Common.Extensions;
 using ALCops.Common.Helpers;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 
 namespace ALCops.PlatformCop.Analyzers;
 
@@ -24,14 +21,6 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         EnumProvider.PageTypeKind.ListPlus,
         EnumProvider.PageTypeKind.Worksheet
     ];
-
-    // Whitespace, comments and directive lines: the trivia the compiler serializes around a source expression
-    private const string TriviaPattern = @"(?>(\s|//[^\n]*|/\*([^*]|\*(?!/))*\*/|#[^\n]*)*)";
-
-    // "Field", Rec."Field" or this.Rec."Field", with every identifier quoted or not and any whitespace around the dots
-    private static readonly Regex SourceRecordFieldPattern = new(
-        "^" + TriviaPattern + """((this\s*\.\s*)?(Rec|"Rec")\s*\.\s*)?(?<field>"([^"]|"")+"|\w+)""" + TriviaPattern + "$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
 
     private static readonly ConditionalWeakTable<Compilation, PageExtensionsCacheEntry> PageExtensionsCache = new();
     private sealed class PageExtensionsCacheEntry(Compilation compilation)
@@ -218,64 +207,22 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
             if (control.ControlKind != EnumProvider.ControlKind.Field)
                 continue;
 
-            if (control.DeclaringSyntaxReference is not { } syntaxReference)
+            if (control.DeclaringSyntaxReference is null)
             {
-                if (GetPackagedSourceRecordFieldName(control) is { } fieldName)
+                if (control.GetSourceRecordFieldName(ctx.Compilation, ref semanticModel, ctx.CancellationToken) is { } fieldName)
                     keyFields.RemoveAll(field => SemanticFacts.IsSameName(field.Name, fieldName));
 
                 continue;
             }
 
-            // The field comparison is cheap and comes first, because IsSourceRecordField binds the expression.
+            // The field comparison is cheap and comes first, because GetSourceRecordFieldName binds the expression.
             if (control.RelatedFieldSymbol?.OriginalDefinition is { } shownField &&
                 keyFields.FindIndex(field => field.OriginalDefinition.Equals(shownField)) is >= 0 and var index &&
-                (ctx.Compilation.ContainsSyntaxTree(syntaxReference.SyntaxTree)
-                    ? control.IsSourceRecordField(ctx.Compilation, ref semanticModel, ctx.CancellationToken)
-                    : HasSourceRecordReceiver(syntaxReference.GetSyntax(ctx.CancellationToken))))
+                control.GetSourceRecordFieldName(ctx.Compilation, ref semanticModel, ctx.CancellationToken) is not null)
             {
                 keyFields.RemoveAt(index);
             }
         }
-    }
-
-    /// <summary>
-    /// Tells whether a control bound to a table field reads it from <c>Rec</c>, <c>this.Rec</c> or without a receiver.
-    /// </summary>
-    /// <remarks>
-    /// For a control of a project-referenced app: its field is bound, but its syntax belongs to another compilation,
-    /// so the receiver cannot be bound here.
-    /// </remarks>
-    private static bool HasSourceRecordReceiver(SyntaxNode controlSyntax) =>
-        (controlSyntax as PageFieldSyntax)?.Expression switch
-        {
-            IdentifierNameSyntax => true,
-            MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } => IsRec(receiver),
-            // Only "this" can precede Rec: no other expression has a member of that name.
-            MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax receiver } } => IsRec(receiver),
-            _ => false
-        };
-
-    private static bool IsRec(IdentifierNameSyntax identifier) =>
-        identifier.Identifier.ValueText?.UnquoteIdentifier().IsSameName("Rec") == true;
-
-    /// <summary>
-    /// Returns the name of the source record field that a control from an .app package shows, or null.
-    /// </summary>
-    /// <remarks>
-    /// Such a control has no syntax, only the text of its source expression in a "SourceExpression" property, and its
-    /// <see cref="IControlSymbol.RelatedFieldSymbol"/> is null unless that text is exactly the unquoted field name.
-    /// </remarks>
-    private static string? GetPackagedSourceRecordFieldName(IControlSymbol control)
-    {
-        var sourceExpression = (control as IContainerSymbol)?.GetMembers()
-            .OfType<IPropertySymbol>()
-            .FirstOrDefault(property => SemanticFacts.IsSameName(property.Name, "SourceExpression"))?.ValueText;
-
-        if (sourceExpression is null)
-            return null;
-
-        var match = SourceRecordFieldPattern.Match(sourceExpression);
-        return match.Success ? match.Groups["field"].Value.UnquoteIdentifier() : null;
     }
 
     private static void RemoveFieldsShownBySiblings(

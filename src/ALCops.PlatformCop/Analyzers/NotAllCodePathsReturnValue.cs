@@ -124,7 +124,18 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         return ImmutableHashSet.Create(true);
                     }
 
-                    return states;
+                    var targetStates = AnalyzeCondition(assignment.Target, states, hasNamedReturn, returnVariableName);
+
+                    return AnalyzeCondition(assignment.Value, targetStates, hasNamedReturn, returnVariableName);
+
+                case IWithStatement withStatement:
+                    // The value is evaluated once; the body always runs.
+                    return AnalyzeOperation(
+                        withStatement.Body,
+                        AnalyzeCondition(withStatement.Value, states, hasNamedReturn, returnVariableName),
+                        hasNamedReturn,
+                        returnVariableName,
+                        out hasPathWithoutValue);
 
                 case IExitStatement exitStatement:
                     var returnsValue = exitStatement.ReturnedValue is not null;
@@ -197,6 +208,16 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         states,
                         hasNamedReturn,
                         returnVariableName);
+
+                    // The first label is always evaluated; a later one only when the earlier ones do not match.
+                    if (caseStatement.CaseLines.FirstOrDefault()?.Expressions.FirstOrDefault() is IOperation firstLabel)
+                    {
+                        caseSelectorStates = AnalyzeCondition(
+                            firstLabel,
+                            caseSelectorStates,
+                            hasNamedReturn,
+                            returnVariableName);
+                    }
 
                     if (caseSelectorStates.Count == 0)
                     {
@@ -316,6 +337,12 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         return forRangeStates;
                     }
 
+                    // The initial value is assigned to the loop variable even when the body never runs.
+                    if (hasNamedReturn && IsNamedReturnOrField(forLoop.LoopVariable, returnVariableName))
+                    {
+                        forRangeStates = ImmutableHashSet.Create(true);
+                    }
+
                     var forBodyStates = AnalyzeLoopBody(
                         forLoop.Body,
                         forRangeStates,
@@ -354,11 +381,11 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     return forEachExprStates.Union(forEachBodyStates).Union(forEachBreakStates);
 
                 case IInvocationExpression invocation:
-                    return AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
+                    return AnalyzeInvocationWithOperands(invocation, states, hasNamedReturn, returnVariableName);
 
                 case IExpressionStatement expressionStatement
                     when expressionStatement.Expression is IInvocationExpression wrappedInvocation:
-                    return AnalyzeInvocation(wrappedInvocation, states, hasNamedReturn, returnVariableName);
+                    return AnalyzeInvocationWithOperands(wrappedInvocation, states, hasNamedReturn, returnVariableName);
 
                 default:
                     return states;
@@ -382,6 +409,28 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
 
             return states;
+        }
+
+        // Also follows the receiver and the arguments, which are evaluated before the call itself:
+        // `Message(Format(Result.Get(No)))`. Each goes through AnalyzeCondition on its own, so a
+        // short-circuit operator in one argument does not hide a guaranteed write in another.
+        private static ImmutableHashSet<bool> AnalyzeInvocationWithOperands(
+            IInvocationExpression invocation,
+            ImmutableHashSet<bool> states,
+            bool hasNamedReturn,
+            string returnVariableName)
+        {
+            if (invocation.Instance is not null)
+            {
+                states = AnalyzeCondition(invocation.Instance, states, hasNamedReturn, returnVariableName);
+            }
+
+            foreach (var argument in invocation.Arguments)
+            {
+                states = AnalyzeCondition(argument.Value, states, hasNamedReturn, returnVariableName);
+            }
+
+            return AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
         }
 
         private bool IsExhaustiveCase(ICaseStatement caseStatement)
@@ -463,17 +512,23 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
         }
 
+        // Follows the calls in any expression that is evaluated: a condition, loop bound,
+        // assignment value, call receiver or call argument. Only a write to the named return can
+        // change the states here, because a call that ends the path has no value to use.
         private static ImmutableHashSet<bool> AnalyzeCondition(
             IOperation condition,
             ImmutableHashSet<bool> states,
             bool hasNamedReturn,
             string returnVariableName)
         {
+            if (!hasNamedReturn || !states.Contains(false))
+            {
+                return states;
+            }
+
             condition = condition.UnwrapConversions();
 
-            if (condition is IBinaryOperatorExpression binaryExpression
-                && (condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalAndExpression)
-                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression)))
+            if (condition is IBinaryOperatorExpression binaryExpression)
             {
                 var leftStates = AnalyzeCondition(
                     binaryExpression.LeftOperand,
@@ -487,7 +542,13 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     hasNamedReturn,
                     returnVariableName);
 
-                return leftStates.Union(rightStates);
+                // `and`/`or` can skip the right operand. So can a range in a list: the upper bound is
+                // compared only when the value is not below the lower bound.
+                var isShortCircuit = condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalAndExpression)
+                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression)
+                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.RangeExpression);
+
+                return isShortCircuit ? leftStates.Union(rightStates) : rightStates;
             }
 
             var conditionalExpressionKind = EnumProvider.OperationKind.ConditionalExpression;
@@ -527,25 +588,65 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     returnVariableName);
             }
 
-            if (ContainsBranchingExpression(condition))
+            if (condition is IInvocationExpression call)
+            {
+                return AnalyzeInvocationWithOperands(call, states, hasNamedReturn, returnVariableName);
+            }
+
+            switch (condition)
+            {
+                case IInListExpression inList:
+                    return AnalyzeInList(inList, states, hasNamedReturn, returnVariableName);
+
+                case IFieldAccess { Instance: IOperation instance }:
+                    return AnalyzeCondition(instance, states, hasNamedReturn, returnVariableName);
+
+                case ITextIndexAccess textIndex:
+                    states = AnalyzeCondition(textIndex.TextExpression, states, hasNamedReturn, returnVariableName);
+
+                    return AnalyzeCondition(textIndex.Index, states, hasNamedReturn, returnVariableName);
+
+                case IArrayElementReferenceExpression arrayElement:
+                    states = AnalyzeCondition(arrayElement.ArrayReference, states, hasNamedReturn, returnVariableName);
+
+                    foreach (var index in arrayElement.Indexes)
+                    {
+                        states = AnalyzeCondition(index, states, hasNamedReturn, returnVariableName);
+                    }
+
+                    return states;
+            }
+
+            // Look for calls before scanning the syntax: the `Rec` receiver the binder inserts for a bare
+            // call has the whole object declaration as its syntax.
+            var invocations = condition.DescendantsAndSelf().OfType<IInvocationExpression>().ToList();
+
+            if (invocations.Count == 0 || ContainsBranchingExpression(condition))
             {
                 return states;
             }
 
-            foreach (var operation in condition.DescendantsAndSelf())
+            foreach (var invocation in invocations)
             {
-                if (operation is IInvocationExpression invocation)
-                {
-                    states = AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
-
-                    if (states.Count == 0)
-                    {
-                        break;
-                    }
-                }
+                states = AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
             }
 
             return states;
+        }
+
+        // `Value in [A, B]` compares like `(Value = A) or (Value = B)`: the value and the first item are
+        // always evaluated, a later item only when the earlier ones do not match.
+        private static ImmutableHashSet<bool> AnalyzeInList(
+            IInListExpression inList,
+            ImmutableHashSet<bool> states,
+            bool hasNamedReturn,
+            string returnVariableName)
+        {
+            states = AnalyzeCondition(inList.Value, states, hasNamedReturn, returnVariableName);
+
+            return inList.List.FirstOrDefault() is IOperation firstItem
+                ? AnalyzeCondition(firstItem, states, hasNamedReturn, returnVariableName)
+                : states;
         }
 
         private ImmutableHashSet<bool> AnalyzeLoopBody(
@@ -605,13 +706,20 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
 
         private static bool IsNamedReturnOrField(IOperation? target, string returnVariableName)
         {
+            if (target is null)
+            {
+                return false;
+            }
+
+            target = target.UnwrapIndexers();
+
             if (target.IsNamedReturnTarget(returnVariableName))
             {
                 return true;
             }
 
             return target is IFieldAccess { Instance: IOperation instance }
-                && instance.UnwrapConversions().IsNamedReturnTarget(returnVariableName);
+                && instance.UnwrapConversions().UnwrapIndexers().IsNamedReturnTarget(returnVariableName);
         }
 
         private ImmutableHashSet<bool> AnalyzeStatements(

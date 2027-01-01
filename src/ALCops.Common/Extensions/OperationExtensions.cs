@@ -139,9 +139,8 @@ public static class OperationSafeExtensions
             return instance.Type as ITableTypeSymbol;
         }
 
-        var containingType = containingSymbol?.ContainingType;
-
         // The SDK models a field as a type, so the containing type of a field trigger is the field, not its table.
+        var containingType = containingSymbol?.ContainingType;
         if (containingType is IFieldSymbol field)
             containingType = field.ContainingType;
 
@@ -216,5 +215,30 @@ public static class OperationSafeExtensions
         return symbol is not null
             && symbol.Kind == EnumProvider.SymbolKind.ReturnValue
             && symbol.Name.IsSameName(returnVariableName);
+    }
+
+    /// <summary>
+    /// Peels off text index and array element accesses and returns the expression they index.
+    /// <c>Result[1]</c> is a part of the variable <c>Result</c>, but an index access carries no symbol
+    /// of its own. The two nest for a character of a text array element: <c>Result[1][1]</c>.
+    /// </summary>
+    public static IOperation UnwrapIndexers(this IOperation operation)
+    {
+        while (true)
+        {
+            switch (operation)
+            {
+                case ITextIndexAccess textIndex:
+                    operation = textIndex.TextExpression;
+                    break;
+
+                case IArrayElementReferenceExpression arrayElement:
+                    operation = arrayElement.ArrayReference;
+                    break;
+
+                default:
+                    return operation;
+            }
+        }
     }
 }
