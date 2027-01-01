@@ -68,6 +68,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PageNamedVariableControlOnValidateRecSameField")]
         [TestCase("PageExtensionSourceTableTemporaryRec")]
         [TestCase("RequestPageSourceTableTemporaryRec")]
+        [TestCase("PageExtensionControlAddedAfterObsoleteControl")]
         [TestCase("TextIndexAssignmentPageRec")]
         [TestCase("TextIndexAssignmentPageBareSelf")]
         [TestCase("TextIndexAssignmentOnRunRec")]
@@ -86,6 +87,7 @@ namespace ALCops.PlatformCop.Test
                     "FieldAssignmentReportExtensionDataItemNamed",
                     "FieldAssignmentReportExtensionDataItemBareSelf",
                     "PageExtensionSourceTableTemporaryRec",
+                    "PageExtensionControlAddedAfterObsoleteControl",
                 ],
                 testCase,
                 "13.0",
@@ -152,6 +154,10 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnAfterValidateDifferentFieldBareSelfInTableExtension")]
         [TestCase("OnValidateAddedFieldDifferentFieldBareSelfInTableExtension")]
         [TestCase("InherentlyTemporaryTableBareSelf")]
+        [TestCase("ObsoleteActionTrigger")]
+        [TestCase("ObsoleteModifiedActionTrigger")]
+        [TestCase("ObsoleteModifiedControlTrigger")]
+        [TestCase("ObsoleteModifiedFieldTrigger")]
         [TestCase("ObsoleteFieldTrigger")]
         [TestCase("ObsoletePageControlTrigger")]
         [TestCase("PageExtensionAddedControlOnValidateSameField")]
@@ -174,6 +180,9 @@ namespace ALCops.PlatformCop.Test
                     "FieldAssignmentBareSelfInTableExtension",
                     "OnAfterValidateDifferentFieldBareSelfInTableExtension",
                     "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
+                    "ObsoleteModifiedActionTrigger",
+                    "ObsoleteModifiedControlTrigger",
+                    "ObsoleteModifiedFieldTrigger",
                     "PageExtensionAddedControlOnValidateSameField",
                     "TextIndexAssignmentBareSelfInTableExtension",
                 ],
@@ -287,11 +296,23 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ParameterNamedValidate")]
         [TestCase("GlobalVariableNamedValidate")]
         [TestCase("PageProcedureNamedValidate")]
+        [TestCase("TableProcedureNamedValidateBareSelf")]
+        [TestCase("TableProcedureNamedValidateRec")]
+        [TestCase("TableProcedureNamedValidateNamedVariable")]
+        [TestCase("TableExtensionProcedureNamedValidate")]
         [TestCase("DirectiveInsideAssignment")]
         [TestCase("TextIndexAssignmentNamedVariable")]
         [TestCase("TextIndexAssignmentPageBareSelf")]
         public async Task NoFix(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "TableExtensionProcedureNamedValidate",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -309,6 +330,8 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("ReceiverForms")]
+        [TestCase("IdenticalStatements")]
+        [TestCase("DeclinedAssignmentsUnchanged")]
         public async Task HasFixAll(string testCase)
         {
             SkipTestIfVersionIsTooLow(
