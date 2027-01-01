@@ -15,11 +15,14 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
 {
     private sealed class MethodSymbolAnalyzer : IDisposable
     {
+        private readonly HashSet<string> methodNames = new(SemanticFacts.NameEqualityComparer);
         private readonly PooledDictionary<IMethodSymbol, string> methodSymbols = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUnused = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInCurrentObject = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInOtherObjects = PooledDictionary<IMethodSymbol, string>.GetInstance();
-        public MethodSymbolAnalyzer(CompilationAnalysisContext compilationAnalysisContext)
+
+        // Not in the constructor: a cancellation there would leave the pooled dictionaries without an owner that returns them.
+        public void CollectCandidates(CompilationAnalysisContext compilationAnalysisContext)
         {
             NavAppManifest? manifest;
             try
@@ -39,6 +42,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             ImmutableArray<IApplicationObjectTypeSymbol>.Enumerator objectEnumerator = compilationAnalysisContext.Compilation.GetDeclaredApplicationObjectSymbols().GetEnumerator();
             while (objectEnumerator.MoveNext())
             {
+                compilationAnalysisContext.CancellationToken.ThrowIfCancellationRequested();
+
                 IApplicationObjectTypeSymbol applicationSymbol = objectEnumerator.Current;
                 ImmutableArray<ISymbol>.Enumerator objectMemberEnumerator = applicationSymbol.GetMembers().GetEnumerator();
                 while (objectMemberEnumerator.MoveNext())
@@ -48,8 +53,9 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     {
                         if (objectMember is IMethodSymbol methodSymbol && MethodNeedsReferenceCheck(methodSymbol))
                         {
-                            methodSymbols.Add(methodSymbol, methodSymbol.Name.ToLowerInvariant());
-                            internalMethodsUnused.Add(methodSymbol, methodSymbol.Name.ToLowerInvariant());
+                            methodNames.Add(methodSymbol.Name);
+                            methodSymbols.Add(methodSymbol, methodSymbol.Name);
+                            internalMethodsUnused.Add(methodSymbol, methodSymbol.Name);
                         }
                     }
                 }
@@ -74,9 +80,9 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             {
                 return false;
             }
-            // If the procedure and implements an interface, then we do not need to check for references for this procedure
+            // A procedure of an obsolete object is going away with it, and the caller of an interface implementation is the interface
             IApplicationObjectTypeSymbol? objectSymbol = methodSymbol.GetContainingApplicationObjectTypeSymbol();
-            if (objectSymbol is not null && objectSymbol.MethodImplementsInterfaceMethod(methodSymbol))
+            if (objectSymbol is not null && (objectSymbol.IsObsolete() || objectSymbol.MethodImplementsInterfaceMethod(methodSymbol)))
             {
                 return false;
             }
@@ -121,6 +127,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             ImmutableArray<SyntaxTree>.Enumerator enumerator = compilation.SyntaxTrees.GetEnumerator();
             while (enumerator.MoveNext())
             {
+                compilationAnalysisContext.CancellationToken.ThrowIfCancellationRequested();
+
                 if (methodSymbols.Count == 0)
                 {
                     break;
@@ -145,29 +153,21 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     }
                     // ValueText keeps the quotes of a quoted identifier ("My Procedure") while ISymbol.Name does not,
                     // so the name pre-filter unquotes before it compares with the collected symbol names.
-                    if (methodSymbols.ContainsValue(identifierNameSyntax.Identifier.ValueText.UnquoteIdentifier().ToLowerInvariant()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
+                    if (methodNames.Contains(identifierNameSyntax.Identifier.ValueText.UnquoteIdentifier()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
                     {
-                        if (methodSymbol is not null)
+                        // The name can also resolve to an excluded procedure, which was not collected. A call inside the procedure's
+                        // own declaration is recursion and does not make the procedure used.
+                        if (methodSymbol is not null && methodSymbols.ContainsKey(methodSymbol) && !IsInsideDeclaration(syntaxNode, methodSymbol))
                         {
                             if (methodSymbol.IsInternal)
                             {
-                                var objectSyntax = syntaxNode.GetContainingApplicationObjectSyntax();
-                                // Same reason as the pre-filter: a quoted object name ("My Codeunit") keeps its quotes in ValueText.
-                                var objectSyntaxName = objectSyntax.Name.Identifier.ValueText?.UnquoteIdentifier().ToLowerInvariant();
-
-                                var methodObjectSymbol = methodSymbol.GetContainingApplicationObjectTypeSymbol();
-                                var methodObjectSymbolName = methodObjectSymbol?.Name.ToLowerInvariant();
-
-                                if (
-                                    (methodObjectSymbolName == objectSyntaxName) &&
-                                    (objectSyntax.Kind.ToString().Replace("Object", "").Equals(methodObjectSymbol?.Kind.ToString().ToLowerInvariant(), StringComparison.InvariantCultureIgnoreCase))
-                                )
+                                if (IsDeclaredIn(methodSymbol, syntaxNode.GetContainingApplicationObjectSyntax()))
                                 {
-                                    internalMethodsUsedInCurrentObject[methodSymbol] = methodSymbol.Name.ToLowerInvariant();
+                                    internalMethodsUsedInCurrentObject[methodSymbol] = methodSymbol.Name;
                                 }
                                 else
                                 {
-                                    internalMethodsUsedInOtherObjects[methodSymbol] = methodSymbol.Name.ToLowerInvariant();
+                                    internalMethodsUsedInOtherObjects[methodSymbol] = methodSymbol.Name;
                                 }
                             }
                             internalMethodsUnused.Remove(methodSymbol);
@@ -175,6 +175,22 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     }
                 });
             }
+        }
+
+        // Compared by location: SemanticModel.GetDeclaredSymbol scans the whole namespace for an object with a quoted name.
+        private static bool IsDeclaredIn(IMethodSymbol methodSymbol, ApplicationObjectSyntax? objectSyntax)
+        {
+            return objectSyntax is not null
+                && methodSymbol.DeclaringSyntaxReference is { } declaration
+                && declaration.SyntaxTree == objectSyntax.SyntaxTree
+                && objectSyntax.Span.Contains(declaration.Span);
+        }
+
+        private static bool IsInsideDeclaration(SyntaxNode reference, IMethodSymbol methodSymbol)
+        {
+            return methodSymbol.DeclaringSyntaxReference is { } declaration
+                && declaration.SyntaxTree == reference.SyntaxTree
+                && declaration.Span.Contains(reference.Span);
         }
 
         internal static bool TryGetSymbolFromIdentifier(SemanticModel semanticModel, IdentifierNameSyntax identifierName, SymbolKind symbolKind, out IMethodSymbol? methodSymbol)
@@ -255,7 +271,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
 
     private static void CheckApplicationObjects(CompilationAnalysisContext compilationAnalysisContext)
     {
-        MethodSymbolAnalyzer methodSymbolAnalyzer = new MethodSymbolAnalyzer(compilationAnalysisContext);
+        using MethodSymbolAnalyzer methodSymbolAnalyzer = new MethodSymbolAnalyzer();
+        methodSymbolAnalyzer.CollectCandidates(compilationAnalysisContext);
         methodSymbolAnalyzer.AnalyzeObjectSyntax(compilationAnalysisContext);
         methodSymbolAnalyzer.ReportUnchangedReferencePassedParameters(compilationAnalysisContext.ReportDiagnostic);
         methodSymbolAnalyzer.ReportInternalMethodOnlyReferencedInCurrentObject(compilationAnalysisContext.ReportDiagnostic);
