@@ -1,11 +1,14 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using ALCops.Common.Extensions;
 using ALCops.Common.Helpers;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 
 namespace ALCops.PlatformCop.Analyzers;
 
@@ -21,6 +24,14 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         EnumProvider.PageTypeKind.ListPlus,
         EnumProvider.PageTypeKind.Worksheet
     ];
+
+    // Whitespace, comments and directive lines: the trivia the compiler serializes around a source expression
+    private const string TriviaPattern = @"(?>(\s|//[^\n]*|/\*([^*]|\*(?!/))*\*/|#[^\n]*)*)";
+
+    // "Field", Rec."Field" or this.Rec."Field", with every identifier quoted or not and any whitespace around the dots
+    private static readonly Regex SourceRecordFieldPattern = new(
+        "^" + TriviaPattern + """((this\s*\.\s*)?(Rec|"Rec")\s*\.\s*)?(?<field>"([^"]|"")+"|\w+)""" + TriviaPattern + "$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
 
     private static readonly ConditionalWeakTable<Compilation, PageExtensionsCacheEntry> PageExtensionsCache = new();
     private sealed class PageExtensionsCacheEntry(Compilation compilation)
@@ -75,12 +86,13 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         var baseControls = CollectFieldControlEntries(targetPage.FlattenedControls);
         var siblingControls = CollectSiblingExtensionControls(ctx, pageExtension, targetPage);
 
-        // Build set of PK fields already referenced by any control on the page
-        var referencedFields = CollectReferencedFields(targetPage.FlattenedControls);
-        CollectReferencedFieldsInto(referencedFields, pageExtension.AddedControlsFlattened);
-        AddSiblingReferencedFields(referencedFields, ctx, pageExtension, targetPage);
+        // Remove the PK fields already shown by any control on the page
+        var missingKeyFields = CollectPrimaryKeyFields(targetPage.RelatedTable);
+        RemoveShownFields(missingKeyFields, targetPage.FlattenedControls, ctx);
+        RemoveShownFields(missingKeyFields, pageExtension.AddedControlsFlattened, ctx);
+        RemoveFieldsShownBySiblings(missingKeyFields, ctx, pageExtension, targetPage);
 
-        var pkEntries = CollectPrimaryKeyEntries(targetPage.RelatedTable, referencedFields);
+        var pkEntries = CreatePrimaryKeyEntries(missingKeyFields);
 
         var allEntries = new List<ODataNameEntry>(
             extensionControls.Count + baseControls.Count + pkEntries.Count + siblingControls.Count);
@@ -137,8 +149,9 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
             return;
 
         var controlEntries = CollectFieldControlEntries(page.FlattenedControls);
-        var referencedFields = CollectReferencedFields(page.FlattenedControls);
-        var pkEntries = CollectPrimaryKeyEntries(page.RelatedTable, referencedFields);
+        var missingKeyFields = CollectPrimaryKeyFields(page.RelatedTable);
+        RemoveShownFields(missingKeyFields, page.FlattenedControls, ctx);
+        var pkEntries = CreatePrimaryKeyEntries(missingKeyFields);
 
         var allEntries = new List<ODataNameEntry>(controlEntries.Count + pkEntries.Count);
         allEntries.AddRange(controlEntries);
@@ -167,17 +180,14 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         return entries;
     }
 
-    private static List<ODataNameEntry> CollectPrimaryKeyEntries(ITableTypeSymbol? table, HashSet<IFieldSymbol> referencedFields)
+    private static List<IFieldSymbol> CollectPrimaryKeyFields(ITableTypeSymbol? table) =>
+        table?.PrimaryKey is { } primaryKey ? [.. primaryKey.Fields] : [];
+
+    private static List<ODataNameEntry> CreatePrimaryKeyEntries(List<IFieldSymbol> fields)
     {
         var entries = new List<ODataNameEntry>();
-        if (table?.PrimaryKey is null)
-            return entries;
-
-        foreach (var field in table.PrimaryKey.Fields)
+        foreach (var field in fields)
         {
-            if (field.OriginalDefinition is IFieldSymbol fieldDef && referencedFields.Contains(fieldDef))
-                continue;
-
             var odataName = ODataNameHelper.MangleIntoValidXmlIdentifier(field.Name);
             if (odataName is null)
                 continue;
@@ -187,29 +197,89 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         return entries;
     }
 
-    private static HashSet<IFieldSymbol> CollectReferencedFields(ImmutableArray<IControlSymbol> controls)
+    /// <summary>
+    /// Removes the key fields that a control shows from the page's own source record.
+    /// </summary>
+    /// <param name="keyFields">The key fields not shown so far.</param>
+    /// <param name="controls">The controls of one page or page extension, which share a syntax tree.</param>
+    /// <param name="ctx">The analysis context.</param>
+    private static void RemoveShownFields(
+        List<IFieldSymbol> keyFields,
+        ImmutableArray<IControlSymbol> controls,
+        SymbolAnalysisContext ctx)
     {
-        var set = new HashSet<IFieldSymbol>();
-        CollectReferencedFieldsInto(set, controls);
-        return set;
-    }
+        SemanticModel? semanticModel = null;
 
-    private static void CollectReferencedFieldsInto(HashSet<IFieldSymbol> set, ImmutableArray<IControlSymbol> controls)
-    {
         foreach (var control in controls)
         {
+            if (keyFields.Count == 0)
+                return;
+
             if (control.ControlKind != EnumProvider.ControlKind.Field)
                 continue;
 
-            if (control.RelatedFieldSymbol is not IFieldSymbol field)
-                continue;
+            if (control.DeclaringSyntaxReference is not { } syntaxReference)
+            {
+                if (GetPackagedSourceRecordFieldName(control) is { } fieldName)
+                    keyFields.RemoveAll(field => SemanticFacts.IsSameName(field.Name, fieldName));
 
-            set.Add((IFieldSymbol)field.OriginalDefinition);
+                continue;
+            }
+
+            // The field comparison is cheap and comes first, because IsSourceRecordField binds the expression.
+            if (control.RelatedFieldSymbol?.OriginalDefinition is { } shownField &&
+                keyFields.FindIndex(field => field.OriginalDefinition.Equals(shownField)) is >= 0 and var index &&
+                (ctx.Compilation.ContainsSyntaxTree(syntaxReference.SyntaxTree)
+                    ? control.IsSourceRecordField(ctx.Compilation, ref semanticModel, ctx.CancellationToken)
+                    : HasSourceRecordReceiver(syntaxReference.GetSyntax(ctx.CancellationToken))))
+            {
+                keyFields.RemoveAt(index);
+            }
         }
     }
 
-    private static void AddSiblingReferencedFields(
-        HashSet<IFieldSymbol> set,
+    /// <summary>
+    /// Tells whether a control bound to a table field reads it from <c>Rec</c>, <c>this.Rec</c> or without a receiver.
+    /// </summary>
+    /// <remarks>
+    /// For a control of a project-referenced app: its field is bound, but its syntax belongs to another compilation,
+    /// so the receiver cannot be bound here.
+    /// </remarks>
+    private static bool HasSourceRecordReceiver(SyntaxNode controlSyntax) =>
+        (controlSyntax as PageFieldSyntax)?.Expression switch
+        {
+            IdentifierNameSyntax => true,
+            MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } => IsRec(receiver),
+            // Only "this" can precede Rec: no other expression has a member of that name.
+            MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax receiver } } => IsRec(receiver),
+            _ => false
+        };
+
+    private static bool IsRec(IdentifierNameSyntax identifier) =>
+        identifier.Identifier.ValueText?.UnquoteIdentifier().IsSameName("Rec") == true;
+
+    /// <summary>
+    /// Returns the name of the source record field that a control from an .app package shows, or null.
+    /// </summary>
+    /// <remarks>
+    /// Such a control has no syntax, only the text of its source expression in a "SourceExpression" property, and its
+    /// <see cref="IControlSymbol.RelatedFieldSymbol"/> is null unless that text is exactly the unquoted field name.
+    /// </remarks>
+    private static string? GetPackagedSourceRecordFieldName(IControlSymbol control)
+    {
+        var sourceExpression = (control as IContainerSymbol)?.GetMembers()
+            .OfType<IPropertySymbol>()
+            .FirstOrDefault(property => SemanticFacts.IsSameName(property.Name, "SourceExpression"))?.ValueText;
+
+        if (sourceExpression is null)
+            return null;
+
+        var match = SourceRecordFieldPattern.Match(sourceExpression);
+        return match.Success ? match.Groups["field"].Value.UnquoteIdentifier() : null;
+    }
+
+    private static void RemoveFieldsShownBySiblings(
+        List<IFieldSymbol> keyFields,
         SymbolAnalysisContext ctx,
         IPageExtensionBaseTypeSymbol currentExtension,
         IPageBaseTypeSymbol targetPage)
@@ -224,7 +294,7 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
             if (!ext.Target.IsSameApplicationObject(targetPage))
                 continue;
 
-            CollectReferencedFieldsInto(set, ext.AddedControlsFlattened);
+            RemoveShownFields(keyFields, ext.AddedControlsFlattened, ctx);
         }
     }
 
