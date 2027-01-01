@@ -14,6 +14,18 @@ public static class StatementSyntaxExtensions
         statement.Parent is BlockSyntax or RepeatStatementSyntax or CaseElseSyntax;
 
     /// <summary>
+    /// The statement list that holds the statement, or an empty list when it is not in one
+    /// (<see cref="IsInStatementList"/>).
+    /// </summary>
+    public static SyntaxList<StatementSyntax> GetSiblings(this StatementSyntax statement) => statement.Parent switch
+    {
+        BlockSyntax block => block.Statements,
+        RepeatStatementSyntax repeatStatement => repeatStatement.Statements,
+        CaseElseSyntax caseElse => caseElse.ElseStatements,
+        _ => default
+    };
+
+    /// <summary>
     /// Whether a fix can remove the statement as a whole. An embedded statement is a required child, and a
     /// directive between its first and last token would be deleted with it. Directives on the lines above or
     /// below do not matter: <see cref="GetRemovalSpans"/> leaves them alone.

@@ -21,6 +21,8 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 | Parameter names `IsHandled` and `Handled` only | These are the names the Handled pattern uses in the Base and System App; matching any `var Boolean` parameter would flag unrelated flags. |
 | Only event subscriber methods, `var` Boolean parameters | The pattern is a contract between publisher and subscribers; in ordinary procedures the parameter has no shared meaning. |
 | Guard recognised syntactically as a single `if <param> then exit;` statement before the operation | This is the canonical shape in Microsoft's code; flow analysis of arbitrary conditions was not worth the cost for a design rule. |
+| The guard must run on every path to the operation: it precedes the operation, or a statement around it, in the same statement list; a nested `begin..end` and a `with` body count as part of the list around them | A guard inside an earlier branch, case line or loop may not run, so it proves nothing about the operation after it; a guard before the block that holds the operation always runs first. |
+| `if IsHandled then exit else ...` is a guard, for its `else` arm and for what follows | Both are reached only when the parameter was `false`, so no other subscriber's `true` can be overwritten there. |
 | `IsHandled := IsHandled or X` (either operand) is accepted | The self-guarded form can never turn a `true` value back to `false`, so it is as safe as the guard. |
 | Guard identifiers compared with the AL name rule on the unquoted text | AL identifiers are case-insensitive and may be quoted, so `if ishandled then exit;` and `if "IsHandled" then exit;` are the same guard; an ordinal comparison reported guarded assignments. |
 
@@ -32,6 +34,5 @@ Registers `RegisterOperationAction` on `AssignmentStatement` and `InvocationExpr
 
 ## Known issues
 
-- The guard search climbs only to the nearest enclosing `Block` of the assignment or invocation and looks for the guard among that block's descendants before it. Block nesting does not follow control flow: a method-level `if IsHandled then exit;` followed by the assignment inside a nested `if X then begin ... end` is not seen (false positive), and a guard in a non-dominating branch (inside a nested block before the assignment) is accepted as if it always ran (false negative). Tracked in [#637](https://github.com/ALCops/Analyzers/issues/637).
 - Only the single-statement `if IsHandled then exit;` shape is recognised: `then begin exit; end`, compound conditions such as `if IsHandled or X then exit;`, and wrapping the code in `if not IsHandled then begin ... end` are not treated as a guard.
-- The invocation check returns at the first argument that is not the `IsHandled` parameter passed to a `var` parameter instead of moving on to the next argument: `Foo(SomeRecord, IsHandled)` is not reported (false negative). Tracked in [#637](https://github.com/ALCops/Analyzers/issues/637).
+- A guard inside a `repeat..until` body does not count for the statements after the loop, although the body runs at least once: a `break` or `continue` before the guard could skip it. Within the body it counts as usual.
