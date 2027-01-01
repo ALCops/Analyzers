@@ -120,6 +120,13 @@ HasFix files use current/expected pairs:
 - **Marker matching is `IntersectsWith`.** A marker anywhere inside the reported node satisfies the assertion, so a marker that is too wide or too narrow still passes. Keep markers on the node the analyzer targets.
 - **Fix fixtures the analyzer never reports.** `TestCodeFix` creates the diagnostic at the marker itself when the analyzer reports none, so a `HasFix` fixture can pass for a shape that never gets a diagnostic. Verify new fix fixtures with `HasDiagnosticAtAllMarkers` or a one-off run of the analyzer over them. `TestFixAll` does count the reported diagnostics.
 
+## The host without Microsoft.Dynamics.Nav.Analyzers.Common
+
+The AL hosts resolve `Microsoft.Dynamics.Nav.Analyzers.Common` only when one of Microsoft's cops is configured (`common-library.md`). The ApplicationCop, LinterCop and PlatformCop test projects copy that assembly next to the tests (`Private=True`, for the helpers that still need it), and the BCApps scan probes the Dev Tools folder for it, so neither can show a rule that fails without it. Two tests cover the gap:
+
+- `AnalyzersCommonDependencyIsConfined` (`src/ALCops.Common.Test/Conventions/`, linked into every test project) reads the metadata of the assembly under test and compares the types it uses from `Microsoft.Dynamics.Nav.Analyzers.Common` with a fixed list. It needs no host and covers code that no test executes.
+- `ManifestHelperTests` runs in `ALCops.Common.Test`, which does not reference the assembly, so a call into it throws the same `FileNotFoundException` as in the host. Do not add the reference to that project; a test there fails when the assembly can be loaded.
+
 ## Testing Code Fixes
 
 `HasFix` / `HasFixAll` test methods and their `current.al` / `expected.al` layout: `.claude/skills/new-codefix/references/hasfix-tests.md` (used by `/new-codefix`). Key rule: `TestCodeFix` takes the `DiagnosticDescriptor` object, `TestFixAll` takes the ID string.

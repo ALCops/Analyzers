@@ -20,7 +20,7 @@ Registers a compilation action and reports on `publisher` in `app.json`.
 | Reuse `NamingPattern` with `AllowPattern` and `DisallowPattern` | Regex permits both exact values and organization-specific matching without a second pattern model. |
 | No missing-publisher check without a configured pattern | `publisher` is mandatory in `app.json`; absence is already a manifest validity error. |
 | Keep the rule applicable from BC 12.0 | The manifest members used by the rule are available at the supported SDK floor; `ManifestHelper` handles manifest retrieval compatibility. |
-| Call `ManifestHelper.GetManifest` without a local `FileNotFoundException` catch | The SDK helper already returns `null` when there is no file system or `app.json`, as LC0033 relies on. A host that cannot load the reflected assembly would need the guard in `ALCops.Common`'s `ManifestHelper`, so every manifest rule gets it, not in a per-rule wrapper. |
+| Call `ManifestHelper.GetManifest` without a local `FileNotFoundException` catch | It returns `null` when there is no file system or `app.json` and uses only assemblies that every host loads. Compatibility with a host or an SDK version belongs in `ALCops.Common`'s `ManifestHelper`, so every manifest rule gets it, not in a per-rule wrapper. |
 | Message takes the publisher and the reason as separate arguments | The reason completes the sentence (`app.json publisher '{0}' {1}.`) and names the configured setting, so an invalid or timed-out regex reads as a configuration problem instead of a fault in the publisher. |
 | No CodeFix | The analyzer does not own the user's `app.json`. |
 

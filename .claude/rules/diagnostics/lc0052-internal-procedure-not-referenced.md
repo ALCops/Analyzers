@@ -31,7 +31,6 @@ Registers one `CompilationAction`; main type `MethodSymbolAnalyzer`, which colle
 | Both descriptors (LC0052, LC0053) carry the `SkipObsolete` tag although the analyzer has no `ctx.IsObsolete()` guard, so it is on the exception list of the `SkipObsoleteTagMatchesGuard` convention test | A compilation action has no containing symbol to guard on; the skip is a symbol check per candidate procedure and its object. The test only recognizes the context guard. |
 | Public procedures count only inside an `Access = Internal` object | Such a procedure is no more reachable from other apps than an internal one; public procedures of a public object are API. |
 | LC0053 classifies only procedures declared `internal`; a public procedure of an internal object never gets LC0053 | Making it `local` changes the declared accessibility the author chose for the object's surface; LC0052 still covers it when it is unreferenced. |
-| `FileNotFoundException` from `ManifestHelper.GetManifest` is caught and treated as no manifest | The assembly it loads by reflection is missing in some hosts, and an unhandled exception would silently drop the whole compilation's diagnostics. Trade-off: in such a host the `internalsVisibleTo` short-circuit cannot run, so an app with a friend app gets reports instead of none. |
 
 ### Receiver-form verdicts
 
@@ -103,7 +102,7 @@ Each binds like a pinned form:
 ## SDK facts
 
 - `MethodSymbol.IsHandler` is true only for attributes tagged `AttributeTagKind.Handler`, which are the test-codeunit handlers (`MessageHandler` through `HttpClientHandler`); `[EventSubscriber]` does not carry the tag and event publishers and subscribers both have `MethodKind.Method` (verified against SDK 30.0 in `../nav-sdk-source`, `AttributeDefinitions.cs`).
-- `ManifestHelper.GetManifest(compilation)` returns null when `Compilation.FileSystem` is null or holds no `app.json`, and loads `Microsoft.Dynamics.Nav.Analyzers.Common` by reflection.
+- `ManifestHelper.GetManifest(compilation)` returns null when `Compilation.FileSystem` is null or holds no readable `app.json`; the rule then runs as if there were no `internalsVisibleTo`.
 - Assignment-syntax calls: the binder mechanism and what `GetSymbolInfo` and `GetOperation` return are in `.claude/rules/symbol-resolution.md` (Property-style setter calls). They were probed on SDK 18.0.41 for the named, bare and `this` receivers.
 - Object names are unique per kind within an app, also across namespaces (AL0197, `SourceModuleSymbol.CheckForDuplicateNames`, the same from 12.0 to 30.0). Across apps the name only has to be unique within a namespace, while the object ID has to be unique across the referenced apps (AL0264).
 - `local` accessibility depends on the call form, not only on the calling object (`AccessCheck.IsNonPublicMemberAccessible`): any member access other than `this` fails with AL0161 inside the declaring object too, and nested scopes (data item triggers, the request page) can call the object's local procedures bare. Probed on SDK 30.0.
