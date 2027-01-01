@@ -37,7 +37,7 @@
         "dotnet build src/ALCops.{Cop}/ALCops.{Cop}.csproj -c Release -p:ContinuousIntegrationBuild=true --no-incremental for every cop touched (all three target frameworks)",
         "dotnet format ALCops.sln --verify-no-changes",
         "pwsh .claude/scripts/Validate-Rules.ps1 when .claude/ changed",
-        "corpus gate (corpusGate below) for every change that alters what a rule reports"
+        "BCApps scan (bcAppsScan below) for every change that alters what a rule reports"
       ],
       "ciWorkflow": "build-and-release.yml",
       "requiredCheck": "Test results",
@@ -60,12 +60,12 @@
     }
   },
   "repoMap": {
-    "$comment": "GitHub URL to the local checkout used as a read-only input. A missing folder is shallow-cloned into the session scratch folder; an existing one is never pulled, reset or checked out. The corpus is consumed through the corpus gate only.",
+    "$comment": "GitHub URL to the local checkout used as a read-only input. A missing folder is shallow-cloned into the session scratch folder; an existing one is never pulled, reset or checked out. BCApps is consumed through the BCApps scan only, which fetches its own pinned checkout into its cache.",
     "https://github.com/ALCops/Analyzers": ".",
     "https://github.com/ALCops/alcops.dev": "../alcops.dev",
     "https://github.com/ALCops/nav-sdk-source": "../nav-sdk-source",
     "https://github.com/ALCops/RoslynTestKit": "../RoslynTestKit",
-    "https://github.com/StefanMaron/MSDyn365BC.Sandbox.Code.History": "../../Microsoft/MSDyn365BC.Sandbox.Code.History"
+    "https://github.com/microsoft/BCApps": "../../Microsoft/BCApps"
   },
   "labels": {
     "triage": "triage",
@@ -101,7 +101,7 @@
     "worktreeRoot": "..",
     "worktreePattern": "Analyzers-loop-{issue}",
     "baseWorktree": "../Analyzers-loop-base",
-    "$comment": "baseWorktree is a detached checkout of origin/main whose Release build supplies the 'before' analyzers of the corpus gate; it is refreshed at the start of every item. Worktrees need a junction to the Dev Tools folder of the main checkout, removed before the worktree is (references/operations.md)."
+    "$comment": "baseWorktree is a detached checkout of origin/main whose Release build supplies the 'before' analyzers of the BCApps scan; it is refreshed at the start of every item. Worktrees need a junction to the Dev Tools folder of the main checkout, removed before the worktree is (references/operations.md)."
   },
   "caps": {
     "runHours": 8,
@@ -122,11 +122,11 @@
     "reviewer": "sonnet",
     "reviewEffort": "high",
     "sizeRouting": null,
-    "$comment": "Quality first (interview of 2027-01-01): the session model orchestrates, triages and takes every judgement call (proposals, corpus samples, lessons, recommendations); the agents in .claude/agents/ pin the executor and reviewer models. sizeRouting may later map a Size to another executor model, e.g. {\"S\": \"sonnet\"}."
+    "$comment": "Quality first (interview of 2027-01-01): the session model orchestrates, triages and takes every judgement call (proposals, scan samples, lessons, recommendations); the agents in .claude/agents/ pin the executor and reviewer models. sizeRouting may later map a Size to another executor model, e.g. {\"S\": \"sonnet\"}."
   },
-  "corpusGate": {
-    "script": "tools/CorpusGate/Invoke-CorpusGate.ps1",
-    "tool": "tools/CorpusGate/bin/Release/net10.0/CorpusGate.dll",
+  "bcAppsScan": {
+    "script": "tools/BcAppsScan/Invoke-BcAppsScan.ps1",
+    "tool": "tools/BcAppsScan/bin/Release/net10.0/BcAppsScan.dll",
     "sample": 5,
     "commonChangeIds": "all",
     "$comment": "Mandatory for every change that alters what a rule reports: before from baseWorktree, after from the item's worktree, same pin. A change under src/ALCops.Common runs with commonChangeIds for every cop. Any new hit that is a false positive, any removed hit that was a true positive, or a change the issue did not predict parks the item."
@@ -135,7 +135,7 @@
     "fixesByLoop": true,
     "newRulesByLoop": false,
     "docsCompanionByLoop": true,
-    "$comment": "The loop squash-merges a pull request that fixes or extends an existing rule once the review rounds, the required check and the corpus gate are green. A pull request that adds a diagnostic is left ready for the maintainer."
+    "$comment": "The loop squash-merges a pull request that fixes or extends an existing rule once the review rounds, the required check and the BCApps scan are green. A pull request that adds a diagnostic is left ready for the maintainer."
   },
   "closeOut": {
     "outsideReportsStayOpen": true,

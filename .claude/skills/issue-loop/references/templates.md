@@ -49,9 +49,9 @@ Reason: <no pickable item | run cap | CI on main red | merge refused: <url> | us
 
 - <one bullet per change: analyzer, fixtures, CodeFix, rule doc>
 
-## Corpus gate
+## BCApps scan
 
-Pinned snapshot <label from corpus.json>, before from `main`, after from this branch.
+Pin <label from pin.json> of microsoft/BCApps, before from `main`, after from this branch.
 
 | Rule | Before | After | New | Removed |
 |---|---:|---:|---:|---:|
@@ -169,7 +169,7 @@ Current behaviour: <one line, with the rule doc section that records it>.
 
 | Option | What changes | On the Base Application |
 |---|---|---|
-| <a> | <...> | <counts from the corpus gate, sampled hits classified> |
+| <a> | <...> | <counts from the BCApps scan, sampled hits classified> |
 | <b> | <...> | <...> |
 
 Recommended: <option> because <reason>. Fixtures and rule doc rows that move: <...>.
@@ -186,7 +186,7 @@ Recommended: <option> because <reason>. Fixtures and rule doc rows that move: <.
 <three lines>
 
 ## Method
-<what was run or read: the corpus gate run, the probe fixture, the SDK behaviour in words>
+<what was run or read: the BCApps scan run, the probe fixture, the SDK behaviour in words>
 
 ## Findings
 <numbered>
@@ -213,14 +213,14 @@ Recommended: <option> because <reason>. Fixtures and rule doc rows that move: <.
 
 ### Options
 
-1. <option> - <consequence, with the corpus numbers when they matter>
+1. <option> - <consequence, with the scan numbers when they matter>
 2. <option> - <consequence>
 
 Recommendation: <number> because <reason>.
 
 ### State
 
-- Branch `<branch>`, pull request <url or none> (draft), checks <green | red: job>, review <rounds, open findings>, corpus gate <table or none>
+- Branch `<branch>`, pull request <url or none> (draft), checks <green | red: job>, review <rounds, open findings>, BCApps scan <table or none>
 - Done: <what is implemented>
 - Left: <what waits for the answer>
 
@@ -268,7 +268,7 @@ Filed on the way: #<n> <title>.
 ## Close-out (comment on the maintainer's own issue after the merge)
 
 ```markdown
-Done by the issue loop in <pull request url> (merged as <sha>). <One line per deviation from the issue text and its reason, or "No deviation from the issue text."> Corpus gate: <one line per rule: before, after, new, removed>. Filed on the way: <#n, ... or none>.
+Done by the issue loop in <pull request url> (merged as <sha>). <One line per deviation from the issue text and its reason, or "No deviation from the issue text."> BCApps scan: <one line per rule: before, after, new, removed>. Filed on the way: <#n, ... or none>.
 
 <signature>
 ```

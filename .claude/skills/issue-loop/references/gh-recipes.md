@@ -138,7 +138,7 @@ git worktree remove <worktree> && git branch -D <branch>
 
 On Linux the folder can be a symbolic link; `git worktree remove` does not follow it.
 
-## R13. The base worktree (before-analyzers of the corpus gate)
+## R13. The base worktree (before-analyzers of the BCApps scan)
 
 ```sh
 git worktree add <baseWorktree> --detach origin/main      # once; later: git -C <baseWorktree> checkout --detach origin/main
@@ -150,12 +150,12 @@ done
 
 The analyzer folders are `<baseWorktree>/src/ALCops.<Cop>/bin/Release/net10.0/`. Refresh after every merge to `main`.
 
-## R14. The corpus gate
+## R14. The BCApps scan
 
 ```sh
-pwsh -NoProfile -File tools/CorpusGate/Invoke-CorpusGate.ps1 -Analyzers <baseWorktree>/src/ALCops.<Cop>/bin/Release/net10.0/ALCops.<Cop>.dll -Ids <ids> -Out <scratch>/gate-<id>-before.txt
-pwsh -NoProfile -File tools/CorpusGate/Invoke-CorpusGate.ps1 -Analyzers <worktree>/src/ALCops.<Cop>/bin/Release/net10.0/ALCops.<Cop>.dll -Ids <ids> -Out <scratch>/gate-<id>-after.txt
-dotnet tools/CorpusGate/bin/Release/net10.0/CorpusGate.dll diff --before <scratch>/gate-<id>-before.txt --after <scratch>/gate-<id>-after.txt --sample <sample>
+pwsh -NoProfile -File tools/BcAppsScan/Invoke-BcAppsScan.ps1 -Analyzers <baseWorktree>/src/ALCops.<Cop>/bin/Release/net10.0/ALCops.<Cop>.dll -Ids <ids> -Out <scratch>/gate-<id>-before.txt
+pwsh -NoProfile -File tools/BcAppsScan/Invoke-BcAppsScan.ps1 -Analyzers <worktree>/src/ALCops.<Cop>/bin/Release/net10.0/ALCops.<Cop>.dll -Ids <ids> -Out <scratch>/gate-<id>-after.txt
+dotnet tools/BcAppsScan/bin/Release/net10.0/BcAppsScan.dll diff --before <scratch>/gate-<id>-before.txt --after <scratch>/gate-<id>-after.txt --sample <sample>
 ```
 
-`-CorpusRepo` points at a local clone of the corpus when one exists (`repoMap`); without it the pinned commit is fetched shallowly. A change under `src/ALCops.Common` runs with `-Ids all` for every cop. Exit code 3 of a run is an analyzer exception: a park. Every sampled line is opened in the snapshot folder before it is classified.
+The pinned commit of microsoft/BCApps is fetched into the scan cache outside the repository; the loop never passes `-LocalRepo`, which would fetch into the clone of the repo map. A change under `src/ALCops.Common` runs with `-Ids all` for every cop. Exit code 3 of a run is an analyzer exception: a park. Every sampled line is opened in the snapshot folder before it is classified.
