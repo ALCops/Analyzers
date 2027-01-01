@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using ALCops.Common;
 using ALCops.Common.Extensions;
+using ALCops.Common.Helpers;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -35,7 +36,7 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
         ImmutableArray.Create(DiagnosticDescriptors.PartialRecordsOnSetupTables.Id);
 
     public sealed override FixAllProvider GetFixAllProvider() =>
-        WellKnownFixAllProviders.BatchFixer;
+        RemoveStatementsFixAllProvider.Instance;
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -44,22 +45,14 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
         SyntaxNode syntaxRoot = await document.GetSyntaxRootAsync(context.CancellationToken)
             .ConfigureAwait(false);
 
-        // The call must be the whole statement: used as a condition or value, its result matters.
-        if (syntaxRoot.FindNode(context.Span, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } statement ||
-            statement.Expression.Span != context.Span)
-        {
-            return;
-        }
-
-        if (!statement.CanBeRemoved())
+        if (syntaxRoot.FindRemovableExpressionStatement(context.Span) is not { } statement)
             return;
 
         context.RegisterCodeFix(
             new PartialRecordsOnSetupTablesCodeAction(
                 string.Format(CultureInfo.InvariantCulture, PlatformCopAnalyzers.PartialRecordsOnSetupTablesCodeAction,
                     GetMethodName(statement)),
-                ct => document.RemoveStatementAsync(statement, ct),
+                ct => document.RemoveStatementsAsync(new[] { statement }, ct),
                 nameof(PartialRecordsOnSetupTablesCodeFixProvider),
                 generateFixAll: true),
             context.Diagnostics[0]);

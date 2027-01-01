@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using ALCops.Common.Extensions;
+using ALCops.Common.Helpers;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -32,7 +33,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
         ImmutableArray.Create(DiagnosticDescriptors.PartialRecordsCauseJitLoad.Id);
 
     public sealed override FixAllProvider GetFixAllProvider() =>
-        WellKnownFixAllProviders.BatchFixer;
+        RemoveStatementsFixAllProvider.Instance;
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -49,15 +50,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     private static void RegisterInstanceCodeFix(
         CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        // The call must be the whole statement: used as a condition or argument, its result matters.
-        if (syntaxRoot.FindNode(span, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } statement ||
-            statement.Expression.Span != span)
-        {
-            return;
-        }
-
-        if (!statement.CanBeRemoved())
+        if (syntaxRoot.FindRemovableExpressionStatement(span) is not { } statement)
             return;
 
         ctx.RegisterCodeFix(
@@ -70,7 +63,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     {
         return new PartialRecordsCauseJitLoadCodeAction(
             PlatformCopAnalyzers.PartialRecordsCauseJitLoadCodeAction,
-            ct => document.RemoveStatementAsync(statement, ct),
+            ct => document.RemoveStatementsAsync(new[] { statement }, ct),
             nameof(PartialRecordsCauseJitLoadCodeFixProvider),
             generateFixAll);
     }

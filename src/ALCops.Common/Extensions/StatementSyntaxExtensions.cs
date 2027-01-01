@@ -1,4 +1,3 @@
-using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
@@ -17,7 +16,7 @@ public static class StatementSyntaxExtensions
     /// <summary>
     /// Whether a fix can remove the statement as a whole. An embedded statement is a required child, and a
     /// directive between its first and last token would be deleted with it. Directives on the lines above or
-    /// below do not matter: <see cref="GetRemovalSpan"/> leaves them alone.
+    /// below do not matter: <see cref="GetRemovalSpans"/> leaves them alone.
     /// </summary>
     public static bool CanBeRemoved(this StatementSyntax statement) =>
         statement.IsInStatementList()
@@ -25,46 +24,92 @@ public static class StatementSyntaxExtensions
             && statement.DescendantTrivia().Any(trivia => trivia.IsDirective && statement.Span.Contains(trivia.Span)));
 
     /// <summary>
-    /// The text to delete when the statement is removed: its line, with the indentation and a comment on that
-    /// line. Comments, blank lines and directives above stay, because nothing proves that they describe the
-    /// statement. On a line shared with another statement, only the statement and its trailing comment go.
+    /// The statement whose whole expression is <paramref name="span"/>, when a fix can remove it. Null when the
+    /// expression is a condition, an argument or another value, because its result matters there.
     /// </summary>
-    public static TextSpan GetRemovalSpan(this StatementSyntax statement, SourceText text)
-    {
-        int start = statement.SpanStart;
-        int end = statement.Span.End;
-        foreach (SyntaxTrivia trivia in statement.GetTrailingTrivia())
-        {
-            if (trivia.Kind == EnumProvider.SyntaxKind.EndOfLineTrivia)
-                break;
+    public static ExpressionStatementSyntax? FindRemovableExpressionStatement(this SyntaxNode root, TextSpan span) =>
+        root.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<ExpressionStatementSyntax>() is { } statement
+        && statement.Expression.Span == span
+        && statement.CanBeRemoved()
+            ? statement
+            : null;
 
-            end = trivia.Span.End;
+    /// <summary>
+    /// The text to delete when the statements are removed: each one with its line and the comment behind it.
+    /// Comments, blank lines and directives above stay, because nothing proves that they describe the
+    /// statement, and so does a comment in front of it. A line goes only when nothing else is on it, so the
+    /// statements are judged together: two of them can share a line. The spans are ordered and do not overlap.
+    /// </summary>
+    public static IReadOnlyList<TextSpan> GetRemovalSpans(this IEnumerable<StatementSyntax> statements, SourceText text)
+    {
+        var spans = new List<TextSpan>();
+        foreach (TextSpan statement in statements.Select(statement => statement.Span).Distinct().OrderBy(span => span.Start))
+        {
+            int start = statement.Start;
+            int lineStart = text.Lines.GetLineFromPosition(start).Start;
+            if (spans.Count > 0 && spans[spans.Count - 1] is var previous
+                && previous.End > lineStart && SkipWhiteSpace(text, previous.End, start) == start)
+            {
+                start = previous.Start;
+                lineStart = text.Lines.GetLineFromPosition(start).Start;
+                spans.RemoveAt(spans.Count - 1);
+            }
+
+            TextLine lastLine = text.Lines.GetLineFromPosition(statement.End);
+            int end = SkipWhiteSpace(text, statement.End, lastLine.End);
+            if (SkipComments(text, end, lastLine.End) == lastLine.End)
+            {
+                end = lastLine.End;
+                if (SkipWhiteSpace(text, lineStart, start) == start)
+                {
+                    start = lineStart;
+                    end = lastLine.EndIncludingLineBreak;
+                }
+
+                while (start > lineStart && char.IsWhiteSpace(text[start - 1]))
+                    start--;
+            }
+
+            spans.Add(TextSpan.FromBounds(start, end));
         }
 
-        TextLine lastLine = text.Lines.GetLineFromPosition(end);
-        if (!IsWhiteSpace(text, end, lastLine.End))
-            return TextSpan.FromBounds(start, end);
-
-        // A block comment that starts above the line and ends on it is not on the statement's own line.
-        int lineStart = text.Lines.GetLineFromPosition(start).Start;
-        bool startsLine = statement.FullSpan.Start <= lineStart
-            && !statement.GetLeadingTrivia().Any(trivia => trivia.SpanStart < lineStart && trivia.Span.End > lineStart);
-        // Otherwise the whitespace in front stays: a fix for the statement before it may delete that too,
-        // and the batch fixer drops overlapping deletions.
-        return startsLine
-            ? TextSpan.FromBounds(lineStart, lastLine.EndIncludingLineBreak)
-            : TextSpan.FromBounds(start, lastLine.End);
+        return spans;
     }
 
-    private static bool IsWhiteSpace(SourceText text, int start, int end)
+    private static int SkipWhiteSpace(SourceText text, int position, int end)
     {
-        for (int i = start; i < end; i++)
+        while (position < end && char.IsWhiteSpace(text[position]))
+            position++;
+
+        return position;
+    }
+
+    /// <summary>
+    /// The position behind the comments at <paramref name="position"/> that end on the line. Reads the text,
+    /// because a documentation comment behind a statement is leading trivia of the next token and can
+    /// include the lines below it.
+    /// </summary>
+    private static int SkipComments(SourceText text, int position, int lineEnd)
+    {
+        while (position + 1 < lineEnd && text[position] == '/')
         {
-            if (!char.IsWhiteSpace(text[i]))
-                return false;
+            if (text[position + 1] == '/')
+                return lineEnd;
+
+            if (text[position + 1] != '*')
+                return position;
+
+            int close = position + 2;
+            while (close + 1 < lineEnd && (text[close] != '*' || text[close + 1] != '/'))
+                close++;
+
+            if (close + 1 >= lineEnd)
+                return position;
+
+            position = SkipWhiteSpace(text, close + 2, lineEnd);
         }
 
-        return true;
+        return position;
     }
 
     /// <summary>

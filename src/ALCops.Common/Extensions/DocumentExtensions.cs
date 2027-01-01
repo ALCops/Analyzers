@@ -11,15 +11,15 @@ namespace ALCops.Common.Extensions;
 public static class DocumentExtensions
 {
     /// <summary>
-    /// Removes a statement for which <see cref="StatementSyntaxExtensions.CanBeRemoved"/> holds, with its
-    /// line and the comment on it (<see cref="StatementSyntaxExtensions.GetRemovalSpan"/>). A text edit,
-    /// because the line break behind a trailing comment belongs to the next token, out of reach of a node
-    /// removal, and because exact deletions of adjacent statements can be merged by the batch fixer.
+    /// Removes statements for which <see cref="StatementSyntaxExtensions.CanBeRemoved"/> holds, with their
+    /// lines and the comments behind them (<see cref="StatementSyntaxExtensions.GetRemovalSpans"/>). A text
+    /// edit, so the changes sent to the editor are exactly these deletions.
     /// </summary>
-    public static async Task<Document> RemoveStatementAsync(
-        this Document document, StatementSyntax statement, CancellationToken cancellationToken)
+    public static async Task<Document> RemoveStatementsAsync(
+        this Document document, IEnumerable<StatementSyntax> statements, CancellationToken cancellationToken)
     {
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        return document.WithText(text.WithChanges(new TextChange(statement.GetRemovalSpan(text), string.Empty)));
+        return document.WithText(text.WithChanges(
+            statements.GetRemovalSpans(text).Select(span => new TextChange(span, string.Empty))));
     }
 }
