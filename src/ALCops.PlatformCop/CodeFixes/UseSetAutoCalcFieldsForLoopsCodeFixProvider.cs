@@ -512,18 +512,17 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// <summary>
     /// Finds the statement that fetches the first record of the loop, because SetAutoCalcFields must run
     /// before it to take effect. Walks outward from the loop: back over the preceding siblings, then the
-    /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
-    /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
-    /// one. Null when no built-in method fetches the record: a procedure may not fetch it at all, and then the caller
-    /// positioned the record before any call inserted here. A local has no caller that can position it, so there a
-    /// procedure that can fetch it is enough. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
-    /// or when the list may be reset between the fetch and the loop.
+    /// statement around them, up to the method body. Null when no built-in method fetches the record on every path,
+    /// as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem), or when the list may be reset
+    /// or the record positioned by other means between the fetch and the loop. Without a certain fetch, the caller
+    /// may have positioned the record before any call inserted here. A local has no such caller: when nothing else
+    /// positions it, a fetch that may not run (in a branch, or in a procedure that can fetch it) is enough, and the
+    /// earliest one is used.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
         ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         StatementSyntax? possibleTarget = null;
-        bool hasFetch = false;
         bool isLocal = variable.Kind == EnumProvider.SymbolKind.LocalVariable && !variable.IsSynthesized;
         StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
             .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
@@ -544,25 +543,29 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 List<SyntaxNode> fetches = siblings[i].DescendantNodesAndSelf()
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
 
+                if (MayPosition(siblings[i], variable, semanticModel, cancellationToken))
+                    return null;
+
                 if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
-                    return fetches.Count > 0 || !hasFetch ? null : possibleTarget;
+                    return fetches.Count > 0 ? null : possibleTarget;
 
                 if (fetches.Any(node => IsCertainFetch(node, siblings[i], semanticModel, cancellationToken)))
                     return siblings[i];
 
-                if (fetches.Count > 0)
+                if (isLocal && fetches.Count > 0)
                     possibleTarget = siblings[i];
-
-                hasFetch |= fetches.Any(QualifiesAsFetch);
             }
 
             StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
 
-            // A reset later in an enclosing loop runs before the next iteration.
-            if (enclosing is not null && IsLoop(enclosing)
-                && MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
+            // What comes later in an enclosing loop runs before the next iteration.
+            if (enclosing is not null && IsLoop(enclosing))
             {
-                return hasFetch ? possibleTarget : null;
+                if (MayPosition(enclosing, variable, semanticModel, cancellationToken))
+                    return null;
+
+                if (MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
+                    return possibleTarget;
             }
 
             if (enclosing is IfStatementSyntax or WhileStatementSyntax)
@@ -576,20 +579,42 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 if (fetches.Any(node => IsCertainFetch(node, enclosing, semanticModel, cancellationToken)))
                     return InsertableOrNull(enclosing);
 
-                if (fetches.Count > 0)
+                if (isLocal && fetches.Count > 0)
                     possibleTarget = InsertableOrNull(enclosing);
-
-                hasFetch |= fetches.Any(QualifiesAsFetch);
             }
 
             current = enclosing;
         }
 
-        return hasFetch ? possibleTarget : null;
-
-        bool QualifiesAsFetch(SyntaxNode node) =>
-            isLocal || IsBuiltInFetch(node, variable, semanticModel, cancellationToken);
+        return possibleTarget;
     }
+
+    /// <summary>
+    /// Whether the statement may put the record on a row without a fetch: an assignment to it,
+    /// <c>Rec.Copy(Other)</c>, or <c>RecordRef.SetTable(Rec)</c>. A SetAutoCalcFields call in front of a later
+    /// procedure call is then too late for that row.
+    /// </summary>
+    private static bool MayPosition(StatementSyntax statement, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        statement.DescendantNodesAndSelf().Any(node =>
+        {
+            if (node is AssignmentStatementSyntax assignment
+                && IsVariable(semanticModel.GetOperation(assignment.Target, cancellationToken), variable))
+            {
+                return true;
+            }
+
+            if (GetCall(node, semanticModel, cancellationToken) is not { } call || !IsBuiltIn(call))
+                return false;
+
+            if (SemanticFacts.IsSameName(call.TargetMethod.Name, "Copy"))
+                return IsCalledOn(call, variable, semanticModel, cancellationToken);
+
+            return SemanticFacts.IsSameName(call.TargetMethod.Name, "SetTable")
+                && call.Instance?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef
+                && call.Arguments.Length > 0
+                && IsVariable(call.Arguments[0].Value, variable);
+        });
 
     /// <summary>
     /// Returns the statement when a call can be inserted before it, directly or by wrapping it in begin..end.
@@ -622,7 +647,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private static bool MayFetch(
         SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        if (IsBuiltInFetch(node, variable, semanticModel, cancellationToken))
+        if (IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken))
             return true;
 
         if (GetCall(node, semanticModel, cancellationToken) is not { } call || IsBuiltIn(call))
@@ -634,14 +659,12 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 && IsVariable(call.Arguments[index].Value, variable)).Any();
     }
 
-    private static bool IsBuiltInFetch(
-        SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken);
-
-    // A built-in method that is not in a nested statement always runs with the statement.
+    // A built-in method that is not in a nested statement or a conditional expression always runs with the statement.
     private static bool IsCertainFetch(SyntaxNode fetch, StatementSyntax statement,
         SemanticModel semanticModel, CancellationToken cancellationToken) =>
         fetch.FirstAncestorOrSelf<StatementSyntax>() == statement
+            && !fetch.Ancestors().TakeWhile(node => node != statement)
+                .Any(node => node.Kind == EnumProvider.SyntaxKind.ConditionalExpression)
             && GetCall(fetch, semanticModel, cancellationToken) is { } call
             && IsBuiltIn(call);
 
