@@ -33,9 +33,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("InherentlyTemporaryTableTemporaryVariable")]
         [TestCase("ThisFieldAssignment")]
         [TestCase("FieldAssignmentRecSelf")]
-        [TestCase("FieldAssignmentBareSelf")]
         [TestCase("FieldAssignmentRecSelfInTableExtension")]
-        [TestCase("FieldAssignmentBareSelfInTableExtension")]
         [TestCase("FieldAssignmentThisSelfInTableExtension")]
         [TestCase("FieldAssignmentOnRunRec")]
         [TestCase("FieldAssignmentOnRunBareSelf")]
@@ -57,7 +55,6 @@ namespace ALCops.PlatformCop.Test
         [TestCase("FieldAssignmentArrayElement")]
         [TestCase("FieldAssignmentWithStatement")]
         [TestCase("CompoundAssignmentRecSelf")]
-        [TestCase("CompoundAssignmentBareSelf")]
         [TestCase("CompoundAssignmentThisSelf")]
         [TestCase("CompoundAssignmentOnRunRec")]
         [TestCase("CompoundAssignmentPageRec")]
@@ -66,14 +63,10 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TextIndexAssignmentRecSelf")]
         [TestCase("TextIndexAssignmentBareSelf")]
         [TestCase("TextIndexAssignmentThisSelf")]
-        [TestCase("OnValidateDifferentFieldBareSelf")]
         [TestCase("OnValidateDifferentFieldThisSelf")]
-        [TestCase("OnAfterValidateDifferentFieldBareSelfInTableExtension")]
         [TestCase("OnValidateWithStatementSameField")]
         [TestCase("OnValidateLocalVariableNamedRec")]
         [TestCase("PageNamedVariableControlOnValidateRecSameField")]
-        [TestCase("OnValidateAddedFieldDifferentFieldBareSelfInTableExtension")]
-        [TestCase("InherentlyTemporaryTableBareSelf")]
         [TestCase("PageExtensionSourceTableTemporaryRec")]
         [TestCase("RequestPageSourceTableTemporaryRec")]
         public async Task HasDiagnostic(string testCase)
@@ -81,14 +74,11 @@ namespace ALCops.PlatformCop.Test
             SkipTestIfVersionIsTooLow(
                 [
                     "FieldAssignmentRecSelfInTableExtension",
-                    "FieldAssignmentBareSelfInTableExtension",
                     "FieldAssignmentThisSelfInTableExtension",
                     "FieldAssignmentPageExtensionRec",
                     "FieldAssignmentPageExtensionBareSelf",
                     "FieldAssignmentReportExtensionDataItemNamed",
                     "FieldAssignmentReportExtensionDataItemBareSelf",
-                    "OnAfterValidateDifferentFieldBareSelfInTableExtension",
-                    "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
                     "PageExtensionSourceTableTemporaryRec",
                 ],
                 testCase,
@@ -149,6 +139,13 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ForLoopVariable")]
         [TestCase("ForeachLoopVariable")]
         [TestCase("VarArgumentWrite")]
+        [TestCase("FieldAssignmentBareSelf")]
+        [TestCase("FieldAssignmentBareSelfInTableExtension")]
+        [TestCase("CompoundAssignmentBareSelf")]
+        [TestCase("OnValidateDifferentFieldBareSelf")]
+        [TestCase("OnAfterValidateDifferentFieldBareSelfInTableExtension")]
+        [TestCase("OnValidateAddedFieldDifferentFieldBareSelfInTableExtension")]
+        [TestCase("InherentlyTemporaryTableBareSelf")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -161,6 +158,9 @@ namespace ALCops.PlatformCop.Test
                     "TableExtensionFieldOnAfterValidateSameFieldBareReference",
                     "TableExtensionFieldOnAfterValidateSameFieldThisReference",
                     "PageExtensionControlOnAfterValidateSameFieldBareReference",
+                    "FieldAssignmentBareSelfInTableExtension",
+                    "OnAfterValidateDifferentFieldBareSelfInTableExtension",
+                    "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
                 ],
                 testCase,
                 "13.0",
@@ -187,10 +187,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("IfElseNoSemicolon")]
         [TestCase("NestedIfElseInRepeatUntil")]
         [TestCase("RecSelf")]
-        [TestCase("BareSelf")]
         [TestCase("ThisSelf")]
         [TestCase("RecSelfInTableExtension")]
-        [TestCase("BareSelfInTableExtension")]
         [TestCase("ThisSelfInTableExtension")]
         [TestCase("OnRunRec")]
         [TestCase("OnRunBareSelf")]
@@ -226,7 +224,6 @@ namespace ALCops.PlatformCop.Test
             SkipTestIfVersionIsTooLow(
                 [
                     "RecSelfInTableExtension",
-                    "BareSelfInTableExtension",
                     "ThisSelfInTableExtension",
                     "PageExtensionBareSelf",
                 ],
@@ -264,7 +261,7 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("CompoundAssignmentNamedVariable")]
-        [TestCase("CompoundAssignmentBareSelf")]
+        [TestCase("CompoundAssignmentPageBareSelf")]
         [TestCase("DirectiveInsideAssignment")]
         [TestCase("TextIndexAssignmentNamedVariable")]
         [TestCase("TextIndexAssignmentBareSelf")]

@@ -39,6 +39,11 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
         if (target is not IFieldAccess fieldAccess)
             return;
 
+        // A bare field in a table or table extension has no instance. Assigning the whole field that way is
+        // deliberately not reported; the rule doc states the limitation. An index write is reported in every form.
+        if (fieldAccess.Instance is null && ReferenceEquals(target, assignment.Target))
+            return;
+
         // Fire only on Normal and inherently-temporary tables (TableType = Temporary).
         // Externally-backed types (CRM/CDS/ExternalSQL/Exchange/MicrosoftGraph) sync from an
         // external source their OnValidate can't see, so Validate() would mislead.
@@ -49,7 +54,7 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
             // Only a 'temporary' variable of a *persisted* table is exempt:
             // it is a real table used as a scratch buffer whose OnValidate may have unwanted
             // side effects. On an inherently-temporary table the keyword is redundant, so the
-            // table type decides regardless of the keyword. A bare field has
+            // table type decides regardless of the keyword. A bare field in a table has
             // no record type; it belongs to the table itself, which is never a 'temporary' variable.
             if (recordType is { Temporary: true })
                 return;

@@ -5,11 +5,11 @@ table 50100 "Sales Line"
     fields
     {
         field(1; "Document No."; Code[20]) { }
-        field(2; "Unit Price"; Decimal) { }
+        field(2; Description; Text[100]) { }
     }
 
     procedure MyProcedure()
     begin
-        [|"Unit Price"|] := 100;
+        [|Description|][1] := 'A';
     end;
 }

@@ -1,3 +1,15 @@
+codeunit 50100 MyCodeunit
+{
+    TableNo = "Sales Line";
+
+    trigger OnRun()
+    begin
+#pragma warning disable AL0432
+        [|"Unit Price"|] := 100;
+#pragma warning restore AL0432
+    end;
+}
+
 table 50100 "Sales Line"
 {
     fields
@@ -5,11 +17,4 @@ table 50100 "Sales Line"
         field(1; "Document No."; Code[20]) { }
         field(2; "Unit Price"; Decimal) { }
     }
-
-    procedure MyProcedure()
-    begin
-#pragma warning disable AL0432
-        [|"Unit Price"|] := 100;
-#pragma warning restore AL0432
-    end;
 }

@@ -7,15 +7,13 @@ table 50100 "Sales Line"
     }
 }
 
-tableextension 50101 "Sales Line Ext" extends "Sales Line"
+page 50100 "Sales Line Card"
 {
-    fields
-    {
-        field(50100; "My Price"; Decimal) { }
-    }
+    PageType = Card;
+    SourceTable = "Sales Line";
 
     procedure MyProcedure()
     begin
-        [|"Unit Price"|] := 100;
+        [|"Unit Price"|] += 1;
     end;
 }

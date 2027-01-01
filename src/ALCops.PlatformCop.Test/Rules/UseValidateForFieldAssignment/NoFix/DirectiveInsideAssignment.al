@@ -1,12 +1,8 @@
-table 50100 "Sales Line"
+codeunit 50100 MyCodeunit
 {
-    fields
-    {
-        field(1; "Document No."; Code[20]) { }
-        field(2; "Unit Price"; Decimal) { }
-    }
+    TableNo = "Sales Line";
 
-    procedure MyProcedure()
+    trigger OnRun()
     begin
         [|"Unit Price"|] :=
 #if CLEAN25
@@ -15,4 +11,13 @@ table 50100 "Sales Line"
             100;
 #endif
     end;
+}
+
+table 50100 "Sales Line"
+{
+    fields
+    {
+        field(1; "Document No."; Code[20]) { }
+        field(2; "Unit Price"; Decimal) { }
+    }
 }

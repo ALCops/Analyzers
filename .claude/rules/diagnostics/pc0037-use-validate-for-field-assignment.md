@@ -24,8 +24,8 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, which also covers 
 | `temporary` record variables of persisted (`TableType = Normal`) tables are excluded | A real table used as a scratch buffer may carry OnValidate side effects the caller never signed up for ([Discussion #259](https://github.com/ALCops/Analyzers/discussions/259)) |
 | `TableType = Temporary` tables stay in scope with or without the `temporary` keyword | Whoever wrote OnValidate on an inherently temporary table meant it to run (BaseApp w1-28: 22 of 211 such tables have triggers, ~30 of those 75 triggers have external effects), and MS applies the keyword inconsistently (0-37% by table vintage), so keying on it would be a loophole ([#422](https://github.com/ALCops/Analyzers/issues/422)); consistent with PC0027 exempting these tables |
 | Include-list `{Normal, Temporary}` on the `TableType` of the table that `GetReceiverTableType` resolves; externally-backed types (CRM, CDS, ExternalSQL, Exchange, MicrosoftGraph) and an unresolved table are skipped | Their OnValidate runs only for AL-side changes, so suggesting `Validate()` falsely implies it validates external input ([#369](https://github.com/ALCops/Analyzers/issues/369)); an include-list also auto-excludes future external table types, and silence on unresolved tables avoids false positives |
-| A bare field in a table or tableextension (null `Instance`) is the current record and is reported like `Rec."Field"` | The two spellings write the same field and skip the same triggers; the table comes from the containing object and is never a `temporary` variable |
-| An index write (`Rec.Description[1] := 'A'`) is reported like a whole-field write | It changes the value of the field and runs no `OnValidate` either; PC0012 and DC0002 treat it the same way |
+| A bare `"Field" := Value` in a table or tableextension is not reported | It skips the same triggers as `Rec."Field"`, but it is the usual spelling in table code and reporting it changes the volume of the rule substantially (see Known issues) |
+| An index write (`Rec.Description[1] := 'A'`) is reported like a whole-field write | It changes the value of the field and runs no `OnValidate` either; PC0012 and DC0002 treat it the same way. This includes the bare form in tables and tableextensions |
 | Assignment of a field to the current record (`Rec`/`this`/bare field) inside that field's own `OnValidate`/`OnBeforeValidate`/`OnAfterValidate` is suppressed; cross-field cascades, `xRec` and other same-table variables still fire | Default values and value transformation there are by design and `Validate()` would recurse ([#357](https://github.com/ALCops/Analyzers/issues/357)); other fields and other records still have subscribers that must run |
 | The current record is a null instance, `this`, or a synthesized variable named `Rec`; a user-declared variable named `Rec` is another record | Only `IsSynthesized` separates the compiler's `Rec` from a local that shadows it |
 | A page control owns the trigger's field only when it shows a field of the page's own record (`IsSourceRecordField`); a control of another compilation counts as the page's own | `RelatedFieldSymbol` is also set for a control over a record variable, and a same-named `Rec` field assigned there is a cascade. A control of a referenced app cannot be bound, and nearly every control a pageextension modifies shows `Rec` |
@@ -43,14 +43,14 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, which also covers 
 | Element of a record array | ok | `FieldAssignmentArrayElement` | ok | `ArrayElement` |
 | Bare field in a `with` statement | ok | `FieldAssignmentWithStatement` | fixed | `WithStatement` |
 | `Rec` in a table | ok | `FieldAssignmentRecSelf` | ok | `RecSelf` |
-| Bare self in a table procedure | fixed | `FieldAssignmentBareSelf` | fixed | `BareSelf` |
+| Bare self in a table, also with `TableType = Temporary` | known limitation: silent, see Known issues | `NoDiagnostic/FieldAssignmentBareSelf`, `NoDiagnostic/InherentlyTemporaryTableBareSelf` | n/a, no diagnostic | |
 | `this` in a table | ok | `ThisFieldAssignment` | ok | `ThisSelf` |
 | `Rec` in a tableextension, base and extension field | ok | `FieldAssignmentRecSelfInTableExtension` | ok | `RecSelfInTableExtension` |
-| Bare self in a tableextension, base and extension field | fixed | `FieldAssignmentBareSelfInTableExtension` | fixed | `BareSelfInTableExtension` |
+| Bare self in a tableextension, base and extension field | known limitation: silent | `NoDiagnostic/FieldAssignmentBareSelfInTableExtension` | n/a, no diagnostic | |
 | `this` in a tableextension, base field | ok | `FieldAssignmentThisSelfInTableExtension` | ok | `ThisSelfInTableExtension` |
 | `this` in a tableextension, extension field | n/a (AL0847) | | | |
 | Other field in a validate trigger, `Rec` and `this` | ok | `OnValidateDifferentFieldOnRec`, `OnValidateDifferentFieldThisSelf` | see Not pinned | |
-| Other field in a validate trigger, bare self: table field, `modify` and added field of a tableextension | fixed | `OnValidateDifferentFieldBareSelf`, `OnAfterValidateDifferentFieldBareSelfInTableExtension`, `OnValidateAddedFieldDifferentFieldBareSelfInTableExtension` | see Not pinned | |
+| Other field in a validate trigger, bare self: table field, `modify` and added field of a tableextension | known limitation: silent | `NoDiagnostic/OnValidateDifferentFieldBareSelf`, `NoDiagnostic/OnAfterValidateDifferentFieldBareSelfInTableExtension`, `NoDiagnostic/OnValidateAddedFieldDifferentFieldBareSelfInTableExtension` | n/a, no diagnostic | |
 | Own field in its validate trigger through `xRec`, another variable or a `with` statement | ok | `OnValidateXRecSameField`, `OnValidateOtherRecordSameField`, `OnValidateWithStatementSameField` | see Not pinned | |
 | Own field in its validate trigger through a local variable named `Rec` | fixed | `OnValidateLocalVariableNamedRec` | see Not pinned | |
 | `Rec` field in the trigger of a page control over a same-named field of a record variable | fixed | `PageNamedVariableControlOnValidateRecSameField` | see Not pinned | |
@@ -71,13 +71,13 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, which also covers 
 | Xmlport table element, named | ok | `FieldAssignmentXmlPortElementNamed` | ok | `XmlPortElementNamed` |
 | Xmlport table element, bare self | n/a (AL0118) | | | |
 | Query | n/a, a query column cannot be assigned | | | |
-| Compound assignment: named variable, `Rec`, `this`, `OnRun` `Rec`, page `Rec` and bare self | ok | `CompoundAssignment`, `CompoundAssignmentRecSelf`, `CompoundAssignmentThisSelf`, `CompoundAssignmentOnRunRec`, `CompoundAssignmentPageRec`, `CompoundAssignmentPageBareSelf` | by design none | `NoFix/CompoundAssignmentNamedVariable` |
-| Compound assignment, bare self in a table | fixed | `CompoundAssignmentBareSelf` | by design none | `NoFix/CompoundAssignmentBareSelf` |
+| Compound assignment: named variable, `Rec`, `this`, `OnRun` `Rec`, page `Rec` and bare self | ok | `CompoundAssignment`, `CompoundAssignmentRecSelf`, `CompoundAssignmentThisSelf`, `CompoundAssignmentOnRunRec`, `CompoundAssignmentPageRec`, `CompoundAssignmentPageBareSelf` | by design none | `NoFix/CompoundAssignmentNamedVariable`, `NoFix/CompoundAssignmentPageBareSelf` |
+| Compound assignment, bare self in a table | known limitation: silent | `NoDiagnostic/CompoundAssignmentBareSelf` | n/a, no diagnostic | |
 | Index write: named variable, `Rec`, bare self, `this` | fixed | `TextIndexAssignmentNamedVariable`, `TextIndexAssignmentRecSelf`, `TextIndexAssignmentBareSelf`, `TextIndexAssignmentThisSelf` | by design none | `NoFix/TextIndexAssignmentNamedVariable`, `NoFix/TextIndexAssignmentBareSelf` |
 | `Rec` with `SourceTableTemporary`, on a pageextension of such a page and on a request page | known limitation: reported, see Known issues | `PageExtensionSourceTableTemporaryRec`, `RequestPageSourceTableTemporaryRec` | n/a | |
 | `for` and `foreach` loop variable, `var` argument | known limitation: silent, see Known issues | `NoDiagnostic/ForLoopVariable`, `NoDiagnostic/ForeachLoopVariable`, `NoDiagnostic/VarArgumentWrite` | n/a | |
 
-Deliberately silent, all in `NoDiagnostic/`:
+Deliberately silent, all in `NoDiagnostic/`. The bare whole-field cells in a table or tableextension are also covered by the limitation above; the index write is what exercises the own-field exemption for a null `Instance`:
 
 | Form and context | Fixture |
 |---|---|
@@ -87,7 +87,7 @@ Deliberately silent, all in `NoDiagnostic/`:
 | Own field in a pageextension `modify` trigger: `Rec`, bare self | `PageExtensionControlOnBeforeValidateSameField`, `PageExtensionControlOnAfterValidateSameField`, `PageExtensionControlOnAfterValidateSameFieldBareReference` |
 | Own field in a request page control trigger: `Rec`, bare self | `RequestPageControlOnValidateSameField` |
 | Temporary record: variable, array element, page with `SourceTableTemporary`, data item and xmlport element with `UseTemporary` | `TemporaryVariable`, `TemporaryArrayElement`, `TemporaryPageRec`, `TemporaryReportDataItem`, `TemporaryXmlPortElement` |
-| Externally-backed table: named variable, bare self | `CRMTableType`, `CDSTableType`, `CRMTableTypeBareSelf` |
+| Externally-backed table: named variable, bare index write | `CRMTableType`, `CDSTableType`, `CRMTableTypeBareSelf` |
 
 Not pinned:
 
@@ -102,6 +102,7 @@ Not pinned:
 
 ## Known issues
 
+- A bare `"Field" := Value` or `"Field" += Value` in a table or tableextension is not reported, in procedures and triggers alike, although it bypasses `OnValidate` like `Rec."Field" := Value`. The binder leaves `IFieldAccess.Instance` null there, and the analyzer returns on a null instance for a whole-field write. `GetReceiverTableType` resolves the table, so removing that early return is enough to report them; on the Base Application (w1-29) it adds 12,746 reports to 32,073, 12,435 in tables and 311 in tableextensions. Bare fields on pages, in `OnRun` and in data items have a bound receiver and are reported.
 - `Rec` of a pageextension whose target page has `SourceTableTemporary = true`, and of a request page that has it itself, is reported: the compiler types it as a regular record. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
 - A field used as a `for` or `foreach` loop variable is not reported: the loop statement holds the field access itself, without a nested assignment statement. A field written through a `var` argument (`Evaluate(Rec."Field", MyText)`) is not an assignment statement either.
 - Do not replace the table-type gate with `IRecordTypeSymbol.IsTemporary()` from Common: that OR-merges the keyword and `TableType` cases this rule must keep apart.
@@ -127,7 +128,7 @@ Not pinned:
 
 | Decision | Rationale |
 |---|---|
-| The author's receiver stays as written: only the field name of a member access is replaced, and a bare field becomes a bare `Validate` call | A bare call binds to the same record as the bare field, in tables, pages, `OnRun`, data items and `with` blocks |
+| The author's receiver stays as written: only the field name of a member access is replaced, and a bare field becomes a bare `Validate` call | A bare call binds to the same record as the bare field, in pages, `OnRun`, data items and `with` blocks |
 | Rewrite `Rec.Field := Value` to `Rec.Validate(Field, Value)` for simple `:=` only | Compound assignments (`+=`, `-=`) need binary-expression expansion and stay unfixed |
 | Not offered for an index write | `Validate` takes the whole value, not one character |
 | Not offered when a directive sits inside the assignment | The assignment token disappears, which would drop or unbalance the directive; directives before and after the statement are kept |

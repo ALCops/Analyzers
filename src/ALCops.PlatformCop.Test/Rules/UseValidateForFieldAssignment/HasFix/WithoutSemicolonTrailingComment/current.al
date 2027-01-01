@@ -9,7 +9,7 @@ table 50100 "Sales Line"
     procedure MyProcedure(NewPrice: Decimal)
     begin
         if NewPrice > 0 then
-            [|"Unit Price"|] := NewPrice // agreed price
+            Rec.[|"Unit Price"|] := NewPrice // agreed price
         else
             exit;
     end;
