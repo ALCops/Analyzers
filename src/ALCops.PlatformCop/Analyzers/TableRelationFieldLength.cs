@@ -142,8 +142,8 @@ public sealed class TableRelationFieldLength : DiagnosticAnalyzer
 #else
         var tableSymbols = compilation.GetApplicationObjectTypeSymbolsByNameAcrossModulesAndNamespaces(EnumProvider.SymbolKind.Table, tableName);
 #endif
-        return tableSymbols.FirstOrDefault() is ITableTypeSymbol table && table.PrimaryKey.Fields.Length == 1
-            ? table.PrimaryKey.Fields[0]
+        return tableSymbols.FirstOrDefault() is ITableTypeSymbol table && table.PrimaryKey?.Fields is { Length: 1 } keyFields
+            ? keyFields[0]
             : null;
     }
 

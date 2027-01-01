@@ -5,6 +5,7 @@ namespace ALCops.PlatformCop.Test
     public class TableRelationFieldLength : NavCodeAnalysisBase
     {
         private AnalyzerTestFixture _fixture;
+        private AnalyzerTestFixture _errorTolerantFixture;
         private static readonly Analyzers.TableRelationFieldLength _analyzer = new();
         private string _testCasePath;
 
@@ -12,6 +13,11 @@ namespace ALCops.PlatformCop.Test
         public void Setup()
         {
             _fixture = RoslynFixtureFactory.Create<Analyzers.TableRelationFieldLength>();
+            _errorTolerantFixture = RoslynFixtureFactory.Create<Analyzers.TableRelationFieldLength>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
 
             _testCasePath = Path.Combine(
                 Directory.GetParent(
@@ -23,6 +29,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TableRelationLonger")]
         [TestCase("TableRelationImplicitFieldPrimaryKey")]
         [TestCase("TableRelationImplicitFieldPrimaryKeyWithNamespace")]
+        [TestCase("TableRelationSynthesizedPrimaryKey")]
         [TestCase("TableExtRelationLonger")]
         [TestCase("TableRelationWithNamespace")]
         public async Task HasDiagnostic(string testCase)
@@ -56,6 +63,30 @@ namespace ALCops.PlatformCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.TableRelationFieldLength);
+        }
+
+        [Test]
+        [TestCase("ElseBranchAfterTableWithoutPrimaryKey")]
+        public async Task HasDiagnosticInDocumentWithErrors(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.TableRelationFieldLength);
+        }
+
+        [Test]
+        [TestCase("TableRelationToTableWithoutPrimaryKey")]
+        [TestCase("TableRelationToTableWithoutPrimaryKeyWithNamespace")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            // An analyzer that throws reports nothing under its own ID, so the marker assertion alone would pass
+            _errorTolerantFixture.NoException(code.Replace("[|", "").Replace("|]", ""));
+            _errorTolerantFixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.TableRelationFieldLength);
         }
 
         // [Test]
