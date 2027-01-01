@@ -275,17 +275,22 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
 
         /// <summary>
         /// The SDK walker does not descend into is, as and conditional expressions, and the netstandard SDK cannot
-        /// name them. A Next call or argument in there would go unseen, so every name inside counts as one.
+        /// name their interfaces. A Next call or argument in there would go unseen, so every name inside counts as
+        /// one. Every other operation that ends up here is a reference: its name is not a use of a variable, but the
+        /// receiver it hangs on can hold a call.
         /// </summary>
         public override void DefaultVisit(IOperation operation)
         {
-            // A variable, data item or xmlport element reference is a leaf, not a skipped expression. The receiver the
-            // binder inserts for a bare call in a data item trigger has the whole data item as its syntax.
-            if (operation.Syntax is null || operation is ILocalReferenceExpression or IGlobalReferenceExpression
-                or IReportDataItemAccess or IXmlPortNodeAccess)
+            if (!IsSkippedExpression(operation.Kind))
             {
+                if (GetReceiverOfAccess(operation) is { } receiver)
+                    Visit(receiver);
+
                 return;
             }
+
+            if (operation.Syntax is null)
+                return;
 
             foreach (var identifier in operation.Syntax.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
@@ -293,5 +298,23 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
                     _unvisitedNames.Add(name.UnquoteIdentifier());
             }
         }
+
+        /// <summary>The kinds resolve to <c>None</c> on an SDK without them, and some operations do have that kind.</summary>
+        private static bool IsSkippedExpression(OperationKind kind) =>
+            kind != default &&
+            (kind == EnumProvider.OperationKind.IsExpression ||
+             kind == EnumProvider.OperationKind.AsExpression ||
+             kind == EnumProvider.OperationKind.ConditionalExpression);
+
+        private static IOperation? GetReceiverOfAccess(IOperation operation) =>
+            operation switch
+            {
+                IPagePartAccess access => access.Instance,
+                IQueryElementAccess access => access.Instance,
+                ITestPartAccess access => access.Instance,
+                ITestFilterAccess access => access.Instance,
+                ITestFilterFieldAccess access => access.Instance,
+                _ => null
+            };
     }
 }
