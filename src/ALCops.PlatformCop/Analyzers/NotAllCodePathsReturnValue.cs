@@ -605,13 +605,40 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
 
         private static bool IsNamedReturnOrField(IOperation? target, string returnVariableName)
         {
+            if (target is null)
+            {
+                return false;
+            }
+
+            target = UnwrapIndexers(target);
+
             if (target.IsNamedReturnTarget(returnVariableName))
             {
                 return true;
             }
 
             return target is IFieldAccess { Instance: IOperation instance }
-                && instance.UnwrapConversions().IsNamedReturnTarget(returnVariableName);
+                && UnwrapIndexers(instance.UnwrapConversions()).IsNamedReturnTarget(returnVariableName);
+        }
+
+        // `Result[1]` is a part of the returned text or array, but an index access carries no symbol.
+        // An element of a text array can be indexed again: `Result[1][1] := 'A'`.
+        private static IOperation UnwrapIndexers(IOperation target)
+        {
+            while (true)
+            {
+                switch (target)
+                {
+                    case ITextIndexAccess textIndex:
+                        target = textIndex.TextExpression;
+                        break;
+                    case IArrayElementReferenceExpression arrayElement:
+                        target = arrayElement.ArrayReference;
+                        break;
+                    default:
+                        return target;
+                }
+            }
         }
 
         private ImmutableHashSet<bool> AnalyzeStatements(
