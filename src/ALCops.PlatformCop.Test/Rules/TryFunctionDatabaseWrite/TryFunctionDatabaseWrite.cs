@@ -38,6 +38,9 @@ namespace ALCops.PlatformCop.Test
         [TestCase("WritePageExtensionRec")]
         [TestCase("WritePageRec")]
         [TestCase("WritePageThisRec")]
+        [TestCase("WritePropertySyntax")]
+        [TestCase("WritePropertySyntaxBareSelf")]
+        [TestCase("WritePropertySyntaxThisSelf")]
         [TestCase("WriteRecSelf")]
         [TestCase("WriteRecSelfInTableExtension")]
         [TestCase("WriteReportBodyBareSelf")]
@@ -50,9 +53,12 @@ namespace ALCops.PlatformCop.Test
         [TestCase("WriteTemporaryPageExtensionRec")]
         [TestCase("WriteTemporaryReportBodyRec")]
         [TestCase("WriteTemporaryRequestPageRec")]
+        [TestCase("WriteTemporaryXmlPortBodyRec")]
+        [TestCase("WriteTemporaryXmlPortRequestPageRec")]
         [TestCase("WriteThisGlobalVariable")]
         [TestCase("WriteThisSelf")]
         [TestCase("WriteThisSelfInTableExtension")]
+        [TestCase("WriteTruncatePropertySyntax")]
         [TestCase("WriteWithBlockBareSelf")]
         [TestCase("WriteXmlPortElementNamed")]
         [TestCase("WriteXmlPortRequestPageRec")]
@@ -76,6 +82,7 @@ namespace ALCops.PlatformCop.Test
                 [
                     "WriteDataItemThis",
                     "WritePageThisRec",
+                    "WritePropertySyntaxThisSelf",
                     "WriteRequestPageThisRec",
                     "WriteThisGlobalVariable",
                     "WriteThisSelf",
@@ -86,7 +93,7 @@ namespace ALCops.PlatformCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
-                ["DirectDatabaseModifications"],
+                ["DirectDatabaseModifications", "WriteTruncatePropertySyntax"],
                 testCase,
                 "16.0",
                 "Record.Truncate is not available before AL version 16.");
@@ -104,9 +111,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("CallNamedVariable")]
         [TestCase("CallNamespacedNamedVariable")]
         [TestCase("CallPageRec")]
+        [TestCase("CallPageThisRec")]
         [TestCase("CallPropertySyntax")]
         [TestCase("CallRecSelf")]
         [TestCase("CallRecSelfInTableExtension")]
+        [TestCase("CallTemporaryRecord")]
         [TestCase("CallThisSelf")]
         [TestCase("CallThisSelfInCodeunit")]
         [TestCase("CallThisSelfInTableExtension")]
@@ -128,6 +137,7 @@ namespace ALCops.PlatformCop.Test
 
             SkipTestIfVersionIsTooLow(
                 [
+                    "CallPageThisRec",
                     "CallThisSelf",
                     "CallThisSelfInCodeunit",
                     "CallThisSelfInTableExtension",
