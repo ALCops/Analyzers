@@ -385,15 +385,20 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                                 return CalculateBuiltInMethodResultLength(invocation, 0, ref isError);
                             break;
                         case "copystr":
+                            // Never longer than its source text, whatever the length argument says
                             if (invocation.Arguments.Length == 3)
-                                return CalculateBuiltInMethodResultLength(invocation, 2, ref isError);
+                                return Math.Min(CalculateBuiltInMethodResultLength(invocation, 2, ref isError), GetDeclaredLength(invocation.Arguments[0].Value));
                             break;
                         case "format":
                             return 0;
                         case "padstr":
-                        case "substring":
+                            // Fills up to the length, so the source text does not limit the result
                             if (invocation.Arguments.Length >= 2)
                                 return CalculateBuiltInMethodResultLength(invocation, 1, ref isError);
+                            break;
+                        case "substring":
+                            if (invocation.Arguments.Length >= 2)
+                                return Math.Min(CalculateBuiltInMethodResultLength(invocation, 1, ref isError), GetDeclaredLength(invocation.Instance));
                             break;
                         case "strsubstno":
                             if (invocation.Arguments.Length > 0)
@@ -416,7 +421,9 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                 return expression.Type.GetTypeLength(ref isError);
             case var _ when kind == EnumProvider.OperationKind.BinaryOperatorExpression:
                 IBinaryOperatorExpression operatorExpression = (IBinaryOperatorExpression)expression;
-                return Math.Min(int.MaxValue, this.CalculateMaxExpressionLength(operatorExpression.LeftOperand, ref isError) + this.CalculateMaxExpressionLength(operatorExpression.RightOperand, ref isError));
+                // Summed as long: an unbounded operand counts as int.MaxValue, and an int sum would wrap to a length that fits
+                long combinedLength = (long)this.CalculateMaxExpressionLength(operatorExpression.LeftOperand, ref isError) + this.CalculateMaxExpressionLength(operatorExpression.RightOperand, ref isError);
+                return (int)Math.Min(int.MaxValue, combinedLength);
         }
         isError = true;
         return 0;
@@ -481,41 +488,47 @@ public sealed class PossibleOverflowAssigning : DiagnosticAnalyzer
                     }
                     break;
                 }
-                if (TryGetResultLengthFromStrLen(invocation, lengthInvocation) is int resultLength)
-                    return resultLength;
                 break;
         }
+        if (TryGetStrLenBound(operation) is int strLenBound)
+            return strLenBound;
+
         return TryGetLength(invocation, lengthArgPos) ?? invocation.Type.GetTypeLength(ref isError);
     }
 
-    // Null when the length is not StrLen of a text with a declared length; the result then counts as unbounded
-    private static int? TryGetResultLengthFromStrLen(IInvocationExpression invocation, IInvocationExpression lengthInvocation)
+    // The highest value of StrLen(Text) or StrLen(Text) - <literal>, or null when the text has no declared length or the operation is something else
+    private static int? TryGetStrLenBound(IOperation operation)
     {
-        IMethodSymbol lengthMethod = lengthInvocation.TargetMethod;
-        if (lengthMethod is null ||
-            lengthMethod.ContainingSymbol?.Kind != EnumProvider.SymbolKind.Class ||
-            !SemanticFacts.IsSameName(lengthMethod.Name, "strlen") ||
-            lengthInvocation.Arguments.Length != 1)
+        operation = operation.UnwrapConversions();
+
+        // A literal has no sign, so subtracting one never raises the value
+        if (operation is IBinaryOperatorExpression subtraction &&
+            subtraction.BinaryOperationKind == EnumProvider.BinaryOperationKind.IntegerSubtract &&
+            subtraction.RightOperand.UnwrapConversions() is { ConstantValue: { HasValue: true, Value: int and >= 0 and var subtrahend } } right &&
+            right.Kind == EnumProvider.OperationKind.LiteralExpression &&
+            subtraction.LeftOperand.UnwrapConversions() is IInvocationExpression minuend)
+        {
+            return TryGetStrLenBound(minuend) is int bound ? Math.Max(0, bound - subtrahend) : null;
+        }
+
+        if (operation is not IInvocationExpression { Arguments.Length: 1 } invocation ||
+            invocation.TargetMethod is not IMethodSymbol method ||
+            method.ContainingSymbol?.Kind != EnumProvider.SymbolKind.Class ||
+            !SemanticFacts.IsSameName(method.Name, "strlen"))
         {
             return null;
         }
 
-        int length = GetDeclaredLength(lengthInvocation.Arguments[0].Value);
-        if (length == int.MaxValue)
-            return null;
-
-        // PadStr fills the result up to the length, while CopyStr and Substring never return more than their source text
-        string methodName = invocation.TargetMethod.Name;
-        IOperation? sourceText =
-            SemanticFacts.IsSameName(methodName, "copystr") ? invocation.Arguments[0].Value :
-            SemanticFacts.IsSameName(methodName, "substring") ? invocation.Instance :
-            null;
-
-        return sourceText is null ? length : Math.Min(length, GetDeclaredLength(sourceText));
+        int length = GetDeclaredLength(invocation.Arguments[0].Value);
+        return length == int.MaxValue ? null : length;
     }
 
-    private static int GetDeclaredLength(IOperation text)
+    // int.MaxValue when the text has no declared length
+    private static int GetDeclaredLength(IOperation? text)
     {
+        if (text is null)
+            return int.MaxValue;
+
         bool isError = false;
         int length = text.UnwrapConversions().Type.GetTypeLength(ref isError);
         return isError ? int.MaxValue : length;
