@@ -159,18 +159,20 @@ Leading trivia belongs to the next token, as in Roslyn's own fixers. Every fix t
   - A balanced pair entirely inside the removed text goes with it. In practice the fix declines first, see the last point.
   - A standalone `#pragma` line stays.
   - The fix declines only when a directive sits inside the statement, between its first and last token.
-- The statement's own line and indentation go, so no empty line is left behind. A line that holds other code stays.
+- The statement's own line and indentation go, so no empty line is left behind. A line that holds other code stays, with the space in front of the statement (see the differ note below).
 
 **Mechanism.** Register only when Common `StatementSyntaxExtensions.CanBeRemoved` holds (a member of a statement list, no directive inside); `FindRemovableExpressionStatement` combines that with the lookup of a reported call. Common `GetRemovalSpans` is the one place that decides what goes. Two methods apply it:
 
-- `DocumentExtensions.RemoveStatementsAsync` for a fix that only removes statements. It deletes the text, so the editor gets exactly those deletions and `SyntaxDiffer` is not involved.
+- `DocumentExtensions.RemoveStatementsAsync` for a fix that only removes statements. It deletes the text, so for a single fix the editor gets exactly those deletions. Fix All does go through `SyntaxDiffer`: `DocumentBasedFixAllProviderBase` keeps only the new syntax root, and the host compares the trees.
 - `SyntaxNodeExtensions.RemoveStatements` for a fix that also edits the tree, on statements marked with an annotation.
 
 The line break behind a trailing comment, and a trailing `///` or `/** */` comment itself, are leading trivia of the next token. No `SyntaxRemoveOptions` value reaches them, so `RemoveNode` alone leaves an empty line or an orphan comment. `KeepNoTrivia` also drops the comments, blank lines and directives above: it is only for list elements such as parameters or permission entries.
 
+**The space stays because of the differ.** Removing `A(); Rec.SetLoadFields(F);` down to `A();` turns the trailing trivia of the first `;` from a space into a line break. With the next statement at column 0 the tree diff can report that token on its own, and `GetCommonEdgeLengths` of SDK 14.0 to 15.x then throws (see "Custom FixAllProvider"). When the space stays, the new text starts with the old text and the loop ends before that edge.
+
 Fix All uses Common `RemoveStatementsFixAllProvider`, or another provider that passes all statements at once. Whether a line goes depends on the other statements on it, which the separate fixes of `BatchFixer` cannot see.
 
-A fix that moves the statement's work has its own directive constraint on top: the call may not leave or enter an `#if` branch (`UseSetAutoCalcFieldsForLoops`).
+A fix that moves the statement's work has its own directive constraints on top: the call may not leave or enter an `#if` branch, and may not pass an inactive one, because its disabled text is code the fix cannot check (`UseSetAutoCalcFieldsForLoops`).
 
 ## Compiler directives and disabled text
 
