@@ -1,0 +1,16 @@
+{
+  "$comment": "What the BCApps scan reads: the W1 Base Application of microsoft/BCApps on the release branch of the latest shipped minor, with that minor's symbol packages from Microsoft's public symbol feed. Nothing here names a version: Resolve-BcAppsRelease.ps1 resolves the release, and Invoke-BcAppsScan.ps1 keeps the resolution per cache until it is refreshed. See .claude/rules/bcapps-scan.md.",
+  "repository": "https://github.com/microsoft/BCApps.git",
+  "api": "https://api.github.com/repos/microsoft/BCApps",
+  "folder": "src/Layers/W1/BaseApp",
+  "branchPattern": "releases/{major}.{minor}",
+  "artifactCommitPattern": "Update BCArtifact version\\. New value: (\\d+\\.\\d+\\.\\d+\\.\\d+)",
+  "symbolFeed": "https://dynamicssmb2.pkgs.visualstudio.com/DynamicsBCPublicFeeds/_packaging/MSSymbols/nuget/v3/index.json",
+  "symbols": {
+    "platform": "Microsoft.Platform.symbols",
+    "release": [
+      "Microsoft.SystemApplication.symbols.63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "Microsoft.BusinessFoundation.symbols.f3552374-a1f2-4356-848e-196002525837"
+    ]
+  }
+}
