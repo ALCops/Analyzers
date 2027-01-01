@@ -52,6 +52,7 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CalledOnlyByItself")]
         [TestCase("Codeunit_FieldNameCollision")]
         [TestCase("Codeunit_NameCollisionVariable")]
         [TestCase("Codeunit_SameNameDifferentObjects")]
@@ -132,6 +133,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("QuotedProcedureName")]
         [TestCase("QuotedProcedureNamePropertySyntaxSetter")]
         [TestCase("QuotedProcedureNameSelfCall")]
+        [TestCase("RecursiveCalledByOtherProcedure")]
         [TestCase("TestAttribute")]
         public async Task NoDiagnostic(string testCase)
         {

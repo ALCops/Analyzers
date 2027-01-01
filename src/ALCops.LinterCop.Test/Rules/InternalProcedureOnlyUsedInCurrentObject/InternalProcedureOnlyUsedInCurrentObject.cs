@@ -44,6 +44,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("PropertySyntaxRecSelfInTable")]
         [TestCase("PropertySyntaxThisSelfInTable")]
         [TestCase("QuotedObjectName")]
+        [TestCase("RecursiveCalledByOtherProcedure")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -77,6 +78,7 @@ namespace ALCops.LinterCop.Test
         [Test]
         [TestCase("CallDataItemBareSelf")]
         [TestCase("CallDataItemNamed")]
+        [TestCase("CalledOnlyByItself")]
         [TestCase("CallNamedVariable")]
         [TestCase("CallNamespacedNamedVariable")]
         [TestCase("CallOnRunBareSelf")]
