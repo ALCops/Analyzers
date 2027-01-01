@@ -80,6 +80,8 @@ Registers `RegisterOperationAction` on `AssignmentStatement`, which also covers 
 | Index write, bare self in a table, a field trigger and a tableextension | known limitation: silent | `NoDiagnostic/TextIndexAssignmentBareSelf`, `NoDiagnostic/OnValidateDifferentFieldTextIndexBareSelf`, `NoDiagnostic/TextIndexAssignmentBareSelfInTableExtension` | n/a, no diagnostic | |
 | `Rec` with `SourceTableTemporary`, on a pageextension of such a page and on a request page | known limitation: reported, see Known issues | `PageExtensionSourceTableTemporaryRec`, `RequestPageSourceTableTemporaryRec` | n/a | |
 | `for` and `foreach` loop variable, `var` argument | known limitation: silent, see Known issues | `NoDiagnostic/ForLoopVariable`, `NoDiagnostic/ForeachLoopVariable`, `NoDiagnostic/VarArgumentWrite` | n/a | |
+| `Rec` in the trigger of a control added next to an obsolete control | ok, the anchor is not its parent | `PageExtensionControlAddedAfterObsoleteControl` | see Not pinned | |
+| Named variable, `Rec` and bare self where the table declares a `Validate` procedure; `Rec` where a table extension does | ok | the `NoFix/` fixtures also assert the report | by design none | `NoFix/TableProcedureNamedValidateNamedVariable`, `NoFix/TableProcedureNamedValidateRec`, `NoFix/TableProcedureNamedValidateBareSelf`, `NoFix/TableExtensionProcedureNamedValidate` |
 
 Deliberately silent, all in `NoDiagnostic/`. The bare cells in a table or tableextension are silent through the limitation above, not through the own-field exemption:
 
@@ -89,7 +91,8 @@ Deliberately silent, all in `NoDiagnostic/`. The bare cells in a table or tablee
 | Own field in a tableextension `modify` trigger: `Rec`, bare self, `this` | `TableExtensionFieldOnBeforeValidateSameField`, `TableExtensionFieldOnAfterValidateSameField`, `TableExtensionFieldOnBeforeValidateSameFieldBareReference`, `TableExtensionFieldOnAfterValidateSameFieldBareReference`, `TableExtensionFieldOnAfterValidateSameFieldThisReference` |
 | Own field in a page control trigger: `Rec`, bare self, `this.Rec`, and a control with a bare or `this.Rec` source expression | `PageControlOnValidateSameField`, `PageControlOnValidateSameFieldBareReference`, `PageControlOnValidateSameFieldThisRec`, `PageBareControlOnValidateSameField`, `PageThisRecControlOnValidateSameField` |
 | Own field in the trigger of a control added by a pageextension: `Rec`, bare self | `PageExtensionAddedControlOnValidateSameField` |
-| Any write in the trigger of an obsolete table field or page control | `ObsoleteFieldTrigger`, `ObsoletePageControlTrigger` |
+| Any write in the trigger of an obsolete table field, page control or action | `ObsoleteFieldTrigger`, `ObsoletePageControlTrigger`, `ObsoleteActionTrigger` |
+| Any write in a `modify` trigger on an obsolete field, control or action | `ObsoleteModifiedFieldTrigger`, `ObsoleteModifiedControlTrigger`, `ObsoleteModifiedActionTrigger` |
 | Own field in a pageextension `modify` trigger: `Rec`, bare self | `PageExtensionControlOnBeforeValidateSameField`, `PageExtensionControlOnAfterValidateSameField`, `PageExtensionControlOnAfterValidateSameFieldBareReference` |
 | Own field in a request page control trigger: `Rec`, bare self | `RequestPageControlOnValidateSameField` |
 | Temporary record: variable, array element, page with `SourceTableTemporary`, data item and xmlport element with `UseTemporary` | `TemporaryVariable`, `TemporaryArrayElement`, `TemporaryPageRec`, `TemporaryReportDataItem`, `TemporaryXmlPortElement` |
@@ -104,7 +107,7 @@ Not pinned:
 
 - `temporary` variables of `TableType = Normal` tables.
 - Records of externally-backed table types (CRM, CDS, ExternalSQL, Exchange, MicrosoftGraph) and records whose base table cannot be resolved.
-- Writes in obsolete code, including the triggers of an obsolete field or control.
+- Writes in obsolete code, including the triggers of an obsolete field, control or action and the `modify(...)` triggers on one.
 - The validated field assigned to the current record inside its own validate trigger (table field, page control, and `modify(...)` extension triggers).
 
 ## Known issues
@@ -117,19 +120,21 @@ Not pinned:
 
 ## SDK facts
 
+- A user procedure named `Validate` competes with the built-in. `Binder.LookupMembersInClass` collects the methods of the table, of every table extension across modules, and then of the base type that holds the built-ins into one candidate set, and `OverloadResolution.BetterFunctionMember` prefers the exact parameter types and, between equal conversions, the member of the module being compiled over the built-in, which has no module (verified against SDK 12.0 and 30.0).
 - The single `AssignmentStatement` registration covers `+=` and the other operators on every SDK: see "Compound assignments bind as plain assignments" in `symbol-resolution.md`.
 - `SemanticModel.GetOperation` on a statement inside a `with` block does not see the `with` record: a bare field there comes back unresolved or bound to an outer record. Binding the outermost `with` statement and searching its descendants gives the real receiver, whose `Syntax` is the `WithId` expression.
 - An index write binds as an `ITextIndexAccess` whose `TextExpression` is the field access.
 - `IRecordTypeSymbol.Temporary` reflects the `temporary` keyword only (`RecordTypeSymbol` ctor / `Binder`); `Rec` inside a table object is hard-coded non-temporary even for `TableType = Temporary`.
 - `TableType = Temporary` tables are extensible (`SemanticFacts.IsTableTypeExtensible`), so extensions may add `OnBefore`/`OnAfterValidate` to them.
 - `OnBeforeValidate`/`OnAfterValidate` are only valid on modified fields/controls (`modify(...)`), not on newly added extension fields (AL0162).
-- The change-modify symbol of a `modify(...)` block exposes the modified base field/control through an internal `Target` property (read via `PropertyAccessor.GetPropertyIfExists`).
+- The change-modify symbol of a `modify(...)` block exposes the modified base field/control through an internal `Target` property; Common's `GetModifiedSymbol` reads it.
 
 ## Test notes
 
 - `this` fixtures are gated on runtime 14.0; table, page and report extension fixtures on 13.0 (earlier runtimes reject extensions whose target is declared in the same module).
 - The two `SourceTableTemporary` fixtures under `HasDiagnostic` pin a known limitation, not wanted behaviour.
-- The `HasFixAll` fixtures assign distinct values: with several identical changed statements in a row, the text edits the harness replays (`FixAllHostVerification.TextEdits`) leave the last one unedited, although the fixed document itself is right.
+- `HasFixAll/IdenticalStatements` guards the custom Fix All: with `BatchFixer` it fails on the replayed text edits.
+- The field-trigger branch of Common's `GetReceiverTableType`, which this rule does not use, is pinned by the `BareSelfInFieldTrigger` fixtures of the rules that call it.
 - Extension fixtures use `modify("Unit Price")` on a base field because AL0162 forbids `OnBefore`/`OnAfterValidate` on added fields.
 
 ## CodeFix: UseValidateForFieldAssignmentCodeFixProvider
@@ -137,7 +142,9 @@ Not pinned:
 | Decision | Rationale |
 |---|---|
 | The author's receiver stays as written: only the field name of a member access is replaced, and a bare field becomes a bare `Validate` call | The author's spelling is a style choice the fix has no reason to change |
-| For a bare field the fix is offered only where a bare `Validate` binds to the same record: the innermost `with` must be over the record that owns the field, and without a `with` no local, parameter, named return value, procedure or global variable of the containing object may be named `Validate` | The field and the call are looked up by different names, so a `with` over another record (every record has a `Validate`) or a declaration named `Validate` captures the call. The check on object members is conservative: it also declines where overload resolution would have picked the record's method |
+| The fix is not offered, for any receiver form, when the record's table or a table extension of it (also from a dependency) declares a procedure named `Validate` | The rewritten call could bind to that procedure and assign nothing (SDK facts). Only the name is compared, so an overload that could not win declines too |
+| Fix All rewrites all assignments of a document in one `ReplaceNodes` instead of using `BatchFixer` | The editor applies the text edits between the two documents, and with `BatchFixer` those miss the last of several identical assignments in a row |
+| For a bare field the fix is offered only where a bare `Validate` binds to the same record: the innermost `with` must be over the record that owns the field, and without a `with` no local, parameter, named return value, procedure or global variable of the containing object may be named `Validate` | The field and the call are looked up by different names, so a `with` over another record (every record has a `Validate`) or a declaration named `Validate` captures the call. The check on object members is conservative as well |
 | Rewrite `Rec.Field := Value` to `Rec.Validate(Field, Value)` for simple `:=` only | Compound assignments (`+=`, `-=`) need binary-expression expansion and stay unfixed |
 | Not offered for an index write | `Validate` takes the whole value, not one character |
 | Not offered when a directive sits inside the assignment | The assignment token disappears, which would drop or unbalance the directive; directives before and after the statement are kept |
