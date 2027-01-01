@@ -51,6 +51,7 @@ Verdicts: **ok** means the form is handled and the named fixture pins it, under 
 | `Rec`, bare self, `this` in a table | ok, `WriteRecSelf`, `ImplicitRec` (bare), `WriteThisSelf` | ok, `CallRecSelf`, `CallBareSelf`, `CallThisSelf`, `ValidateRecSelf`, `ValidateBareSelf`, `ValidateThisSelf` |
 | `Rec`, bare self, `this` in a `TableType = Temporary` table | by design, `WriteTemporaryTableRecSelf`, `WriteTemporaryTableBareSelf`, `WriteTemporaryTableThisSelf` | reports, not pinned |
 | `Rec`, bare self, `this` in a tableextension | ok, `WriteRecSelfInTableExtension`, `WriteBareSelfInTableExtension`, `WriteThisSelfInTableExtension` | ok, `CallRecSelfInTableExtension`, `CallBareSelfInTableExtension`, `CallThisSelfInTableExtension` |
+| `Rec`, bare self, `this` in a tableextension of a `TableType = Temporary` table | by design, `WriteTemporaryTableRecSelfInTableExtension`, `WriteTemporaryTableBareSelfInTableExtension`, `WriteTemporaryTableThisSelfInTableExtension` | reports, not pinned |
 | Bare self in a codeunit, `this` in a codeunit | n/a, the codeunit is not a record | ok, `PotentialDatabaseModifications`, `CallThisSelfInCodeunit` |
 | `Rec` and bare self in `trigger OnRun` of a codeunit with `TableNo` | n/a, a trigger cannot be a TryFunction and `Rec` exists only in that trigger | n/a |
 | `Rec`, bare self, `this.Rec` on a page | ok, `WritePageRec`, `WritePageBareSelf`, `WritePageThisRec` | ok, `CallPageRec` (`Rec` and bare; the bare call targets the source table's procedure), `CallPageThisRec` |
@@ -92,6 +93,7 @@ Each takes the same path as a pinned form:
 - The potential-write list is a heuristic. Built-in platform methods added in future versions may require review and explicit inclusion.
 - A write through the `Rec` of a pageextension or request page with a temporary source table, or of the report or xmlport body that owns such a request page, is reported although it stays in memory: the compiler types that `Rec` as a regular record (SDK facts). Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose ([#840](https://github.com/ALCops/Analyzers/issues/840)).
 - A write or call inside a conditional expression (`Done := Flag ? MyRecord.Insert() : false`) is reported by neither rule, whatever the receiver form, because the SDK `OperationWalker` does not descend into it. Pinned by `NoDiagnostic/WriteInConditionalExpression`. The walker skips `is` and `as` expressions the same way, not pinned. Tracked by the walker audit ([#642](https://github.com/ALCops/Analyzers/issues/642)).
+- Database writes through built-ins without a record receiver, such as `DataTransfer.CopyRows` and `CopyFields` or `IsolatedStorage.Set` and `Delete`, are reported by neither rule: PC0040 requires a record receiver, and these method names are not on the potential-write list ([#865](https://github.com/ALCops/Analyzers/issues/865)).
 
 ## SDK facts
 
