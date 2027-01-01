@@ -91,32 +91,12 @@ public sealed class MixedExitAndNamedReturnAssignment : DiagnosticAnalyzer
 
         public override void VisitAssignmentStatement(IAssignmentStatement operation)
         {
-            if (UnwrapIndexers(operation.Target).IsNamedReturnTarget(_returnVariableName))
+            if (operation.Target.UnwrapIndexers().IsNamedReturnTarget(_returnVariableName))
             {
                 HasNamedReturnAssignment = true;
             }
 
             base.VisitAssignmentStatement(operation);
-        }
-
-        // `Result[1] := 5` writes a part of the variable itself, but an index access carries no symbol.
-        // An element of a text array can be indexed again: `Result[1][1] := 'A'`.
-        private static IOperation UnwrapIndexers(IOperation target)
-        {
-            while (true)
-            {
-                switch (target)
-                {
-                    case ITextIndexAccess textIndex:
-                        target = textIndex.TextExpression;
-                        break;
-                    case IArrayElementReferenceExpression arrayElement:
-                        target = arrayElement.ArrayReference;
-                        break;
-                    default:
-                        return target;
-                }
-            }
         }
     }
 }

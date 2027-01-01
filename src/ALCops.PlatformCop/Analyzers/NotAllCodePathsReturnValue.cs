@@ -639,7 +639,7 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                 return false;
             }
 
-            target = UnwrapIndexers(target);
+            target = target.UnwrapIndexers();
 
             if (target.IsNamedReturnTarget(returnVariableName))
             {
@@ -647,27 +647,7 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
             }
 
             return target is IFieldAccess { Instance: IOperation instance }
-                && UnwrapIndexers(instance.UnwrapConversions()).IsNamedReturnTarget(returnVariableName);
-        }
-
-        // `Result[1]` is a part of the returned text or array, but an index access carries no symbol.
-        // An element of a text array can be indexed again: `Result[1][1] := 'A'`.
-        private static IOperation UnwrapIndexers(IOperation target)
-        {
-            while (true)
-            {
-                switch (target)
-                {
-                    case ITextIndexAccess textIndex:
-                        target = textIndex.TextExpression;
-                        break;
-                    case IArrayElementReferenceExpression arrayElement:
-                        target = arrayElement.ArrayReference;
-                        break;
-                    default:
-                        return target;
-                }
-            }
+                && instance.UnwrapConversions().UnwrapIndexers().IsNamedReturnTarget(returnVariableName);
         }
 
         private ImmutableHashSet<bool> AnalyzeStatements(

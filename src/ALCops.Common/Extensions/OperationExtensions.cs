@@ -174,4 +174,29 @@ public static class OperationSafeExtensions
             && symbol.Kind == EnumProvider.SymbolKind.ReturnValue
             && symbol.Name.IsSameName(returnVariableName);
     }
+
+    /// <summary>
+    /// Peels off text index and array element accesses and returns the expression they index.
+    /// <c>Result[1]</c> is a part of the variable <c>Result</c>, but an index access carries no symbol
+    /// of its own. The two nest for a character of a text array element: <c>Result[1][1]</c>.
+    /// </summary>
+    public static IOperation UnwrapIndexers(this IOperation operation)
+    {
+        while (true)
+        {
+            switch (operation)
+            {
+                case ITextIndexAccess textIndex:
+                    operation = textIndex.TextExpression;
+                    break;
+
+                case IArrayElementReferenceExpression arrayElement:
+                    operation = arrayElement.ArrayReference;
+                    break;
+
+                default:
+                    return operation;
+            }
+        }
+    }
 }
