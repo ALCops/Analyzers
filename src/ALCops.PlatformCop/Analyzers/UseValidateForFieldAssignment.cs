@@ -104,11 +104,8 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
         if (!IsCurrentRecordInstance(fieldAccess.Instance))
             return false;
 
-        var ownerField = ResolveTriggerOwnerField(ctx);
-        if (ownerField is null)
-            return false;
-
-        return fieldAccess.FieldSymbol.Name.IsSameName(ownerField.Name);
+        return GetTriggerOwnerFieldName(ctx) is { } ownerFieldName
+            && SemanticFacts.IsSameName(fieldAccess.FieldSymbol.Name, ownerFieldName);
     }
 
     private static bool IsValidateTrigger(TriggerDeclarationSyntax trigger)
@@ -154,31 +151,19 @@ public sealed class UseValidateForFieldAssignment : DiagnosticAnalyzer
                && SemanticFacts.IsSameName(symbol.Name, "Rec");
     }
 
-    // The trigger symbol's containing symbol is the field (table/table extension) or the
-    // control (page/page extension) that owns the trigger. For a control, the owner field
-    // is the table field bound to its source expression, when that is a field of the page's own record.
-    // For OnBeforeValidate/OnAfterValidate the owner is the modify block that names the base field or control.
-    private static IFieldSymbol? ResolveTriggerOwnerField(OperationAnalysisContext ctx)
-        => ResolveOwnerField(ctx, ctx.ContainingSymbol?.ContainingSymbol);
+    // The owner of the trigger is a table field, or a page control that shows a field of the page's own record (a control
+    // over another record does not validate that record). For OnBeforeValidate/OnAfterValidate the trigger sits in a
+    // modify block that names the base field or control.
+    private static string? GetTriggerOwnerFieldName(OperationAnalysisContext ctx)
+    {
+        var owner = ctx.ContainingSymbol?.ContainingSymbol;
+        SemanticModel? semanticModel = null;
 
-    private static IFieldSymbol? ResolveOwnerField(OperationAnalysisContext ctx, ISymbol? owner) =>
-        (owner?.GetModifiedSymbol() ?? owner) switch
+        return (owner?.GetModifiedSymbol() ?? owner) switch
         {
-            IFieldSymbol field => field,
-            IControlSymbol control => ShowsOtherRecord(ctx, control) ? null : control.RelatedFieldSymbol,
+            IFieldSymbol field => field.Name,
+            IControlSymbol control => control.GetSourceRecordFieldName(ctx.Compilation, ref semanticModel, ctx.CancellationToken),
             _ => null
         };
-
-    // RelatedFieldSymbol is also set for a control bound to a field of a record variable; such a control does not
-    // validate the page's own record. A control of another compilation cannot be bound here and counts as the
-    // page's own, because that is what nearly every control modified by a page extension shows.
-    private static bool ShowsOtherRecord(OperationAnalysisContext ctx, IControlSymbol control)
-    {
-        var syntax = control.DeclaringSyntaxReference?.GetSyntax(ctx.CancellationToken);
-        if (syntax is null || !ctx.Compilation.ContainsSyntaxTree(syntax.SyntaxTree))
-            return false;
-
-        SemanticModel? semanticModel = null;
-        return !control.IsSourceRecordField(ctx.Compilation, ref semanticModel, ctx.CancellationToken);
     }
 }
