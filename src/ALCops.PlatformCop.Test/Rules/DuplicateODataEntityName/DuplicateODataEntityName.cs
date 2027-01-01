@@ -135,6 +135,7 @@ namespace ALCops.PlatformCop.Test
                 "ReferencedPageWithoutPrimaryKeyField",
                 "ReferencedPagePrimaryKeyNamedVariable",
                 "ReferencedPagePrimaryKeySpacedNamedVariable",
+                "ReferencedPagePrimaryKeyCommentNamedVariable",
                 "ReferencedPagePrimaryKeyXRec",
                 "ReferencedPagePrimaryKeyOnSiblingNamedVariable")] string testCase,
             [Values] bool packaged)
@@ -154,6 +155,9 @@ namespace ALCops.PlatformCop.Test
                 "ReferencedPagePrimaryKeySpacedRecSelf",
                 "ReferencedPagePrimaryKeyLineBreakRecSelf",
                 "ReferencedPagePrimaryKeySpacedThisRecSelf",
+                "ReferencedPagePrimaryKeyLeadingCommentRecSelf",
+                "ReferencedPagePrimaryKeyTrailingCommentRecSelf",
+                "ReferencedPagePrimaryKeyLeadingDirectiveRecSelf",
                 "ReferencedPagePrimaryKeyOnSiblingRecSelf")] string testCase,
             [Values] bool packaged)
         {

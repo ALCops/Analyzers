@@ -25,9 +25,12 @@ public sealed class DuplicateODataEntityName : DiagnosticAnalyzer
         EnumProvider.PageTypeKind.Worksheet
     ];
 
+    // Whitespace, comments and directive lines: the trivia the compiler serializes around a source expression
+    private const string TriviaPattern = @"(?>(\s|//[^\n]*|/\*([^*]|\*(?!/))*\*/|#[^\n]*)*)";
+
     // "Field", Rec."Field" or this.Rec."Field", with every identifier quoted or not and any whitespace around the dots
     private static readonly Regex SourceRecordFieldPattern = new(
-        """^\s*((this\s*\.\s*)?(Rec|"Rec")\s*\.\s*)?(?<field>"([^"]|"")+"|\w+)\s*$""",
+        "^" + TriviaPattern + """((this\s*\.\s*)?(Rec|"Rec")\s*\.\s*)?(?<field>"([^"]|"")+"|\w+)""" + TriviaPattern + "$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
 
     private static readonly ConditionalWeakTable<Compilation, PageExtensionsCacheEntry> PageExtensionsCache = new();

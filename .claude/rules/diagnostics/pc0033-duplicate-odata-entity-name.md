@@ -28,7 +28,7 @@ Registers `RegisterSymbolAction` on `Page` and `PageExtension`; main type `Dupli
 | Primary-key fields join the uniqueness check | EDMX docs: PK fields are auto-added as OData properties |
 | A key field counts as present only when a control shows it from the page's own source record, under any control name (Common's `IControlSymbol.IsSourceRecordField`) | `RelatedFieldSymbol` is also set for a field of another record variable or of `xRec`, and those do not expose the key of the page's entity |
 | For a base page or sibling extension in a project-referenced app, the bound `RelatedFieldSymbol` names the field and the receiver is read from the syntax nodes | The field is bound, but the syntax belongs to another compilation, so the receiver cannot be bound here. A bare global variable has no related field and does not count |
-| For a control from an `.app` package the field name is parsed from the source expression text (`Rec."Field"`, `this.Rec."Field"` or a bare name, with quotes and whitespace allowed around the parts) | The text is all the package has (see SDK facts). Treating every such key field as absent reports extension controls whose name only resembles a key field the base page already shows |
+| For a control from an `.app` package the field name is parsed from the source expression text (`Rec."Field"`, `this.Rec."Field"` or a bare name, with quotes and whitespace allowed around the parts, and comments and directive lines around the whole) | The text is all the package has (see SDK facts). Treating every such key field as absent reports extension controls whose name only resembles a key field the base page already shows |
 | Case-insensitive comparison of OData names | OData property names are case-insensitive per the OData spec |
 | Name transformation delegated via reflection to the SDK's `NameTransformations.MangleIntoValidXmlIdentifier` (`ODataNameHelper` in ALCops.Common) rather than reimplemented | The transformation has many edge cases (underscore dedup, trailing trim, Subform→Line, `XmlConvert` encoding); the SDK method is what the platform runs |
 | When the SDK method is unavailable the analyzer exits early with no diagnostics | Older SDKs lack the method; silent degradation instead of errors |
@@ -81,6 +81,8 @@ Base page in another app, each fixture run against a project reference and again
 | Quotes, spaces or a line break around the receiver (`"Rec"."Field"`, `Rec . "Field"`) | ok | ND `ReferencedPagePrimaryKeyQuotedRecSelf`, `ReferencedPagePrimaryKeySpacedRecSelf`, `ReferencedPagePrimaryKeyLineBreakRecSelf` |
 | The same around `this.Rec` (runtime 14.0+) | ok | ND `ReferencedPagePrimaryKeySpacedThisRecSelf` |
 | The same around a named variable | ok, does not show the key | HD `ReferencedPagePrimaryKeySpacedNamedVariable` |
+| Comments or directive lines around the expression | ok | ND `ReferencedPagePrimaryKeyLeadingCommentRecSelf`, `ReferencedPagePrimaryKeyTrailingCommentRecSelf`, `ReferencedPagePrimaryKeyLeadingDirectiveRecSelf` |
+| Comments around and inside a named variable expression | ok, does not show the key | HD `ReferencedPagePrimaryKeyCommentNamedVariable` |
 | Key field not on the page | ok | HD `ReferencedPageWithoutPrimaryKeyField` |
 | Global variable named like the key field (`implicitwith` disabled), project reference | ok, does not show the key | HD `ReferencedPagePrimaryKeyNamedLikeGlobalVariable` |
 | Global variable named like the key field (`implicitwith` disabled), packaged symbols | known limitation, not reported | ND `ReferencedPagePrimaryKeyNamedLikeGlobalVariable` |
@@ -110,11 +112,11 @@ Not pinned:
 - Collisions caused by space→underscore are also caught by the compiler's AL0757 (MetadataName maps spaces the same way); the redundant warning is acceptable.
 
 - For a base page from an `.app` package, a bare source expression that names a global variable instead of a field (possible with `implicitwith` disabled) reads as the key field, so a collision with that key field is not reported.
-- For a base page from an `.app` package, a source expression with a comment inside or behind it is not recognised, so its key field counts as absent. `SyntaxFactory.ParseExpression` is internal at the SDK 12 floor, and the spelling is rare.
+- For a base page from an `.app` package, a source expression with a comment or directive between its parts (`Rec. /* key */ "No."`), or with an inactive `#if` branch around it, is not recognised, so its key field counts as absent. `SyntaxFactory.ParseExpression` is internal at the SDK 12 floor, and the spelling is rare.
 
 ## SDK facts
 
-- `ReferenceControlSymbol.RelatedFieldSymbol` (a control from an `.app` package) compares the serialized source expression text with the field names, and the converter writes that text with `Expression.ToFullString()`. It is therefore null for `Rec."No."`, `Rec.Code` and even a quoted bare `"No."`; only an unquoted bare name resolves. The text is available as the `ValueText` of the member property named `SourceExpression`, which has no `PropertyKind` (same from the SDK 12 floor to SDK 30).
+- `ReferenceControlSymbol.RelatedFieldSymbol` (a control from an `.app` package) compares the serialized source expression text with the field names, and the converter writes that text with `Expression.ToFullString()`, so it includes the comments and directives in the leading and trailing trivia. It is therefore null for `Rec."No."`, `Rec.Code` and even a quoted bare `"No."`; only an unquoted bare name resolves. The text is available as the `ValueText` of the member property named `SourceExpression`, which has no `PropertyKind` (same from the SDK 12 floor to SDK 30).
 
 - `Microsoft.Dynamics.Nav.AL.Common.NameTransformations.MangleIntoValidXmlIdentifier` is the OData/EDMX transform: space, `.`, `()`, `/`, `-`, `:`, `@`, `\` and `"` become `_`, consecutive underscores are deduplicated, trailing underscores trimmed, `%` becomes `Percent`, a `Subform` suffix becomes `Line`, and remaining characters go through `XmlConvert.EncodeName` (`'` → `_x0027_`).
 - The compiler's `MangleUnquotedIdentifierName()` (behind AL0757/AL0758) maps `.` → `a46`, `(` → `a40`, `/` → `a47`, so `"PTE No."` and `"PTE No"` have distinct MetadataNames but the same OData name.
