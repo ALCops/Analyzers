@@ -29,6 +29,7 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 | Incomplete (invalid) calls terminate only in two cases: incomplete calls whose receiver binds to the matching `Dialog`, `Record` or `FieldRef` type, and incomplete calls without a receiver (a bare `FieldError` in a table or tableextension), whose error method sits on the matching built-in class | Stops the diagnostic from flickering while an argument is being typed, without treating user-defined `Error`/`FieldError` procedures as terminators; the exception is a table that overloads `FieldError` (itself or in an extension), whose candidates the binder merges: an incomplete call then counts as terminating through any receiver (variable, `Rec`, `this`), and bare inside that table or inside a tableextension whose target declares the overload. Only a bare call inside a tableextension that declares the overload itself does not count: without a receiver the error method takes the type of the first candidate, there the extension |
 | Passing the named return or one of its fields to a `var` parameter, or using either as an invocation receiver (`Rec.Get(No)`, `Evaluate(Result."Entry No.", Txt)`, `Result.Content.CreateOutStream(Output)`), counts as assignment | These calls can write the returned instance; the rule stops at the call boundary rather than proving the write interprocedurally, trading a possible false negative for bounded analysis and no noise. Assignments, receivers and `var` arguments share the same identity check, so fields on unrelated records do not initialize the return |
 | Assigning a field of the named return (`Result."No." := No;`) counts as assignment | Fields belong to the returned instance. For record returns the named form is the one Microsoft recommends and the only one that hands filters and keys to a caller using the result directly (see Runtime facts). Property assignments such as `Result.ReadIsolation := ...` were already accepted before field assignments were, through the receiver rule |
+| Writing one character of a returned text or one element of a returned array (`Result[1] := 'A'`, `Results[i] := 5`, `Results[1]."No." := No`) counts as assignment, in an assignment target, a `var` argument and a receiver alike | The index is a part of the returned value, like a field of a returned record. For an array an element write is the only form of assignment, because `Result := Other` does not compile (AL0145). Which elements were written is not tracked. |
 | Conversions around a `var` argument are peeled before matching the named return or its field; invocation receivers are matched directly | The binder inserts a conversion when the parameter type differs: a temporary record passed to a non-temporary `var Record`, and `Clear(Result)`. Receiver-conversion handling is omitted because no supported receiver scenario demonstrates a need for it |
 | `Clear(Result)` and `Result.Init()` count as assignment, even as the only statement | Both are explicit initialization. At runtime both apply the `InitValue` defaults, which a fresh record variable already holds, so neither changes an untouched return value; the rule still accepts them because the developer visibly chose the default value. They differ only when something was set before: `Init` keeps primary key, filters and key, `Clear` resets them |
 | `if` conditions, `case` selectors, `while` and `repeat until` conditions, `for` bounds and `foreach` collection expressions contribute the `var` side effects of the invocations they contain | Those expressions execute at least once regardless of the body, so `if not JsonObject.Get(Key, Result) then Error(...)` initializes `Result` |
@@ -39,6 +40,50 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 | Interface methods with a default body (runtime 18.0+) are analyzed like codeunit methods, including an empty default body with a return type | A fallthrough silently returns the type's default value in an interface exactly as in a codeunit, and a default body is the contract implementers read, so its neutral answer should be an explicit `exit(<value>)` such as `exit(false)`. Abstract interface members have no body and are skipped by the `Body is null` check |
 | Reported at the method name | User requirement |
 
+### Receiver-form verdicts
+
+"ok" means that the form was already handled and is now pinned; "fixed" marks the forms that needed a change. Fixtures are in `NoDiagnostic/` unless the row says `HD` (`HasDiagnostic/`).
+
+`FieldError` ends the path. The verdict belongs to the shared `FlowTerminatingBuiltIns` classifier, which matches the bound method and never reads `Instance`:
+
+| Form and context | Verdict | Fixture |
+|---|---|---|
+| Named variable | ok | `UnnamedFieldErrorNamedVariable` |
+| Named variable, namespaced fully qualified type | ok | `UnnamedFieldErrorNamespaced` |
+| `Rec`, bare, `this` in a table | ok | `UnnamedFieldErrorRecSelf`, `UnnamedFieldErrorBareSelf`, `UnnamedFieldErrorThisSelf` |
+| `Rec`, bare, `this` in a tableextension | ok | `UnnamedFieldErrorRecSelfInTableExtension`, `UnnamedFieldErrorBareSelfInTableExtension`, `UnnamedFieldErrorThisSelfInTableExtension` |
+| Bare in a table or tableextension, incomplete call | ok | `UnnamedFieldErrorBareSelfUnboundArgument`, `UnnamedFieldErrorBareSelfUnboundArgumentInTableExtension` |
+| `Rec`, bare, `this.Rec` on a page | ok | `UnnamedFieldErrorPageRec`, `UnnamedFieldErrorPageBareSelf`, `UnnamedFieldErrorPageThisRec` |
+| `Rec`, bare on a pageextension | ok | `UnnamedFieldErrorPageRecInPageExtension`, `UnnamedFieldErrorPageBareSelfInPageExtension` |
+| `this.Rec` on a pageextension | n/a, does not compile (AL0847) | |
+| `Rec`, bare, `this.Rec` on a report request page | ok | `UnnamedFieldErrorRequestPageRec`, `UnnamedFieldErrorRequestPageBareSelf`, `UnnamedFieldErrorRequestPageThisRec` |
+| Report data item by name, from a report procedure | ok | `UnnamedFieldErrorDataItemNamed` |
+| Xmlport table element by name, from an xmlport procedure | ok | `UnnamedFieldErrorXmlPortElement` |
+| Xmlport table element, bare | n/a, does not compile (AL0118) | |
+| `FieldRef.FieldError` without parentheses | ok | `UnnamedFieldRefFieldErrorWithoutParentheses` |
+| `TableNo` codeunit `OnRun`, data item and xmlport element triggers | n/a, triggers are excluded and a procedure has no implicit receiver there | |
+
+Writing the named return. Only the return variable itself may satisfy the check, so a write to the current record never does, even when it has the same table type:
+
+| Form and context | Verdict | Fixture |
+|---|---|---|
+| Field, `var` argument or built-in method on the return | ok | `NamedRecordFieldAssignment`, `NamedRecordFieldInitializedByVarArgument`, `NamedRecordFieldInitializedByReceiver`, `NamedInitializedByReceiverCall` |
+| User procedure called on the return (`Result.MyProcedure()`) | ok | `NamedRecordInitializedByUserProcedure` |
+| Return with a namespaced fully qualified type | ok | `NamedRecordNamespaced` |
+| Index of a returned text, or of a text field of a returned record | fixed | `NamedTextIndexWrite` |
+| Element of a returned array, by assignment or `var` argument, and a character of a text element | fixed | `NamedArrayElementWrite` |
+| Field, `var` argument, built-in method or user procedure on an element of a returned record array | fixed | `NamedRecordArrayElementWrite` |
+| Index or element written on one path only | ok, reported | HD `NamedArrayElementAssignedOnlyInIf` |
+| Index or element only read, passed by value, or used as the index of another variable | ok, reported | HD `NamedIndexOrElementOnlyRead` |
+| Current record through `Rec`, bare, `this` in a table (field, `var` argument, built-in method, user procedure) | ok, reported | HD `NamedRecordOwnRecordRecSelf`, `NamedRecordOwnRecordBareSelf`, `NamedRecordOwnRecordThisSelf` |
+| The same in a tableextension | ok, reported | HD `NamedRecordOwnRecordRecSelfInTableExtension`, `NamedRecordOwnRecordBareSelfInTableExtension`, `NamedRecordOwnRecordThisSelfInTableExtension` |
+| Current record through `Rec`, bare on a page | ok, reported | HD `NamedRecordOwnRecordPageRec`, `NamedRecordOwnRecordPageBareSelf` |
+
+Not pinned:
+
+- An xmlport request page, which takes the same path as the report request page.
+- A write to the current record on a pageextension or request page, which takes the same path as on a page.
+
 ## Deliberate non-reports
 
 - Triggers, even with a return type.
@@ -46,6 +91,7 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 - Abstract interface members, even with a return type: they have no body.
 - Paths ending in a clean `Dialog.Error`, `Table.FieldError` or `FieldRef.FieldError` call, or in an incomplete call whose receiver binds to the matching type, or that has no receiver and binds to the matching built-in class (a bare `FieldError` in a table or tableextension).
 - Named returns or their fields passed by `var` or used as a receiver: assumed assigned, even when the callee never writes.
+- Named array returns of which only some elements are written, and named text returns of which only one character is written.
 - Named record returns initialized only through field or property assignments, or only through view-state calls (`SetRange`, `SetFilter`, `SetCurrentKey`, `SetLoadFields`).
 - Named record returns whose only initialization is `Init()` or `Clear()`, although neither changes an untouched record.
 - `case` statements without `else` that cover every enum or option value visible in the compilation.
@@ -63,6 +109,7 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 - The operation interfaces for conditional expressions differ per target framework, so the analyzer switches on `OperationKind` and reads the operands reflectively instead of naming the interface.
 - Parenthesized expressions wrap their operand in a separate operation and must be unwrapped before the short-circuit rules apply.
 - Bad-call and built-in identity facts (single-candidate bad calls keep the real symbol, built-in classes `Table`/`FieldRef` have `NavTypeKind.None`, bare `Error` is a static built-in on `Dialog`) are in `.claude/rules/symbol-resolution.md`.
+- `Result[1]` binds as an `ITextIndexAccess` on a text and as an `IArrayElementReferenceExpression` on an array (both public since the SDK 12 floor). `GetSymbolSafe()` returns null for both, so the variable has to be read from `TextExpression` or `ArrayReference`; the two nest for `Result[1][1]`.
 - `Clear(Result)` binds its argument through a conversion to the built-in's `var` parameter, as does a temporary record passed to a non-temporary `var Record`; unwrapping the argument is what makes both count as assignment.
 
 ## Runtime facts (verified on BC 29)
@@ -74,6 +121,6 @@ Registers `RegisterSyntaxNodeAction` on `SyntaxKind.MethodDeclaration`; main typ
 
 ## Test notes
 
-- Fixtures are gated with `SkipTestIfVersionIsTooLow`: an enum extension declared in the same module needs runtime `13.0`; the ternary conditional expression and `this` need `14.0`.
+- Fixtures are gated with `SkipTestIfVersionIsTooLow`: an enum, table or page extension whose target is declared in the same module needs runtime `13.0`; the ternary conditional expression and `this` need `14.0`.
 - The interface fixtures are gated with `RequireMinimumVersion("18.0", ...)` in separate `*Interface` test methods: interface method default bodies need runtime 18.0.
 - Incomplete `Error`/`FieldError` calls are tested with a second fixture created with `ThrowsWhenInputDocumentContainsError = false`; those test methods are named `*InDocumentWithErrors`.
