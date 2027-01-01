@@ -13,6 +13,7 @@ namespace ALCops.PlatformCop.Test
             " The server data cache serves the record to every caller after one full read; a partial read saves nothing and adds a SQL read per distinct field list, or on every repetition when the read is not a primary key lookup.";
 
         private AnalyzerTestFixture _fixture;
+        private AnalyzerTestFixture _errorTolerantFixture;
         private static readonly Analyzers.PartialRecordsOnSetupTables _analyzer = new();
         private string _testCasePath;
 
@@ -20,6 +21,11 @@ namespace ALCops.PlatformCop.Test
         public void Setup()
         {
             _fixture = RoslynFixtureFactory.Create<Analyzers.PartialRecordsOnSetupTables>();
+            _errorTolerantFixture = RoslynFixtureFactory.Create<Analyzers.PartialRecordsOnSetupTables>(
+                new AnalyzerTestFixtureConfig
+                {
+                    ThrowsWhenInputDocumentContainsError = false
+                });
 
             _testCasePath = Path.Combine(
                 Directory.GetParent(
@@ -157,6 +163,8 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ReportExtensionModifiedDataItemNamed")]
         [TestCase("ReferencePassedInQueryColumnReceiver")]
         [TestCase("ReferencePassedInTestPartReceiver")]
+        [TestCase("ReferencePassedInTestFilterFieldReceiver")]
+        [TestCase("ReferencePassedInTestFilterReceiver")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -176,6 +184,17 @@ namespace ALCops.PlatformCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsOnSetupTables);
+        }
+
+        [Test]
+        [TestCase("ReferencePassedInInvalidExpression")]
+        [TestCase("ReferencePassedInInvalidStatement")]
+        public async Task NoDiagnosticInDocumentWithErrors(string testCase)
+        {
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            _errorTolerantFixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.PartialRecordsOnSetupTables);
         }
 
         [Test]
