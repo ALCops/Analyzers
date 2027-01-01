@@ -144,6 +144,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             return document;
 
         var editor = new SyntaxEditor(root);
+        var removedStatement = new SyntaxAnnotation();
 
         foreach (var editsAtDestination in edits.GroupBy(edit => edit.Destination).OrderBy(group => group.Key.SpanStart))
         {
@@ -161,9 +162,13 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         }
 
         foreach (var (statement, comments) in removals)
-            RemoveStatement(editor, statement, comments, lineBreak);
+        {
+            editor.ReplaceNode(statement, current => current
+                .WithLeadingTrivia(AppendCommentLines(current.GetLeadingTrivia(), comments, lineBreak))
+                .WithAdditionalAnnotations(removedStatement));
+        }
 
-        return document.WithSyntaxRoot(editor.GetChangedRoot());
+        return document.WithSyntaxRoot(editor.GetChangedRoot().RemoveStatements(removedStatement));
     }
 
     /// <summary>
@@ -178,12 +183,9 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             return null;
         }
 
-        // Only a member of a statement list can be removed: the single statement of a loop body
-        // (while X do Rec.CalcFields(F);) is a required child, and a call whose result is used is no statement.
-        // Removing the statement would drop a directive attached to it.
-        if (invocation.Parent is not ExpressionStatementSyntax statement
-            || !statement.IsInStatementList()
-            || statement.ContainsDirectives)
+        // The single statement of a loop body (while X do Rec.CalcFields(F);) is a required child, and a call
+        // whose result is used is no statement.
+        if (invocation.Parent is not ExpressionStatementSyntax statement || !statement.CanBeRemoved())
         {
             return null;
         }
@@ -198,8 +200,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (target is null || target.BlocksStatementInsertion())
             return null;
 
-        // With a directive in between, the call could move into or out of an #if block.
-        if (HasDirectiveBetween(target, statement.Span.End))
+        if (IsInOtherConditionalBlock(target, statement.SpanStart))
             return null;
 
         // A bare call in a with block only means this record inside that block.
@@ -223,6 +224,30 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private static bool HasDirectiveBetween(StatementSyntax first, int end) =>
         first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end))
             .Any(trivia => trivia.IsDirective);
+
+    /// <summary>
+    /// Whether a call moved from <paramref name="end"/> to the front of <paramref name="first"/> leaves or enters
+    /// an <c>#if</c> branch, which would change when it is compiled. A complete <c>#if..#endif</c>, a
+    /// <c>#pragma</c> or a <c>#region</c> in between does not matter.
+    /// </summary>
+    private static bool IsInOtherConditionalBlock(StatementSyntax first, int end)
+    {
+        int depth = 0;
+        foreach (SyntaxTrivia trivia in first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end)))
+        {
+            switch (trivia.IsDirective ? trivia.GetStructure() : null)
+            {
+                case IfDirectiveTriviaSyntax:
+                    depth++;
+                    break;
+                case EndIfDirectiveTriviaSyntax when --depth < 0:
+                case ElifDirectiveTriviaSyntax or ElseDirectiveTriviaSyntax when depth == 0:
+                    return true;
+            }
+        }
+
+        return depth != 0;
+    }
 
     private static WithStatementSyntax? GetEnclosingWith(StatementSyntax statement) =>
         statement.Parent?.FirstAncestorOrSelf<WithStatementSyntax>();
@@ -439,60 +464,33 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             .ToList();
 
     /// <summary>
-    /// Removes the statement but keeps the blank lines and comments around it, and puts
-    /// <paramref name="comments"/> in its place. The SDK's node remover prepends the kept trivia to the
-    /// next token, whose own indentation follows it, so the statement's trivia is first reduced to what
-    /// has to stay.
+    /// Puts each comment on its own line above the statement, so that it stays when the statement is removed.
+    /// Behind another statement, the first one stays on that line.
     /// </summary>
-    private static void RemoveStatement(SyntaxEditor editor, ExpressionStatementSyntax statement,
-        List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
+    private static List<SyntaxTrivia> AppendCommentLines(
+        SyntaxTriviaList leading, List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
     {
-        editor.ReplaceNode(statement, current => current
-            .WithLeadingTrivia(GetTriviaToKeep(current, comments, lineBreak))
-            .WithoutTrailingTrivia());
-        editor.RemoveNode(statement, SyntaxRemoveOptions.KeepLeadingTrivia);
-    }
+        List<SyntaxTrivia> result = leading.ToList();
+        if (comments.Count == 0)
+            return result;
 
-    private static List<SyntaxTrivia> GetTriviaToKeep(
-        SyntaxNode statement, List<SyntaxTrivia> comments, SyntaxTrivia lineBreak)
-    {
-        List<SyntaxTrivia> kept = statement.GetLeadingTrivia().ToList();
-        List<SyntaxTrivia> trailing = statement.GetTrailingTrivia().SkipWhile(IsWhiteSpace).ToList();
-        bool startsLine = kept.Any(IsLineBreak)
-            || statement.GetFirstToken().GetPreviousToken().TrailingTrivia.Any(IsLineBreak);
-
-        List<SyntaxTrivia> indentation = kept.Skip(kept.FindLastIndex(IsLineBreak) + 1).TakeWhile(IsWhiteSpace).ToList();
+        List<SyntaxTrivia> indentation = result.Skip(result.FindLastIndex(EndsLine) + 1).TakeWhile(IsWhiteSpace).ToList();
         foreach (SyntaxTrivia comment in comments)
         {
-            // Each comment gets its own line. Behind another statement, the first one stays on that line.
-            TrimEnd(kept);
-            if (kept.Count > 0 && !IsLineBreak(kept[kept.Count - 1]))
-                kept.Add(lineBreak);
-            kept.AddRange(indentation);
-            kept.Add(comment);
+            TrimEnd(result);
+            if (result.Count > 0 && !EndsLine(result[result.Count - 1]))
+                result.Add(lineBreak);
+            result.AddRange(indentation);
+            result.Add(comment);
         }
 
-        // What follows on the same line keeps its place: another statement, or a comment with the line
-        // break behind it.
-        if (trailing.Count == 0 || trailing.Any(IsComment))
-        {
-            if (comments.Count > 0)
-            {
-                kept.Add(lineBreak);
-                kept.AddRange(indentation);
-            }
-
-            kept.AddRange(trailing);
-            return kept;
-        }
-
-        // The line ends here. It disappears, unless a comment or another statement is on it.
-        TrimEnd(kept);
-        if (!startsLine || (kept.Count > 0 && !IsLineBreak(kept[kept.Count - 1])))
-            kept.Add(lineBreak);
-
-        return kept;
+        result.Add(lineBreak);
+        result.AddRange(indentation);
+        return result;
     }
+
+    // The line break behind a directive is part of the directive.
+    private static bool EndsLine(SyntaxTrivia trivia) => IsLineBreak(trivia) || trivia.IsDirective;
 
     private static void TrimEnd(List<SyntaxTrivia> triviaList)
     {

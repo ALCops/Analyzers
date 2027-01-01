@@ -1,6 +1,7 @@
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
 
 namespace ALCops.Common.Extensions;
 
@@ -174,5 +175,54 @@ public static class SyntaxNodeExtensions
         return lineBreak.Kind == EnumProvider.SyntaxKind.EndOfLineTrivia
             ? lineBreak
             : SyntaxFactory.CarriageReturnLinefeed;
+    }
+
+    /// <summary>
+    /// Removes the statements that carry <paramref name="annotation"/>, like
+    /// <see cref="DocumentExtensions.RemoveStatementsAsync"/>, for a fix that also makes other edits to the tree
+    /// and relies on the annotations in it.
+    /// </summary>
+    public static SyntaxNode RemoveStatements(this SyntaxNode root, SyntaxAnnotation annotation)
+    {
+        List<StatementSyntax> statements = root.GetAnnotatedNodes(annotation).OfType<StatementSyntax>().ToList();
+        SourceText text = SourceText.From(root.ToFullString());
+        IReadOnlyList<TextSpan> spans = statements.GetRemovalSpans(text);
+
+        // The deleted text reaches into the trivia of the tokens around the statement: the line break behind
+        // a trailing comment belongs to the next token.
+        IEnumerable<SyntaxToken> tokens = statements
+            .SelectMany(statement => new[]
+            {
+                statement.GetFirstToken().GetPreviousToken(), statement.GetFirstToken(),
+                statement.GetLastToken(), statement.GetLastToken().GetNextToken()
+            })
+            .Distinct();
+        root = root.ReplaceTokens(tokens, (original, _) => original
+            .WithLeadingTrivia(DeleteSpans(original.LeadingTrivia, spans, text))
+            .WithTrailingTrivia(DeleteSpans(original.TrailingTrivia, spans, text)));
+
+        return root.RemoveNodes(root.GetAnnotatedNodes(annotation),
+            SyntaxRemoveOptions.KeepLeadingTrivia | SyntaxRemoveOptions.KeepTrailingTrivia)!;
+    }
+
+    private static List<SyntaxTrivia> DeleteSpans(SyntaxTriviaList triviaList, IReadOnlyList<TextSpan> spans, SourceText text)
+    {
+        var kept = new List<SyntaxTrivia>();
+        foreach (SyntaxTrivia trivia in triviaList)
+        {
+            TextSpan triviaSpan = trivia.FullSpan;
+            if (!spans.Any(span => span.OverlapsWith(triviaSpan)))
+                kept.Add(trivia);
+            else if (!spans.Any(span => span.Contains(triviaSpan)))
+            {
+                // A documentation comment behind the statement is one trivia with the comment lines below it.
+                string rest = string.Concat(Enumerable.Range(triviaSpan.Start, triviaSpan.Length)
+                    .Where(position => !spans.Any(span => span.Contains(position)))
+                    .Select(position => text[position]));
+                kept.AddRange(SyntaxFactory.ParseLeadingTrivia(rest));
+            }
+        }
+
+        return kept;
     }
 }
