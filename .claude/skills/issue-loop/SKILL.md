@@ -47,11 +47,11 @@ Anything else: park it (step 9) with the note "interrupted" and go on.
 
 ## 2. Triage pass
 
-Candidates: every open issue of `config.issues.repository` without `config.labels.triaged` whose author is trusted, or which carries `config.labels.triage` (the maintainer's gate for outside authors). Skip pull requests and issues the loop filed itself (their body ends with the signature). Take at most `config.caps.triagePerTick` of them, oldest first; the rest wait for the next tick. For each spawn `loop-triage` with the triage prompt and apply its verdict (recipes R3, R5, R9):
+Candidates: every open issue of `config.issues.repository` without `config.labels.triaged` whose author is trusted, or which carries `config.labels.triage` (the maintainer's gate for outside authors). Skip pull requests and issues the loop filed itself (their body ends with the signature). Order them: issues carrying `config.labels.triage` first, then issues labeled `bug`, then the rest, newest first within each group; take at most `config.caps.triagePerTick`, the rest wait for the next tick. For each spawn `loop-triage` with the triage prompt and apply its verdict (recipes R3, R5, R9):
 
 - Labels: the kind label when the issue lacks one (`bug`, `enhancement`, `new-rule`, `investigate`, `question`, `documentation`, `duplicate`), plus `config.labels.triaged`.
 - Board: add the issue with Status Todo, the Order and the Size of the verdict, except a duplicate, which stays off the board.
-- One comment when the verdict asks for one: `repro: missing` posts the *Missing reproduction* template; `by-design: yes` posts the *By design* template and adds `question` (the maintainer decides whether the design changes); `duplicate-of` posts the *Duplicate* template and adds `duplicate`; the loop never closes another author's issue.
+- One comment when the verdict asks for one, and only on an issue by an outside author; the maintainer's own issues get the same labels and a line in the run issue's *Triaged* section instead of a comment. `repro: missing` on a `bug` posts the *Missing reproduction* template; `by-design: yes` posts the *By design* template and adds `question` and `needs-input` (the comment is the recommendation; the maintainer decides whether the design changes); `duplicate-of` posts the *Duplicate* template and adds `duplicate`; the loop never closes another author's issue.
 
 With `--dry-run`, print the number of candidates and the verdicts of the first `config.caps.triagePerTick` instead of applying them. A verdict whose labels are not in the repository's label list is applied without those labels and noted in the run issue.
 

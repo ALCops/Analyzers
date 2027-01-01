@@ -111,7 +111,7 @@
     "openPullRequests": 3,
     "ciAttempts": 2,
     "triagePerTick": 10,
-    "$comment": "A clean round has zero must-fix and zero should-fix findings. openPullRequests counts the loop's own pull requests that wait for CI or a merge; the tick waits instead of opening a fourth. triagePerTick bounds the triage pass, oldest issues first; the rest wait for the next tick."
+    "$comment": "A clean round has zero must-fix and zero should-fix findings. openPullRequests counts the loop's own pull requests that wait for CI or a merge; the tick waits instead of opening a fourth. triagePerTick bounds the triage pass: issues with the triage label first, then bugs, then the rest newest first; the remainder waits for the next tick."
   },
   "models": {
     "orchestrator": "session",

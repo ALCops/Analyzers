@@ -15,7 +15,7 @@ Decide:
 - by-design: the reported behaviour is a recorded design decision or deliberate non-report (quote the rule doc line). Then the item is not a bug; say what the maintainer would have to decide.
 - repro: the issue has AL that reproduces the report, or it does not; for a bug without one, write the question the reporter must answer.
 - size: S (fixture or docs only, one receiver form), M (one rule, one helper), L (Common or several rules).
-- order: bugs by outside authors before the maintainer's follow-ups, crashes first; a number between the neighbours the prompt lists.
+- order: a number between the neighbours the prompt lists; on an empty board, or when no neighbour fits, use the bands: crashes 100 to 199, bugs by outside authors 200 to 299, the maintainer's bugs 300 to 499, enhancements 500 to 699, investigations 700 to 799, questions and new rules 800 to 899 (900 is reserved for issues the loop files).
 - summary: two lines a maintainer reads on the board.
 
 Hand back exactly:
