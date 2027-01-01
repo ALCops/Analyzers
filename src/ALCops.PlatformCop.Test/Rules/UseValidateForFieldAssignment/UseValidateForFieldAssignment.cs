@@ -393,5 +393,82 @@ namespace ALCops.PlatformCop.Test
                 equivalenceKey: nameof(UseValidateForFieldAssignmentCodeFixProvider),
                 scope: FixAllScope.Project);
         }
+
+        [Test]
+        public async Task HasDiagnosticOnReferencedPage(
+            [Values("ReferencedPageControlNamedVariable")] string testCase, [Values] bool packaged) =>
+            await AssertOnReferencedPage(nameof(HasDiagnostic), testCase, packaged, expected: true).ConfigureAwait(false);
+
+        [Test]
+        public async Task NoDiagnosticOnReferencedPage(
+            [Values("ReferencedPageControlRecSelf", "ReferencedPageControlBareSelf", "ReferencedPageControlThisRecSelf")] string testCase,
+            [Values] bool packaged) =>
+            await AssertOnReferencedPage(nameof(NoDiagnostic), testCase, packaged, expected: false).ConfigureAwait(false);
+
+        // The base page lives in another app: a workspace project (syntax of another compilation) or a package (no syntax).
+        private async Task AssertOnReferencedPage(string folder, string testCase, bool packaged, bool expected)
+        {
+            SkipTestIfVersionIsTooLow(
+                ["ReferencedPageControlThisRecSelf"],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
+                .ConfigureAwait(false);
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, folder, $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            if (packaged)
+            {
+                var markup = new CodeMarkup(code);
+                var diagnostics = await PackagedDependency.AnalyzeAsync(_analyzer, dependencyCode, markup.Code).ConfigureAwait(false);
+
+                Assert.That(
+                    diagnostics.Select(d => (d.Id, d.Location.SourceSpan)),
+                    Is.EquivalentTo(expected
+                        ? markup.AllLocators.Select(l => (DiagnosticIds.UseValidateForFieldAssignment, l.GetSpan()))
+                        : []));
+                return;
+            }
+
+            var fixture = RoslynFixtureFactory.Create<Analyzers.UseValidateForFieldAssignment>(
+                new AnalyzerTestFixtureConfig
+                {
+                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
+                });
+
+            fixture.NoException(new CodeMarkup(code).Code);
+            if (expected)
+                fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.UseValidateForFieldAssignment);
+            else
+                fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.UseValidateForFieldAssignment);
+        }
+
+        [Test]
+        [TestCase("ReferencedTableProcedureNamedValidate")]
+        [TestCase("ReferencedTableExtensionNamedValidate")]
+        public async Task NoFixWithDependencyProject(string testCase)
+        {
+            SkipTestIfVersionIsTooLow(
+                ["ReferencedTableExtensionNamedValidate"],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            var dependencyCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "DependencyProject", $"{testCase}.al"))
+                .ConfigureAwait(false);
+            var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
+                .ConfigureAwait(false);
+
+            var fixture = RoslynFixtureFactory.Create<UseValidateForFieldAssignmentCodeFixProvider>(
+                new CodeFixTestFixtureConfig
+                {
+                    AdditionalAnalyzers = [_analyzer],
+                    DependencyProjects = [new DependencyProject("DependencyApp", dependencyCode)]
+                });
+
+            fixture.NoCodeFix(code, DiagnosticDescriptors.UseValidateForFieldAssignment);
+        }
     }
 }
