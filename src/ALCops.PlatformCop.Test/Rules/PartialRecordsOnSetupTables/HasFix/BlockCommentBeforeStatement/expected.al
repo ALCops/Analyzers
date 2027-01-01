@@ -4,7 +4,7 @@ codeunit 50100 MyCodeunit
     var
         MySetup: Record MySetup;
     begin
-        /* one field */
+        /* one field */ 
         MySetup.Get();
         Message(MySetup.Description);
     end;

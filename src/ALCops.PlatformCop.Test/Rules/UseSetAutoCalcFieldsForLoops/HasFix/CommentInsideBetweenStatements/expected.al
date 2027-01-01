@@ -1,16 +1,18 @@
 codeunit 50100 MyCodeunit
 {
-    TableNo = MyTable;
-
-    trigger OnRun()
+    procedure MyProcedure()
+    var
+        MyTable: Record MyTable;
+        Total: Integer;
     begin
-        SetAutoCalcFields(MyFlowField);
-        if FindSet() then
+        MyTable.SetAutoCalcFields(MyFlowField);
+        if MyTable.FindSet() then
             repeat
-#if CLEAN25
-                Validate(Id);
-#endif
-            until Next() = 0;
+                Total += 1; 
+                /* inside */
+                Total += 2;
+                Total += MyTable.MyFlowField;
+            until MyTable.Next() = 0;
     end;
 }
 

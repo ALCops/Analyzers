@@ -5,12 +5,10 @@ codeunit 50100 MyCodeunit
         MyTable: Record MyTable;
         Total: Integer;
     begin
-        MyTable.SetAutoCalcFields(MyFlowField);
         if MyTable.FindSet() then
             repeat
-#if CLEAN25
-                MyTable.CalcFields(MyOtherFlowField);
-#endif
+                /// note
+                [|MyTable.CalcFields(MyFlowField)|] /* inside */;
                 Total += MyTable.MyFlowField;
             until MyTable.Next() = 0;
     end;
@@ -22,11 +20,6 @@ table 50100 MyTable
     {
         field(1; Id; Integer) { }
         field(2; MyFlowField; Integer)
-        {
-            FieldClass = FlowField;
-            CalcFormula = count(MyTable);
-        }
-        field(3; MyOtherFlowField; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = count(MyTable);
