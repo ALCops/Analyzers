@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -12,7 +13,6 @@ namespace ALCops.PlatformCop.CodeFixes;
 public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixProvider
 {
     private const string StrSubstNoMethodName = "StrSubstNo";
-    private static readonly string SetFilterMethodName = "SetFilter";
 
     private sealed class OperatorAndPlaceholderInFilterExpressionCodeAction : CodeAction.DocumentChangeAction
     {
@@ -47,112 +47,78 @@ public sealed class OperatorAndPlaceholderInFilterExpressionCodeFix : CodeFixPro
 
     private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        SyntaxNode node = syntaxRoot.FindNode(span);
-        ctx.RegisterCodeFix(CreateCodeAction(node, document, generateFixAll: true), ctx.Diagnostics[0]);
+        if (syntaxRoot.FindNode(span) is not LiteralExpressionSyntax filterLiteral
+            || !TryGetArgumentList(filterLiteral, out var argumentList))
+        {
+            return;
+        }
+
+        ctx.RegisterCodeFix(CreateCodeAction(syntaxRoot, argumentList, filterLiteral, document, generateFixAll: true), ctx.Diagnostics[0]);
     }
 
-    private static OperatorAndPlaceholderInFilterExpressionCodeAction CreateCodeAction(SyntaxNode node, Document document, bool generateFixAll)
+    private static OperatorAndPlaceholderInFilterExpressionCodeAction CreateCodeAction(SyntaxNode syntaxRoot, ArgumentListSyntax argumentList, LiteralExpressionSyntax filterLiteral, Document document, bool generateFixAll)
     {
         return new OperatorAndPlaceholderInFilterExpressionCodeAction(
             PlatformCopAnalyzers.OperatorAndPlaceholderInFilterExpressionCodeAction,
-            ct => WrapFilterExpressionInStrSubstNoMethod(document, node, ct),
+            _ => Task.FromResult(document.WithSyntaxRoot(
+                syntaxRoot.ReplaceNode(argumentList, WrapFilterExpressionInStrSubstNo(argumentList, filterLiteral)))),
             nameof(OperatorAndPlaceholderInFilterExpressionCodeFix),
             generateFixAll);
     }
 
-    private static async Task<Document> WrapFilterExpressionInStrSubstNoMethod(Document document, SyntaxNode node, CancellationToken cancellationToken)
+    /// <summary>
+    /// Finds the argument list of <c>SetFilter(Field, FilterLiteral, Value1 [, Value2...])</c>. Only the arguments are
+    /// inspected: the analyzer already bound the method, and its receiver can take any form.
+    /// </summary>
+    private static bool TryGetArgumentList(LiteralExpressionSyntax filterLiteral, [NotNullWhen(true)] out ArgumentListSyntax? argumentList)
     {
-        Task<SyntaxNode> syntaxRootTask = document.GetSyntaxRootAsync(cancellationToken);
+        SyntaxNode filterExpression = filterLiteral;
+        while (filterExpression.Parent is ParenthesizedExpressionSyntax parenthesized)
+            filterExpression = parenthesized;
 
-        if (node is not LiteralExpressionSyntax filterLiteral)
-            return document;
+        argumentList = filterExpression.Parent as ArgumentListSyntax;
 
-        if (!TryGetInvocation(filterLiteral, out InvocationExpressionSyntax invocation))
-            return document;
-
-        if (!IsSetFilterInvocation(invocation))
-            return document;
-
-        ArgumentListSyntax? argList = invocation.ArgumentList;
-        if (argList is null)
-            return document;
-
-        var args = argList.Arguments;
-
-        // Expect method SetFilter(Field, FilterLiteral, Param1 [, Param2...])
-        if (args.Count < 3)
-            return document;
-
-        // Build StrSubstNo(FilterLiteral, Param1, Param2, ...)
-        InvocationExpressionSyntax strSubstNoInvocation = CreateStrSubstNoInvocation(filterLiteral, args);
-
-        // Replace SetFilter call to: SetFilter(Field, StrSubstNo(...))
-        InvocationExpressionSyntax newInvocation = ReplaceSetFilterArguments(invocation, args[0], strSubstNoInvocation);
-
-        var root = await syntaxRootTask.ConfigureAwait(false);
-        if (root is null)
-            return document;
-
-        return document.WithSyntaxRoot(root.ReplaceNode(invocation, newInvocation));
-    }
-
-    private static InvocationExpressionSyntax CreateStrSubstNoInvocation(
-        LiteralExpressionSyntax filterLiteral,
-        SeparatedSyntaxList<CodeExpressionSyntax> originalArgs)
-    {
-        // StrSubstNo('<filter>', Param1, Param2, ...)
-        var separatedArgs = default(SeparatedSyntaxList<CodeExpressionSyntax>)
-            .Add(filterLiteral);
-
-        for (int i = 2; i < originalArgs.Count; i++)
-            separatedArgs = separatedArgs.Add(originalArgs[i]);
-
-        ArgumentListSyntax argumentList = SyntaxFactory.ArgumentList(separatedArgs);
-
-        return SyntaxFactory.InvocationExpression(
-            SyntaxFactory.IdentifierName(StrSubstNoMethodName),
-            argumentList);
-    }
-
-    private static InvocationExpressionSyntax ReplaceSetFilterArguments(
-        InvocationExpressionSyntax originalInvocation,
-        CodeExpressionSyntax firstArgument,
-        InvocationExpressionSyntax secondArgument)
-    {
-        var newArgs = default(SeparatedSyntaxList<CodeExpressionSyntax>)
-            .Add(firstArgument)
-            .Add(secondArgument);
-
-        ArgumentListSyntax newArgumentList = SyntaxFactory.ArgumentList(newArgs);
-
-        return originalInvocation.WithArgumentList(newArgumentList);
-    }
-
-    private static bool TryGetInvocation(SyntaxNode? node, out InvocationExpressionSyntax invocation)
-    {
-        SyntaxNode? current = node;
-
-        while (current is not null)
-        {
-            if (current is InvocationExpressionSyntax i)
-            {
-                invocation = i;
-                return true;
-            }
-
-            current = current.Parent;
-        }
-
-        invocation = null!;
-        return false;
-    }
-
-    private static bool IsSetFilterInvocation(InvocationExpressionSyntax invocation)
-    {
-        IdentifierNameSyntax identifierName = invocation.Expression.GetIdentifierNameSyntax();
-        if (identifierName is null)
+        // Without a value there is nothing for StrSubstNo to substitute.
+        if (argumentList is null || argumentList.Arguments.Count < 3 || argumentList.Arguments[1] != filterExpression)
             return false;
 
-        return SemanticFacts.IsSameName(identifierName.Identifier.Text, SetFilterMethodName);
+        // The closing parenthesis of StrSubstNo could end up in one branch of a conditional directive.
+        TextSpan span = argumentList.Span;
+        return !argumentList.DescendantTrivia().Any(trivia => trivia.IsDirective && span.Contains(trivia.Span));
+    }
+
+    // SetFilter(Field, FilterLiteral, Value1, ...) becomes SetFilter(Field, StrSubstNo(FilterLiteral, Value1, ...)).
+    // The original separators move along with the arguments, so comments and line breaks stay where they are.
+    // Parentheses around the literal end up around the StrSubstNo call.
+    private static ArgumentListSyntax WrapFilterExpressionInStrSubstNo(ArgumentListSyntax argumentList, LiteralExpressionSyntax filterLiteral)
+    {
+        var arguments = argumentList.Arguments;
+        var filterExpression = arguments[1];
+        var lastArgument = arguments[arguments.Count - 1];
+
+        var strSubstNoArguments = arguments.RemoveAt(0);
+        strSubstNoArguments = strSubstNoArguments.Replace(
+            strSubstNoArguments[0],
+            filterLiteral.WithLeadingTrivia(SyntaxFactory.TriviaList()));
+        strSubstNoArguments = strSubstNoArguments.Replace(
+            strSubstNoArguments[strSubstNoArguments.Count - 1],
+            strSubstNoArguments[strSubstNoArguments.Count - 1].WithTrailingTrivia(SyntaxFactory.TriviaList()));
+
+        var strSubstNoInvocation = SyntaxFactory.InvocationExpression(
+                SyntaxFactory.IdentifierName(StrSubstNoMethodName),
+                SyntaxFactory.ArgumentList(strSubstNoArguments))
+            .WithLeadingTrivia(filterLiteral.GetLeadingTrivia())
+            .WithTrailingTrivia(SyntaxFactory.TriviaList());
+
+        var newFilterExpression = filterExpression.ReplaceNode(filterLiteral, strSubstNoInvocation);
+        newFilterExpression = newFilterExpression.WithTrailingTrivia(
+            newFilterExpression.GetTrailingTrivia().AddRange(lastArgument.GetTrailingTrivia()));
+
+        var setFilterArguments = arguments;
+        while (setFilterArguments.Count > 2)
+            setFilterArguments = setFilterArguments.RemoveAt(setFilterArguments.Count - 1);
+
+        return argumentList.WithArguments(
+            setFilterArguments.Replace(setFilterArguments[1], newFilterExpression));
     }
 }
