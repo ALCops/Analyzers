@@ -57,7 +57,15 @@
       "Bash(gh api -X PATCH repos/ALCops/Analyzers/issues:*)",
       "Bash(gh api -X PATCH repos/ALCops/Analyzers/pulls:*)",
       "Bash(gh api repos/ALCops/alcops.dev/pulls:*)",
-      "Bash(gh api -X PATCH repos/ALCops/alcops.dev/pulls:*)"
+      "Bash(gh api -X PATCH repos/ALCops/alcops.dev/pulls:*)",
+      "Bash(git -C:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr close:*)",
+      "Bash(gh pr reopen:*)",
+      "Bash(gh run cancel:*)",
+      "Bash(gh run rerun:*)",
+      "Bash(gh label list:*)",
+      "Bash(pwsh -NoProfile -Command:*)"
     ],
     "deny": [
       "Bash(git push origin main:*)",
