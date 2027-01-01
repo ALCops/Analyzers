@@ -18,6 +18,9 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 {
     private const string SetAutoCalcFieldsMethodName = "SetAutoCalcFields";
 
+    private static readonly HashSet<string> SetAutoCalcFieldsMethods =
+        new(SemanticFacts.NameEqualityComparer) { SetAutoCalcFieldsMethodName };
+
     /// <summary>The built-in methods that can fetch the first record of a loop.</summary>
     private static readonly HashSet<string> FetchMethods = new(SemanticFacts.NameEqualityComparer)
     {
@@ -169,7 +172,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private static CalcFieldsCall? TryResolveCalcFields(
         SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        if (node is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } invocation
+        if (node is not InvocationExpressionSyntax invocation
             || invocation.ArgumentList is not { Arguments.Count: > 0 } argumentList)
         {
             return null;
@@ -185,8 +188,10 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             return null;
         }
 
-        ISymbol? variable = GetVariableSymbol(memberAccess.Expression, semanticModel, cancellationToken);
-        if (variable is null)
+        ISymbol? variable = GetCall(invocation, semanticModel, cancellationToken) is { } call
+            ? GetCalledRecord(call, semanticModel, cancellationToken)
+            : null;
+        if (variable is null || MayBeTemporaryAtRuntime(variable, statement))
             return null;
 
         StatementSyntax? target = FindInsertionTarget(invocation, variable, semanticModel, cancellationToken);
@@ -197,17 +202,73 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (HasDirectiveBetween(target, statement.Span.End))
             return null;
 
-        return new CalcFieldsCall(statement, memberAccess.Expression, argumentList, variable, target);
+        // A bare call in a with block only means this record inside that block.
+        CodeExpressionSyntax? receiver = (invocation.Expression as MemberAccessExpressionSyntax)?.Expression;
+        if (receiver is null && GetEnclosingWith(statement) != GetEnclosingWith(target))
+            return null;
+
+        return new CalcFieldsCall(statement, receiver, argumentList, variable, target);
     }
+
+    /// <summary>
+    /// Whether the record is a current record (identified by its table) that can be temporary without its type
+    /// saying so: in a table or table extension the caller decides, and the <c>Rec</c> of a page extension, a
+    /// request page, and a report or xmlport body is typed as a regular record even when its source table is
+    /// temporary. SetAutoCalcFields does nothing on a temporary record, so the fix would leave the fields
+    /// uncalculated. Only the <c>Rec</c> of a page itself carries the flag, which the analyzer checks.
+    /// </summary>
+    private static bool MayBeTemporaryAtRuntime(ISymbol variable, StatementSyntax statement) =>
+        variable is ITableTypeSymbol && statement.FirstAncestorOrSelf<PageSyntax>() is null;
 
     private static bool HasDirectiveBetween(StatementSyntax first, int end) =>
         first.SyntaxTree.GetRoot().DescendantTrivia(TextSpan.FromBounds(first.SpanStart, end))
             .Any(trivia => trivia.IsDirective);
 
-    private static ISymbol? GetVariableSymbol(
-        CodeExpressionSyntax expression, SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol
-            ?? semanticModel.GetOperation(expression, cancellationToken)?.GetSymbolSafe();
+    private static WithStatementSyntax? GetEnclosingWith(StatementSyntax statement) =>
+        statement.Parent?.FirstAncestorOrSelf<WithStatementSyntax>();
+
+    /// <summary>
+    /// The call at <paramref name="node"/> in any receiver form (<c>Rec.Next()</c>, <c>this.Next()</c>, <c>Next()</c>),
+    /// with or without parentheses, or a setter call (<c>Load := Value</c>). Null for the callee inside a call, so that
+    /// each call is found once. The callee of a setter call also binds as a call, but one without the argument.
+    /// </summary>
+    private static IInvocationExpression? GetCall(
+        SyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        bool isCall = node switch
+        {
+            InvocationExpressionSyntax or AssignmentStatementSyntax => true,
+            MemberAccessExpressionSyntax or IdentifierNameSyntax =>
+                (node.Parent as InvocationExpressionSyntax)?.Expression != node
+                && (node.Parent as AssignmentStatementSyntax)?.Target != node
+                && (node.Parent as MemberAccessExpressionSyntax)?.Name != node,
+            _ => false
+        };
+
+        return isCall ? semanticModel.GetOperation(node, cancellationToken) as IInvocationExpression : null;
+    }
+
+    /// <summary>
+    /// The record the call runs on. Inside a table the binder leaves the receiver of a bare call empty,
+    /// so the containing method supplies the table.
+    /// </summary>
+    private static ISymbol? GetCalledRecord(
+        IInvocationExpression call, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        ISymbol? containingMethod = call.Instance is null
+            && call.Syntax.FirstAncestorOrSelf<MethodOrTriggerDeclarationSyntax>() is { } declaration
+                ? semanticModel.GetDeclaredSymbol(declaration, cancellationToken)
+                : null;
+
+        return call.GetReceiverRecordSymbol(containingMethod);
+    }
+
+    private static bool IsCalledOn(IInvocationExpression call, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        GetCalledRecord(call, semanticModel, cancellationToken) is { } record && variable.Equals(record);
+
+    private static bool IsBuiltIn(IInvocationExpression call) =>
+        call.TargetMethod.MethodKind == EnumProvider.MethodKind.BuiltInMethod;
 
     /// <summary>
     /// Finds the SetAutoCalcFields call on the same variable that always runs before the insertion target:
@@ -235,8 +296,8 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 if (MayResetAutoCalcFields(siblings[i], call.Variable, semanticModel, cancellationToken))
                     return null;
 
-                if (siblings[i] is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax memberAccess } } statement
-                    && IsSetAutoCalcFields(memberAccess, call.Variable, semanticModel, cancellationToken))
+                if (siblings[i] is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation } statement
+                    && IsMethodOnVariable(invocation, SetAutoCalcFieldsMethods, call.Variable, semanticModel, cancellationToken))
                 {
                     return statement.ContainsDirectives || HasDirectiveBetween(statement, call.Target.SpanStart)
                         ? null
@@ -261,35 +322,21 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private static bool ResetsAutoCalcFields(
         SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
-        switch (node)
-        {
-            case InvocationExpressionSyntax { ArgumentList.Arguments: { Count: 1 } arguments } invocation:
-                return semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol method
-                    && method.MethodKind == EnumProvider.MethodKind.BuiltInMethod
-                    && SemanticFacts.IsSameName(method.Name, "Clear")
-                    && IsVariable(arguments[0], variable, semanticModel, cancellationToken);
+        if (node is AssignmentStatementSyntax assignment)
+            return IsVariable(semanticModel.GetOperation(assignment.Target, cancellationToken), variable);
 
-            case MemberAccessExpressionSyntax memberAccess:
-                return memberAccess.Parent is not InvocationExpressionSyntax { ArgumentList.Arguments.Count: > 0 }
-                    && IsSetAutoCalcFields(memberAccess, variable, semanticModel, cancellationToken);
+        if (GetCall(node, semanticModel, cancellationToken) is not { } call || !IsBuiltIn(call))
+            return false;
 
-            case AssignmentStatementSyntax assignment:
-                return IsVariable(assignment.Target, variable, semanticModel, cancellationToken);
+        if (SemanticFacts.IsSameName(call.TargetMethod.Name, "Clear"))
+            return call.Arguments.Length == 1 && IsVariable(call.Arguments[0].Value, variable);
 
-            default:
-                return false;
-        }
+        return call.Arguments.Length == 0
+            && IsMethodOnVariable(node, SetAutoCalcFieldsMethods, variable, semanticModel, cancellationToken);
     }
 
-    private static bool IsSetAutoCalcFields(MemberAccessExpressionSyntax memberAccess, ISymbol variable,
-        SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        memberAccess.Name.Identifier.ValueText is { } methodName
-            && SemanticFacts.IsSameName(methodName, SetAutoCalcFieldsMethodName)
-            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken);
-
-    private static bool IsVariable(CodeExpressionSyntax expression, ISymbol variable,
-        SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        GetVariableSymbol(expression, semanticModel, cancellationToken) is { } symbol && variable.Equals(symbol);
+    private static bool IsVariable(IOperation? operation, ISymbol variable) =>
+        operation?.GetRecordSymbol() is { } symbol && variable.Equals(symbol);
 
     private static bool IsSameField(CodeExpressionSyntax left, CodeExpressionSyntax right,
         SemanticModel semanticModel, CancellationToken cancellationToken)
@@ -305,12 +352,13 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     }
 
     private static ExpressionStatementSyntax BuildSetAutoCalcFieldsStatement(SetAutoCalcFieldsEdit edit) =>
-        // Reuse the receiver expression, so qualified receivers like 'this.Job' keep their spelling.
+        // Reuse the receiver expression, so qualified receivers like 'this.Job' keep their spelling and a
+        // bare call stays bare.
         // The elastic marker makes the CodeAction formatter indent the inserted statement; source
         // nodes lack the elastic trivia that factory tokens carry.
         WithArguments(
             SyntaxFactoryHelper.MemberInvocationStatement(
-                edit.Receiver.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
+                edit.Receiver?.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.ElasticMarker),
                 SetAutoCalcFieldsMethodName,
                 Enumerable.Empty<CodeExpressionSyntax>()),
             edit);
@@ -464,15 +512,18 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// <summary>
     /// Finds the statement that fetches the first record of the loop, because SetAutoCalcFields must run
     /// before it to take effect. Walks outward from the loop: back over the preceding siblings, then the
-    /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
-    /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
-    /// one. Null when nothing fetches the record, as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
-    /// or when the list may be reset between the fetch and the loop.
+    /// statement around them, up to the method body. Null when no built-in method fetches the record on every path,
+    /// as in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem), or when the list may be reset
+    /// or the record positioned by other means between the fetch and the loop. Without a certain fetch, the caller
+    /// may have positioned the record before any call inserted here. A local has no such caller: when nothing else
+    /// positions it, a fetch that may not run (in a branch, or in a procedure that can fetch it) is enough, and the
+    /// earliest one is used.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
         ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         StatementSyntax? possibleTarget = null;
+        bool isLocal = variable.Kind == EnumProvider.SymbolKind.LocalVariable && !variable.IsSynthesized;
         StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
             .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
 
@@ -489,26 +540,32 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             SyntaxList<StatementSyntax> siblings = GetSiblings(current);
             for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
             {
-                List<SyntaxNode> fetches = siblings[i].DescendantNodes()
+                List<SyntaxNode> fetches = siblings[i].DescendantNodesAndSelf()
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
+
+                if (MayPosition(siblings[i], variable, semanticModel, cancellationToken))
+                    return null;
 
                 if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
                     return fetches.Count > 0 ? null : possibleTarget;
 
-                if (fetches.Any(node => IsCertainFetch(node, siblings[i])))
+                if (fetches.Any(node => IsCertainFetch(node, siblings[i], semanticModel, cancellationToken)))
                     return siblings[i];
 
-                if (fetches.Count > 0)
+                if (isLocal && fetches.Count > 0)
                     possibleTarget = siblings[i];
             }
 
             StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
 
-            // A reset later in an enclosing loop runs before the next iteration.
-            if (enclosing is not null && IsLoop(enclosing)
-                && MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
+            // What comes later in an enclosing loop runs before the next iteration.
+            if (enclosing is not null && IsLoop(enclosing))
             {
-                return possibleTarget;
+                if (MayPosition(enclosing, variable, semanticModel, cancellationToken))
+                    return null;
+
+                if (MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
+                    return possibleTarget;
             }
 
             if (enclosing is IfStatementSyntax or WhileStatementSyntax)
@@ -519,10 +576,10 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 List<SyntaxNode> fetches = condition.DescendantNodesAndSelf()
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
 
-                if (fetches.Any(node => IsCertainFetch(node, enclosing)))
+                if (fetches.Any(node => IsCertainFetch(node, enclosing, semanticModel, cancellationToken)))
                     return InsertableOrNull(enclosing);
 
-                if (fetches.Count > 0)
+                if (isLocal && fetches.Count > 0)
                     possibleTarget = InsertableOrNull(enclosing);
             }
 
@@ -531,6 +588,33 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
         return possibleTarget;
     }
+
+    /// <summary>
+    /// Whether the statement may put the record on a row without a fetch: an assignment to it,
+    /// <c>Rec.Copy(Other)</c>, or <c>RecordRef.SetTable(Rec)</c>. A SetAutoCalcFields call in front of a later
+    /// procedure call is then too late for that row.
+    /// </summary>
+    private static bool MayPosition(StatementSyntax statement, ISymbol variable,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        statement.DescendantNodesAndSelf().Any(node =>
+        {
+            if (node is AssignmentStatementSyntax assignment
+                && IsVariable(semanticModel.GetOperation(assignment.Target, cancellationToken), variable))
+            {
+                return true;
+            }
+
+            if (GetCall(node, semanticModel, cancellationToken) is not { } call || !IsBuiltIn(call))
+                return false;
+
+            if (SemanticFacts.IsSameName(call.TargetMethod.Name, "Copy"))
+                return IsCalledOn(call, variable, semanticModel, cancellationToken);
+
+            return SemanticFacts.IsSameName(call.TargetMethod.Name, "SetTable")
+                && call.Instance?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef
+                && call.Arguments.Length > 0
+                && IsVariable(call.Arguments[0].Value, variable);
+        });
 
     /// <summary>
     /// Returns the statement when a call can be inserted before it, directly or by wrapping it in begin..end.
@@ -566,36 +650,30 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         if (IsMethodOnVariable(node, FetchMethods, variable, semanticModel, cancellationToken))
             return true;
 
-        if (node is not InvocationExpressionSyntax invocation
-            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol method
-            || method.MethodKind == EnumProvider.MethodKind.BuiltInMethod)
-        {
+        if (GetCall(node, semanticModel, cancellationToken) is not { } call || IsBuiltIn(call))
             return false;
-        }
 
-        if (invocation.Expression is MemberAccessExpressionSyntax memberAccess
-            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken))
-        {
-            return true;
-        }
-
-        SeparatedSyntaxList<CodeExpressionSyntax> arguments = invocation.ArgumentList.Arguments;
-        return method.Parameters.Where((parameter, index) => parameter.IsVar
-            && index < arguments.Count
-            && IsVariable(arguments[index], variable, semanticModel, cancellationToken)).Any();
+        return IsCalledOn(call, variable, semanticModel, cancellationToken)
+            || call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
+                && index < call.Arguments.Length
+                && IsVariable(call.Arguments[index].Value, variable)).Any();
     }
 
-    // A built-in method that is not in a nested statement always runs with the statement.
-    private static bool IsCertainFetch(SyntaxNode fetch, StatementSyntax statement) =>
-        fetch is MemberAccessExpressionSyntax && fetch.FirstAncestorOrSelf<StatementSyntax>() == statement;
+    // A built-in method that is not in a nested statement or a conditional expression always runs with the statement.
+    private static bool IsCertainFetch(SyntaxNode fetch, StatementSyntax statement,
+        SemanticModel semanticModel, CancellationToken cancellationToken) =>
+        fetch.FirstAncestorOrSelf<StatementSyntax>() == statement
+            && !fetch.Ancestors().TakeWhile(node => node != statement)
+                .Any(node => node.Kind == EnumProvider.SyntaxKind.ConditionalExpression)
+            && GetCall(fetch, semanticModel, cancellationToken) is { } call
+            && IsBuiltIn(call);
 
-    // Matches the member access, so a call without parentheses is found as well.
     private static bool IsMethodOnVariable(SyntaxNode node, HashSet<string> methodNames, ISymbol variable,
         SemanticModel semanticModel, CancellationToken cancellationToken) =>
-        node is MemberAccessExpressionSyntax memberAccess
-            && memberAccess.Name.Identifier.ValueText is { } methodName
-            && methodNames.Contains(methodName)
-            && IsVariable(memberAccess.Expression, variable, semanticModel, cancellationToken);
+        GetCall(node, semanticModel, cancellationToken) is { } call
+            && IsBuiltIn(call)
+            && methodNames.Contains(call.TargetMethod.Name)
+            && IsCalledOn(call, variable, semanticModel, cancellationToken);
 
     private static SyntaxList<StatementSyntax> GetSiblings(StatementSyntax statement) => statement.Parent switch
     {
@@ -608,12 +686,13 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     private sealed class CalcFieldsCall
     {
         public ExpressionStatementSyntax Statement { get; }
-        public CodeExpressionSyntax Receiver { get; }
+        /// <summary>The receiver as written, or null for a bare call.</summary>
+        public CodeExpressionSyntax? Receiver { get; }
         public ArgumentListSyntax Arguments { get; }
         public ISymbol Variable { get; }
         public StatementSyntax Target { get; }
 
-        public CalcFieldsCall(ExpressionStatementSyntax statement, CodeExpressionSyntax receiver,
+        public CalcFieldsCall(ExpressionStatementSyntax statement, CodeExpressionSyntax? receiver,
             ArgumentListSyntax arguments, ISymbol variable, StatementSyntax target)
         {
             Statement = statement;
@@ -635,7 +714,8 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
         public StatementSyntax Destination { get; }
         public ISymbol Variable { get; }
-        public CodeExpressionSyntax Receiver { get; }
+        /// <summary>The receiver as written, or null for a bare call.</summary>
+        public CodeExpressionSyntax? Receiver { get; }
         public ArgumentListSyntax? ExistingArguments { get; }
         public ArgumentListSyntax? Arguments { get; private set; }
 

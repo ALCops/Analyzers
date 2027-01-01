@@ -64,6 +64,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 
 ## Test notes
 
+- Bare calls in a field trigger of a singleton setup table are reported like in a procedure: `BareSelfInFieldTrigger` (`HasDiagnostic/`).
 - The `this` and conditional-expression fixtures are gated on runtime 14.0, the tableextension fixtures on 13.0.
 - `Message/` holds one unmarked fixture per message variant; the test asserts the full text and that several reads give one diagnostic.
 - `HasFix` passes the id string to `TestCodeFix` instead of the descriptor: only the string overloads select the action by title, and the title is part of the assertion.

@@ -105,6 +105,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TableExt_NamespaceCasingMismatch")]
         [TestCase("InvocationBareSelfInTableExtension")]
         [TestCase("InvocationThisSelfInTable")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("InvocationBareSelfInTable")]
         [TestCase("InvocationRecSelfInTableExtension")]
         [TestCase("InvocationThisSelfInTableExtension")]

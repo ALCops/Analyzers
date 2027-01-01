@@ -43,6 +43,7 @@ public class RecordGetProcedureArguments : NavCodeAnalysisBase
     [TestCase("RecordGetSetupTableNoArgumentsProvided")]
     [TestCase("RecordGetXmlPortTableElement")]
     [TestCase("GetRecSelf")]
+    [TestCase("BareSelfInFieldTrigger")]
     [TestCase("GetBareSelf")]
     [TestCase("GetThisSelf")]
     [TestCase("GetRecSelfInTableExtension")]

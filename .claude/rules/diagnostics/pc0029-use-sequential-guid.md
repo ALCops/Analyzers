@@ -57,6 +57,7 @@ Registers code-block actions from CompilationStart on method/trigger bodies, cap
 
 ## Test notes
 
+- A bare field write and a bare `Validate` in a field trigger of a table are reported like in a procedure: `BareSelfInFieldTrigger` (`HasDiagnostic/`).
 - Every test method calls `RequireMinimumVersion("16.0")` because `CreateSequentialGuid()` must compile in the HasFix expected output and in the `AlreadySequentialGuid` NoDiagnostic fixture.
 - `NoDiagnosticWithDependencyProject` declares the callee in a `DependencyProjects` app (fixture under `DependencyProject/`) and asserts `NoException` as well as `NoDiagnosticAtAllMarkers`: the failure mode is an exception on the foreign tree, which surfaces as `AD0001` and is invisible to the marker assertion.
 - The HasDiagnostic set covers every `Rec` origin and receiver form of `receiver-forms.md` (table trigger and procedure, tableextension, page, pageextension, request page, report and xmlport via request page, report dataitem, `TableNo` `OnRun`), plus tables without a `keys` section and a namespaced file with a fully qualified record type; the NoDiagnostic set pins the temporary check through a page `Rec` and a non-key field of a table without a `keys` section.

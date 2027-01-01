@@ -108,6 +108,7 @@ namespace ALCops.ApplicationCop.Test
         [TestCase("MethodWithoutParenthesesIsEmpty")]
         [TestCase("MethodWithoutParenthesesChained")]
         [TestCase("ThisKeywordSelfAccess")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("ImplicitSelfBareCall")]
         [TestCase("RecordRefParameterModify")]
         [TestCase("RecordRefLocalVarFind")]
