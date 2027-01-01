@@ -34,7 +34,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | `if` and `case` branches are walked from the same state and merged with a union | A call in one branch must not pair with a read in the exclusive one, while a call in one branch does reach a read after the join. Loops are a single pass without a fixed point |
 | `exit` and the flow-terminating built-ins (`Error`, `FieldError`, via Common `FlowTerminatingBuiltIns`) drop the pending calls | No read after them is on the same path, so `if X then begin V.SetLoadFields(A); Error('x'); end; V.Get();` must stay quiet. A collectible `Error(ErrorInfo)` or an `asserterror` can continue; treating them as terminating only makes the rule quieter |
 | Receivers are matched by symbol. Inside a table or tableextension the bare form, `Rec` and `this` are normalized to the table symbol | The three forms bind to different symbols for one instance, so symbol equality alone would not pair `Rec.SetLoadFields(...)` with `Get()`. They are object-scope, so they count as globals: singleton only |
-| Names inside expressions the SDK walker skips (`is`, `as`, conditional) count as a hand-off | The walker never sees a `Next` or an argument in there; on a reference table that would be a false positive |
+| Names inside expressions the SDK walker skips (`is`, `as`, conditional) count as a hand-off | The walker never sees a `Next` or an argument in there; on a reference table that would be a false positive. References to a variable, data item or xmlport element are leaves and do not count: the walker reports them the same way, and the receiver inserted for a bare call in a data item trigger spans the whole data item, so its names would silence every reference-table variable in the trigger |
 | PC0031 may report the same call; neither suppresses the other | The findings are independent (a full-field write after the read, and the table being cached), and both fixes remove the same statement |
 | Locked reads (`LockTable()`, `ReadIsolation`) are reported like any other read | The private cache does not change that the table has one or a few rows, and the saving of a narrower column list on a single locked row is below measurement |
 | Severity Info, category Performance, enabled by default, not configurable | Each site costs little and Microsoft's own Base App uses the pattern, so it is advice rather than an error |
@@ -76,7 +76,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `Partial
 | Xmlport table element, `this.<Element>` | n/a (AL0161) | | n/a | |
 | Element of a record array | known limitation | `ArrayElement` | n/a | |
 
-On a reference table only a local variable is reported (`ReferenceCodeGet`; namespaced and fully qualified: `ReferenceSetupNamespaceFindSet`). Every other form is by design not reported: `ReferenceGlobalVariable`, `ReferenceThisQualifiedGlobal`, `ReferenceRecSelf`, `ReferenceBareSelf`, `ReferenceOnRunRec`, `ReferenceXmlPortElement`, `ParameterVariable`.
+On a reference table only a local variable is reported (`ReferenceCodeGet`; namespaced and fully qualified: `ReferenceSetupNamespaceFindSet`; beside a bare call or field of the data item in its trigger: `ReferenceBesideBareDataItemCall`, `ReferenceBesideBareCallInReportExtensionModify`). Every other form is by design not reported: `ReferenceGlobalVariable`, `ReferenceThisQualifiedGlobal`, `ReferenceRecSelf`, `ReferenceBareSelf`, `ReferenceOnRunRec`, `ReferenceXmlPortElement`, `ParameterVariable`.
 
 **Not pinned:**
 
@@ -110,6 +110,7 @@ On a reference table only a local variable is reported (`ReferenceCodeGet`; name
 ## SDK facts
 
 - `GetSymbolSafe()` returns null for an xmlport table element, because the SDK's `GetSymbol()` has no case for `OperationKind.XmlPortDataItemAccess`; `IXmlPortNodeAccess.XmlPortNodeSymbol` (present from the 12.0 floor) identifies it. A report data item does have a symbol there, so the rule excludes it by symbol kind.
+- The SDK `OperationWalker` has no override for `IReportDataItemAccess` and `IXmlPortNodeAccess`, so both reach `DefaultVisit`. The `IReportDataItemAccess` the binder inserts for a bare call or field has the whole data item (or the whole `modify` block of a reportextension) as its `Syntax`.
 - The element's record type carries the `Temporary` flag of `UseTemporary`, unlike the synthesized `Rec` forms in Known issues.
 
 ## Test notes

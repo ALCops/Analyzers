@@ -293,9 +293,13 @@ public sealed class PartialRecordsOnSetupTables : DiagnosticAnalyzer
         /// </summary>
         public override void DefaultVisit(IOperation operation)
         {
-            // A variable reference is a leaf, not a skipped expression.
-            if (operation.Syntax is null || operation is ILocalReferenceExpression or IGlobalReferenceExpression)
+            // A variable, data item or xmlport element reference is a leaf, not a skipped expression. The receiver the
+            // binder inserts for a bare call in a data item trigger has the whole data item as its syntax.
+            if (operation.Syntax is null || operation is ILocalReferenceExpression or IGlobalReferenceExpression
+                or IReportDataItemAccess or IXmlPortNodeAccess)
+            {
                 return;
+            }
 
             foreach (var identifier in operation.Syntax.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
