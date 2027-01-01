@@ -52,16 +52,14 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
             return;
         }
 
-        // An embedded single statement cannot be removed without rewriting its parent, and a
-        // directive in the statement's trivia would be deleted with it.
-        if (!statement.IsInStatementList() || statement.ContainsDirectives)
+        if (!statement.CanBeRemoved())
             return;
 
         context.RegisterCodeFix(
             new PartialRecordsOnSetupTablesCodeAction(
                 string.Format(CultureInfo.InvariantCulture, PlatformCopAnalyzers.PartialRecordsOnSetupTablesCodeAction,
                     GetMethodName(statement)),
-                ct => RemoveStatement(document, statement, ct),
+                ct => document.RemoveStatementAsync(statement, ct),
                 nameof(PartialRecordsOnSetupTablesCodeFixProvider),
                 generateFixAll: true),
             context.Diagnostics[0]);
@@ -80,13 +78,5 @@ public sealed class PartialRecordsOnSetupTablesCodeFixProvider : CodeFixProvider
         }
 
         return "SetLoadFields";
-    }
-
-    private static async Task<Document> RemoveStatement(
-        Document document, ExpressionStatementSyntax statement, CancellationToken cancellationToken)
-    {
-        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        var newRoot = root?.RemoveNode(statement, SyntaxRemoveOptions.KeepNoTrivia);
-        return newRoot is null ? document : document.WithSyntaxRoot(newRoot);
     }
 }
