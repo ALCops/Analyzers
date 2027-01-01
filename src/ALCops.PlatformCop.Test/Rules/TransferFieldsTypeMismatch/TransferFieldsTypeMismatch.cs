@@ -61,6 +61,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TableExtensionTypeWithTypeLength")]
         [TestCase("InvocationBareSelfInTableExtension")]
         [TestCase("InvocationThisSelfInTable")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("InvocationBareSelfInTable")]
         [TestCase("InvocationRecSelfInTableExtension")]
         [TestCase("InvocationThisSelfInTableExtension")]

@@ -64,6 +64,7 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("SafeMethods")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("OutsideTryFunction")]
         [TestCase("ObsoleteTryFunction")]
         [TestCase("TemporaryRecord")]
