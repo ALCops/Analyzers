@@ -206,6 +206,9 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("TwoProcedureCallsBeforeLoop")]
     [TestCase("ProcedureCallThenConditionProcedure")]
     [TestCase("LocalFetchedByOwnProcedure")]
+    [TestCase("OnRunRecFetchAfterBranch")]
+    [TestCase("LocalAssignedBeforeFetch")]
+    [TestCase("LocalFetchInConditionalExpression")]
     [TestCase("FetchTwoLevelsUp")]
     [TestCase("FetchBeforeEnclosingBlock")]
     [TestCase("FetchInsideBranchOfSibling")]
@@ -257,13 +260,14 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     {
         SkipTestIfVersionIsTooLow(
             [
+                "LocalFetchInConditionalExpression",
                 "PageThisRec",
                 "ThisQualifiedGlobalBesideLocalExistingCall",
                 "ThisQualifiedGlobalVariable"
             ],
             testCase,
             "14.0",
-            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+            "The 'this' self-reference keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
 
         var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
             .ConfigureAwait(false);
@@ -404,6 +408,15 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ParameterOwnProcedureBeforeLoop")]
     [TestCase("ParameterFetchInVarProcedureBeforeLoop")]
     [TestCase("ParameterFetchedByOwnProcedure")]
+    [TestCase("OnRunRecFetchInBranch")]
+    [TestCase("OnRunRecFetchInCaseBranch")]
+    [TestCase("ParameterFetchInConditionalExpression")]
+    [TestCase("GlobalFetchInBranch")]
+    [TestCase("LocalAssignedBeforeOwnProcedure")]
+    [TestCase("LocalCopiedBeforeOwnProcedure")]
+    [TestCase("LocalSetTableBeforeOwnProcedure")]
+    [TestCase("LocalAssignedBeforeConditionalFetch")]
+    [TestCase("LocalAssignedInLoopAroundTarget")]
     [TestCase("ParameterOwnProcedurePropertySyntaxBeforeLoop")]
     [TestCase("ThisSelfOwnProcedureBeforeLoop")]
     [TestCase("BareSelfOwnProcedureBeforeLoop")]
@@ -414,6 +427,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     {
         SkipTestIfVersionIsTooLow(
             [
+                "ParameterFetchInConditionalExpression",
                 "RequestPageThisRec",
                 "ThisSelf",
                 "ThisSelfInTableExtension",
@@ -421,7 +435,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
             ],
             testCase,
             "14.0",
-            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+            "The 'this' self-reference keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
 
         SkipTestIfVersionIsTooLow(
             [
