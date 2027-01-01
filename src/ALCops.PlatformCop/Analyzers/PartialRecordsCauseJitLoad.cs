@@ -7,7 +7,6 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Semantics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
-using Microsoft.Dynamics.Nav.CodeAnalysis.Utilities;
 
 namespace ALCops.PlatformCop.Analyzers;
 
@@ -18,6 +17,13 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         .Union(ImmutableHashSet.Create(SemanticFacts.NameEqualityComparer, "FindSet"));
 
     private static readonly ImmutableHashSet<string> LoadFieldsMethods = RecordMethodClassification.LoadFieldsMethods;
+
+    /// <summary>
+    /// Methods that leave the receiver without partial-records state. Open, Close and GetTable exist on
+    /// RecordRef only: the variable no longer refers to the record that was partially loaded.
+    /// </summary>
+    private static readonly ImmutableHashSet<string> ReinitializingMethods =
+        ImmutableHashSet.Create(SemanticFacts.NameEqualityComparer, "Reset", "Open", "Close", "GetTable");
 
     private static readonly ImmutableHashSet<string> WriteMethods = RecordMethodClassification.WriteMethods;
 
@@ -208,6 +214,20 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
             base.VisitInvocationExpression(operation);
         }
 
+        public override void VisitAssignmentStatement(IAssignmentStatement operation)
+        {
+            base.VisitAssignmentStatement(operation);
+
+            // Assigning a Record copies the buffer. Assigning a RecordRef makes both variables (the target can
+            // be a Variant) refer to one table instance: a RecordRef target leaves its own, and the source can
+            // now be reset through the target.
+            if (operation.Target?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef)
+                ResetLocalVariable(operation.Target);
+
+            if (operation.Value?.UnwrapConversions().Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef)
+                ResetLocalVariable(operation.Value);
+        }
+
         #region Control flow overrides
 
         /// <summary>
@@ -300,6 +320,10 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
         public override void VisitForEachLoopStatement(IForEachLoopStatement operation)
         {
             Visit(operation.Expression);
+
+            // Each iteration points the variable at the next element, like an assignment. Only RecordRef is
+            // both tracked and allowed as an element type. The reset also covers an empty collection.
+            ResetLocalVariable(operation.IterationVariable);
             VisitConditionalLoopBody(operation.Body);
         }
 
@@ -380,7 +404,7 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 HandleLoadFieldsMethod(operation, flowFlags, methodName);
             else if (WriteMethods.Contains(methodName))
                 HandleWriteMethod(name, flowFlags, methodName);
-            else if (SemanticFacts.IsSameName(methodName, "Reset"))
+            else if (ReinitializingMethods.Contains(methodName))
                 flowFlags.ResetFlags();
         }
 
@@ -441,28 +465,26 @@ public sealed class PartialRecordsCauseJitLoad : DiagnosticAnalyzer
                 if (!isBuiltIn && argument.Parameter is { IsVar: false, ParameterType: IRecordTypeSymbol })
                     continue;
 
-                var name = GetVariableNameFromOperation(argument.Value);
-                if (name is not null && _flowState.TryGetValue(name, out var flags))
-                    flags.ResetFlags();
+                ResetLocalVariable(argument.Value);
             }
+        }
+
+        private void ResetLocalVariable(IOperation? value)
+        {
+            if (GetLocalVariableName(value) is { } name && _flowState.TryGetValue(name, out var flags))
+                flags.ResetFlags();
         }
 
         #endregion
 
-        private static string? GetVariableNameFromOperation(IOperation? value)
+        /// <summary>
+        /// Name of the local variable an expression references, or null. Resolved by binding: a bare identifier
+        /// that spells the local's name can be a field, in a <c>with</c> block or as a field argument.
+        /// </summary>
+        private static string? GetLocalVariableName(IOperation? value)
         {
-            if (value is IConversionExpression conversion)
-            {
-                if (conversion.Syntax is IdentifierNameSyntax convIdent)
-                    return convIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-                value = conversion.Operand;
-            }
-
-            if (value?.Syntax is IdentifierNameSyntax directIdent)
-                return directIdent.Identifier.ValueText?.UnquoteIdentifier();
-
-            return null;
+            var symbol = value?.UnwrapConversions().GetSymbolSafe();
+            return symbol?.Kind == EnumProvider.SymbolKind.LocalVariable ? symbol.Name : null;
         }
     }
 }

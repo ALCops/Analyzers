@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ALCops.Common.Extensions;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -48,10 +49,17 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     private static void RegisterInstanceCodeFix(
         CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        SyntaxNode node = syntaxRoot.FindNode(span);
+        // The call must be the whole statement: used as a condition or argument, its result matters.
+        if (syntaxRoot.FindNode(span, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } statement ||
+            statement.Expression.Span != span)
+        {
+            return;
+        }
 
-        var statement = node.FirstAncestorOrSelf<ExpressionStatementSyntax>();
-        if (statement is null)
+        // An embedded single statement cannot be removed without rewriting its parent, and a
+        // directive in the statement's trivia would be deleted with it.
+        if (!statement.IsInStatementList() || statement.ContainsDirectives)
             return;
 
         ctx.RegisterCodeFix(
