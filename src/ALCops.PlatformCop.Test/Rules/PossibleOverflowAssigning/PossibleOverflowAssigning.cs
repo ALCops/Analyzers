@@ -77,6 +77,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("GetMethodParenthesizedLengthFromCall")]
         [TestCase("ValidateNestedTextBuiltInsInConcatenation")]
         [TestCase("ValidateTextBuiltInArguments")]
+        [TestCase("LengthFromStrLenBareSelf")]
+        [TestCase("LengthFromStrLenInConcatenation")]
+        [TestCase("LengthFromStrLenNamedVariable")]
+        [TestCase("LengthFromStrLenRecSelf")]
+        [TestCase("LengthFromStrLenThisSelf")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -94,6 +99,7 @@ namespace ALCops.PlatformCop.Test
             SkipTestIfVersionIsTooLow(
                 ["GetMethodBigIntegerThisSelf",
                  "GetMethodThisSelf",
+                 "LengthFromStrLenThisSelf",
                  "RecordAccessPageThisRec",
                  "RecordAccessRequestPageThisRec",
                  "RecordAccessThisSelf",
@@ -129,10 +135,15 @@ namespace ALCops.PlatformCop.Test
         [TestCase("SetFilterFieldRefFilterVariable")]
         [TestCase("ParenthesizedLengthArgument")]
         [TestCase("NestedTextBuiltIns")]
+        [TestCase("LengthFromStrLenBareSelf")]
+        [TestCase("LengthFromStrLenNamedVariable")]
+        [TestCase("LengthFromStrLenRecSelf")]
+        [TestCase("LengthFromStrLenThisSelf")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
-                ["RecordAccessFittingValueThisSelf"],
+                ["LengthFromStrLenThisSelf",
+                 "RecordAccessFittingValueThisSelf"],
                 testCase,
                 "14.0",
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
