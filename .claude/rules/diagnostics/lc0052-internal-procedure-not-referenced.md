@@ -20,7 +20,7 @@ Registers one `CompilationAction`; main type `MethodSymbolAnalyzer`, which colle
 | One `CompilationAction` that walks every syntax tree, instead of per-declaration callbacks | A reference can sit in any file, and per-declaration callbacks are skipped by the host's partial-analysis pass, so an accumulator across callbacks would report false positives. |
 | References are counted when `GetSymbolInfo` resolves the identifier to an `IMethodSymbol`, with a case-insensitive name pre-filter in front | Name matching alone would count same-named variables, fields, and methods of other objects as references; the pre-filter keeps the binding cost to identifiers that can matter. |
 | The method-name pre-filter unquotes the syntax `ValueText` before comparing it with `ISymbol.Name` | AL identifiers that need quotes (`"My Procedure"`) keep them in `ValueText` but not in the symbol name, so a raw comparison skips every quoted reference (LC0052 false positive). See `.claude/rules/symbol-resolution.md`. |
-| LC0053's same-object check compares locations: the procedure's `DeclaringSyntaxReference` must lie in the current tree, inside the enclosing object's span | It needs no lookup and does not depend on object names, which are unique only within a namespace across apps: an object of a dependency that declares this app a friend (`internalsVisibleTo`) can share the name and kind of the calling object. Rejected: `SemanticModel.GetDeclaredSymbol` on the object syntax, which scans the whole namespace for a quoted object name (see SDK facts). |
+| LC0053's same-object check compares locations: the procedure's `DeclaringSyntaxReference` must lie in the current tree, inside the enclosing object's span | It needs no symbol lookup. Its verdict differs from a name-and-kind comparison only in code that fails with AL0197 (two same-named objects of one kind in one app), because the candidate check leaves only this app's procedures and their object names are unique per kind. Rejected: `SemanticModel.GetDeclaredSymbol` on the object syntax, which scans the whole namespace for a quoted object name (see SDK facts). |
 | A resolved procedure counts only when it was collected as a candidate | The pre-filter compares names, so it lets through an excluded procedure that shares its name with a candidate; without this check LC0053 would report a procedure the rule excludes. |
 | A reference inside the referenced procedure's own declaration does not count | Recursion does not make a procedure reachable: one that only calls itself is dead code, so it gets LC0052 and not LC0053. |
 | The receiver is never inspected: every reference is the procedure's identifier, whatever stands before the dot | `GetSymbolInfo` on the name binds the same method for a variable, `Rec`, a bare call, `this`, a data item and an xmlport element, so no form needs its own branch. |
@@ -45,7 +45,7 @@ Called from another object:
 | Named record variable | ok, `CallNamedVariable` | ok, `CallNamedVariable` |
 | Named codeunit variable | ok, `PropertySyntaxGetter` (no parentheses) | ok, `UsedInOtherObjectOnly`, `UsedInBoth` |
 | Namespaced, fully qualified type | ok, `CallNamespacedNamedVariable` | ok, `CallNamespacedNamedVariable` |
-| Object with the same name and kind in another namespace | n/a inside one app (AL0197); LC0052 compares method symbols | fixed, `SameNamedObjectInOtherNamespace` |
+| Object of the same app with the same name and kind, in another namespace | n/a (AL0197); the call still binds and counts as a reference, `SameNamedObjectInOtherNamespace` | n/a (AL0197); fixed for the code the editor analyzes before the error is solved, `SameNamedObjectInOtherNamespace` under `NoDiagnosticInDocumentWithErrors` |
 | `Rec` and bare self in `trigger OnRun` of a codeunit with `TableNo` | ok, `CallOnRunRec`, `CallOnRunBareSelf` | ok, same fixtures |
 | `Rec`, bare self, `this.Rec` on a page | ok, `CallPageRec`, `CallPageBareSelf`, `CallPageThisRec` | ok, same fixtures |
 | `Rec` and bare self on a pageextension | ok, `CallPageExtensionRec`, `CallPageExtensionBareSelf`; `this.Rec` is n/a (AL0847) | ok, same fixtures |
@@ -83,7 +83,7 @@ Each binds like a pinned form:
 - A data item through `this` (`this.MyDataItem.MyProcedure()`): as the data item by name.
 - `Rec` or bare self on an xmlport request page, and in a report or xmlport body: as on the report request page.
 - A pageextension or reportextension calling its own procedure: as in a tableextension.
-- A friend dependency with a same-named object: the test kit cannot give a `DependencyProject` an `internalsVisibleTo`. `SameNamedObjectInOtherNamespace` pins the same-object check with two same-named objects in one app instead, which is a compile error but still binds.
+- A call to an internal procedure of a dependency that declares this app a friend (`internalsVisibleTo`): the dependency's procedures are never candidates, so the call is ignored like a call to an excluded procedure (`ExcludedProcedureSharesName`). The test kit cannot give a `DependencyProject` an `internalsVisibleTo`.
 
 ## Deliberate non-reports
 
