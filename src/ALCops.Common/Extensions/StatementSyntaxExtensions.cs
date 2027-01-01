@@ -1,5 +1,6 @@
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Syntax;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Text;
 
 namespace ALCops.Common.Extensions;
 
@@ -11,6 +12,105 @@ public static class StatementSyntaxExtensions
     /// </summary>
     public static bool IsInStatementList(this StatementSyntax statement) =>
         statement.Parent is BlockSyntax or RepeatStatementSyntax or CaseElseSyntax;
+
+    /// <summary>
+    /// Whether a fix can remove the statement as a whole. An embedded statement is a required child, and a
+    /// directive between its first and last token would be deleted with it. Directives on the lines above or
+    /// below do not matter: <see cref="GetRemovalSpans"/> leaves them alone.
+    /// </summary>
+    public static bool CanBeRemoved(this StatementSyntax statement) =>
+        statement.IsInStatementList()
+        && !(statement.ContainsDirectives
+            && statement.DescendantTrivia().Any(trivia => trivia.IsDirective && statement.Span.Contains(trivia.Span)));
+
+    /// <summary>
+    /// The statement whose whole expression is <paramref name="span"/>, when a fix can remove it. Null when the
+    /// expression is a condition, an argument or another value, because its result matters there.
+    /// </summary>
+    public static ExpressionStatementSyntax? FindRemovableExpressionStatement(this SyntaxNode root, TextSpan span) =>
+        root.FindNode(span, getInnermostNodeForTie: true).FirstAncestorOrSelf<ExpressionStatementSyntax>() is { } statement
+        && statement.Expression.Span == span
+        && statement.CanBeRemoved()
+            ? statement
+            : null;
+
+    /// <summary>
+    /// The text to delete when the statements are removed: each one with its line and the comment behind it.
+    /// Comments, blank lines and directives above stay, because nothing proves that they describe the
+    /// statement, and so does a comment in front of it. A line goes only when nothing else is on it, so the
+    /// statements are judged together: two of them can share a line. The spans are ordered and do not overlap.
+    /// A space between other code on the line and the statement stays: without it, the token before the
+    /// statement gets a line break where the space was, and the syntax tree differ of SDK 14.0 to 15.x throws
+    /// on such a change.
+    /// </summary>
+    public static IReadOnlyList<TextSpan> GetRemovalSpans(this IEnumerable<StatementSyntax> statements, SourceText text)
+    {
+        var spans = new List<TextSpan>();
+        foreach (TextSpan statement in statements.Select(statement => statement.Span).Distinct().OrderBy(span => span.Start))
+        {
+            int start = statement.Start;
+            int lineStart = text.Lines.GetLineFromPosition(start).Start;
+            if (spans.Count > 0 && spans[spans.Count - 1] is var previous
+                && previous.End > lineStart && SkipWhiteSpace(text, previous.End, start) == start)
+            {
+                start = previous.Start;
+                lineStart = text.Lines.GetLineFromPosition(start).Start;
+                spans.RemoveAt(spans.Count - 1);
+            }
+
+            TextLine lastLine = text.Lines.GetLineFromPosition(statement.End);
+            int end = SkipWhiteSpace(text, statement.End, lastLine.End);
+            if (SkipComments(text, end, lastLine.End) == lastLine.End)
+            {
+                end = lastLine.End;
+                if (SkipWhiteSpace(text, lineStart, start) == start)
+                {
+                    start = lineStart;
+                    end = lastLine.EndIncludingLineBreak;
+                }
+            }
+
+            spans.Add(TextSpan.FromBounds(start, end));
+        }
+
+        return spans;
+    }
+
+    private static int SkipWhiteSpace(SourceText text, int position, int end)
+    {
+        while (position < end && char.IsWhiteSpace(text[position]))
+            position++;
+
+        return position;
+    }
+
+    /// <summary>
+    /// The position behind the comments at <paramref name="position"/> that end on the line. Reads the text,
+    /// because a documentation comment behind a statement is leading trivia of the next token and can
+    /// include the lines below it.
+    /// </summary>
+    private static int SkipComments(SourceText text, int position, int lineEnd)
+    {
+        while (position + 1 < lineEnd && text[position] == '/')
+        {
+            if (text[position + 1] == '/')
+                return lineEnd;
+
+            if (text[position + 1] != '*')
+                return position;
+
+            int close = position + 2;
+            while (close + 1 < lineEnd && (text[close] != '*' || text[close + 1] != '/'))
+                close++;
+
+            if (close + 1 >= lineEnd)
+                return position;
+
+            position = SkipWhiteSpace(text, close + 2, lineEnd);
+        }
+
+        return position;
+    }
 
     /// <summary>
     /// Whether the statement is the single statement of an if/else branch, a case line or a

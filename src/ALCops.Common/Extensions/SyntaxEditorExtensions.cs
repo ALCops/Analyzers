@@ -8,8 +8,8 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces.Formatting;
 namespace ALCops.Common.Extensions;
 
 /// <summary>
-/// CodeFix edits through the SDK's <see cref="SyntaxEditor"/>. The only members of Common that need the
-/// Workspaces assembly, kept apart so analyzer code paths never load it.
+/// CodeFix edits through the SDK's <see cref="SyntaxEditor"/>. Needs the Workspaces assembly, like
+/// <see cref="DocumentExtensions"/>, and is kept apart so analyzer code paths never load it.
 /// </summary>
 public static class SyntaxEditorExtensions
 {

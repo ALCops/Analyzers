@@ -10,7 +10,6 @@ codeunit 50100 MyCodeunit
             repeat
                 /* before */
                 /* inside */
-                // after
                 Total += MyTable.MyFlowField;
             until MyTable.Next() = 0;
     end;

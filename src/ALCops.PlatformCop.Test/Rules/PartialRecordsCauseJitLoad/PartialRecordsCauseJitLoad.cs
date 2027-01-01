@@ -197,6 +197,22 @@ namespace ALCops.PlatformCop.Test
         [TestCase("WithBlockBare")]
         [TestCase("OnRunRecBareDirectivesOnNextStatement")]
         [TestCase("OnRunRecBareWithoutSemicolonInBlock")]
+        [TestCase("CommentAbove")]
+        [TestCase("BlankLineAndCommentAbove")]
+        [TestCase("TrailingComment")]
+        [TestCase("CommentAndPragmaAround")]
+        [TestCase("AfterStatementOnSameLine")]
+        [TestCase("BeforeStatementOnSameLine")]
+        [TestCase("BlockCommentBeforeStatement")]
+        [TestCase("BlockCommentEndingOnStatementLine")]
+        [TestCase("BlockCommentBelowStatement")]
+        [TestCase("CommentBeforeNextStatementOnSameLine")]
+        [TestCase("TrailingDocumentationComment")]
+        [TestCase("TrailingDelimitedDocumentationComment")]
+        [TestCase("OnRunRecBareInConditionalDirective")]
+        [TestCase("OnRunRecBareAfterInactiveConditionalDirective")]
+        [TestCase("OnRunRecBareInPragma")]
+        [TestCase("OnRunRecBareInRegion")]
         public async Task HasFix(string testCase)
         {
             var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
@@ -218,6 +234,9 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("OnRunRecBareAdjacentCalls")]
+        [TestCase("CommentsAroundTwoCalls")]
+        [TestCase("TwoCallsOnSameLine")]
+        [TestCase("OnlyRemovableCallsOnLine")]
         public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
 
         [Test]
@@ -229,10 +248,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnRunRecBareEmbeddedInCaseLine")]
         [TestCase("OnRunRecBareCallUsedAsCondition")]
         [TestCase("OnRunRecBareCallUsedAsArgument")]
-        [TestCase("OnRunRecBareInConditionalDirective")]
-        [TestCase("OnRunRecBareAfterInactiveConditionalDirective")]
-        [TestCase("OnRunRecBareInPragma")]
-        [TestCase("OnRunRecBareInRegion")]
+        [TestCase("DirectiveInsideStatement")]
         [TestCase("OnRunRecBareSingleStatementOfAssertError")]
         [TestCase("SingleStatementOfWithBlock")]
         public async Task NoFix(string testCase)

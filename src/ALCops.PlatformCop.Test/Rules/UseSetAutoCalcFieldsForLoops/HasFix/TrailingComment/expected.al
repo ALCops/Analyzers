@@ -8,7 +8,6 @@ codeunit 50100 MyCodeunit
         MyTable.SetAutoCalcFields(MyFlowField);
         if MyTable.FindSet() then
             repeat
-                // why
                 Total += MyTable.MyFlowField;
             until MyTable.Next() = 0;
     end;

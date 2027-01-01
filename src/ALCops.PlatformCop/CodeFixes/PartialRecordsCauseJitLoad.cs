@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using ALCops.Common.Extensions;
+using ALCops.Common.Helpers;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions;
 using Microsoft.Dynamics.Nav.CodeAnalysis.CodeActions.Mef;
@@ -32,7 +33,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
         ImmutableArray.Create(DiagnosticDescriptors.PartialRecordsCauseJitLoad.Id);
 
     public sealed override FixAllProvider GetFixAllProvider() =>
-        WellKnownFixAllProviders.BatchFixer;
+        RemoveStatementsFixAllProvider.Instance;
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -49,17 +50,7 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     private static void RegisterInstanceCodeFix(
         CodeFixContext ctx, SyntaxNode syntaxRoot, TextSpan span, Document document)
     {
-        // The call must be the whole statement: used as a condition or argument, its result matters.
-        if (syntaxRoot.FindNode(span, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } statement ||
-            statement.Expression.Span != span)
-        {
-            return;
-        }
-
-        // An embedded single statement cannot be removed without rewriting its parent, and a
-        // directive in the statement's trivia would be deleted with it.
-        if (!statement.IsInStatementList() || statement.ContainsDirectives)
+        if (syntaxRoot.FindRemovableExpressionStatement(span) is not { } statement)
             return;
 
         ctx.RegisterCodeFix(
@@ -72,24 +63,8 @@ public sealed class PartialRecordsCauseJitLoadCodeFixProvider : CodeFixProvider
     {
         return new PartialRecordsCauseJitLoadCodeAction(
             PlatformCopAnalyzers.PartialRecordsCauseJitLoadCodeAction,
-            ct => RemoveStatement(document, statement, ct),
+            ct => document.RemoveStatementsAsync(new[] { statement }, ct),
             nameof(PartialRecordsCauseJitLoadCodeFixProvider),
             generateFixAll);
-    }
-
-    private static async Task<Document> RemoveStatement(
-        Document document, ExpressionStatementSyntax statement,
-        CancellationToken cancellationToken)
-    {
-        var root = await document.GetSyntaxRootAsync(cancellationToken)
-            .ConfigureAwait(false);
-        if (root is null)
-            return document;
-
-        var newRoot = root.RemoveNode(statement, SyntaxRemoveOptions.KeepNoTrivia);
-        if (newRoot is null)
-            return document;
-
-        return document.WithSyntaxRoot(newRoot);
     }
 }

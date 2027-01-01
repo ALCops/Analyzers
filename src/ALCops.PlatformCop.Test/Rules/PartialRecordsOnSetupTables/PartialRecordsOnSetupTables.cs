@@ -227,6 +227,22 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ThisSelf", "SetLoadFields")]
         [TestCase("XmlPortElementNamed", "SetLoadFields")]
         [TestCase("BareSelfWithoutParentheses", "SetBaseLoadFields")]
+        [TestCase("CommentAbove", "SetLoadFields")]
+        [TestCase("BlankLineAndCommentAbove", "SetLoadFields")]
+        [TestCase("TrailingComment", "SetLoadFields")]
+        [TestCase("CommentAndPragmaAround", "SetLoadFields")]
+        [TestCase("AfterStatementOnSameLine", "SetLoadFields")]
+        [TestCase("BeforeStatementOnSameLine", "SetLoadFields")]
+        [TestCase("BlockCommentBeforeStatement", "SetLoadFields")]
+        [TestCase("BlockCommentEndingOnStatementLine", "SetLoadFields")]
+        [TestCase("BlockCommentBelowStatement", "SetLoadFields")]
+        [TestCase("CommentBeforeNextStatementOnSameLine", "SetLoadFields")]
+        [TestCase("TrailingDocumentationComment", "SetLoadFields")]
+        [TestCase("TrailingDelimitedDocumentationComment", "SetLoadFields")]
+        [TestCase("InConditionalDirective", "SetLoadFields")]
+        [TestCase("AfterInactiveConditionalDirective", "SetLoadFields")]
+        [TestCase("InPragma", "SetLoadFields")]
+        [TestCase("InRegion", "SetLoadFields")]
         public async Task HasFix(string testCase, string removedMethod)
         {
             SkipTestIfVersionIsTooLow(
@@ -256,6 +272,9 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("ThreeCallsInOneDocument")]
+        [TestCase("CommentsAroundTwoCalls")]
+        [TestCase("TwoCallsOnSameLine")]
+        [TestCase("OnlyRemovableCallsOnLine")]
         public Task HasFixAll(string testCase) => TestFixAllAsync(testCase, FixAllScope.Document);
 
         [Test]
@@ -263,15 +282,12 @@ namespace ALCops.PlatformCop.Test
         public Task HasFixAllInProject(string testCase) => TestFixAllAsync(testCase, FixAllScope.Project);
 
         [Test]
-        [TestCase("AfterInactiveConditionalDirective")]
         [TestCase("CallUsedAsCondition")]
+        [TestCase("DirectiveInsideStatement")]
         [TestCase("EmbeddedInCaseLine")]
         [TestCase("EmbeddedInElse")]
         [TestCase("EmbeddedInIf")]
         [TestCase("EmbeddedInWhile")]
-        [TestCase("InConditionalDirective")]
-        [TestCase("InPragma")]
-        [TestCase("InRegion")]
         public async Task NoFix(string testCase)
         {
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))

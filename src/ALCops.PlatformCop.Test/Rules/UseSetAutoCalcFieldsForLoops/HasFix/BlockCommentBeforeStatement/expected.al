@@ -7,7 +7,7 @@ codeunit 50100 MyCodeunit
         MyTable.SetAutoCalcFields(MyFlowField);
         if MyTable.FindSet() then
             repeat
-                /* keep */
+                /* keep */ 
                 Message('x');
             until MyTable.Next() = 0;
     end;
