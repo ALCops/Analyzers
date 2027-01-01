@@ -1,9 +1,7 @@
 using System.Reflection;
+using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Symbols;
-#if !NET10_0_OR_GREATER
-using ALCops.Common.Reflection;
-#endif
 
 namespace ALCops.Common.Extensions;
 
@@ -40,6 +38,17 @@ public static class SymbolInterfaceExtensions
             IPageExtensionBaseTypeSymbol pageExtension => pageExtension.AddedControlsFlattened,
             _ => null
         };
+
+    /// <summary>
+    /// The base field, control, action or data item that a <c>modify(...)</c> block of an extension changes, or null
+    /// when <paramref name="symbol"/> is not such a block or its target cannot be resolved. An <c>add...</c> block
+    /// yields null: its anchor is not the parent of what it adds.
+    /// </summary>
+    /// <remarks><see cref="IChangeSymbol"/> does not expose the target, so it is read from the internal property.</remarks>
+    public static ISymbol? GetModifiedSymbol(this ISymbol symbol) =>
+        symbol is IChangeSymbol change && change.ChangeKind == EnumProvider.ChangeKind.Modify
+            ? symbol.GetPropertyIfExists<ISymbol>("Target")
+            : null;
 
     public static bool IsSameApplicationObject(this ISymbol? source, ISymbol? target)
     {
