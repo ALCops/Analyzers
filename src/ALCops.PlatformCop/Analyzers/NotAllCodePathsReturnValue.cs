@@ -124,7 +124,18 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         return ImmutableHashSet.Create(true);
                     }
 
-                    return AnalyzeCondition(assignment.Value, states, hasNamedReturn, returnVariableName);
+                    var targetStates = AnalyzeCondition(assignment.Target, states, hasNamedReturn, returnVariableName);
+
+                    return AnalyzeCondition(assignment.Value, targetStates, hasNamedReturn, returnVariableName);
+
+                case IWithStatement withStatement:
+                    // The value is evaluated once; the body always runs.
+                    return AnalyzeOperation(
+                        withStatement.Body,
+                        AnalyzeCondition(withStatement.Value, states, hasNamedReturn, returnVariableName),
+                        hasNamedReturn,
+                        returnVariableName,
+                        out hasPathWithoutValue);
 
                 case IExitStatement exitStatement:
                     var returnsValue = exitStatement.ReturnedValue is not null;
@@ -197,6 +208,16 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                         states,
                         hasNamedReturn,
                         returnVariableName);
+
+                    // The first label is always evaluated; a later one only when the earlier ones do not match.
+                    if (caseStatement.CaseLines.FirstOrDefault()?.Expressions.FirstOrDefault() is IOperation firstLabel)
+                    {
+                        caseSelectorStates = AnalyzeCondition(
+                            firstLabel,
+                            caseSelectorStates,
+                            hasNamedReturn,
+                            returnVariableName);
+                    }
 
                     if (caseSelectorStates.Count == 0)
                     {
@@ -486,18 +507,22 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
         }
 
         // Follows the calls in any expression that is evaluated: a condition, loop bound,
-        // assignment value, call receiver or call argument.
+        // assignment value, call receiver or call argument. Only a write to the named return can
+        // change the states here, because a call that ends the path has no value to use.
         private static ImmutableHashSet<bool> AnalyzeCondition(
             IOperation condition,
             ImmutableHashSet<bool> states,
             bool hasNamedReturn,
             string returnVariableName)
         {
+            if (!hasNamedReturn || !states.Contains(false))
+            {
+                return states;
+            }
+
             condition = condition.UnwrapConversions();
 
-            if (condition is IBinaryOperatorExpression binaryExpression
-                && (condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalAndExpression)
-                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression)))
+            if (condition is IBinaryOperatorExpression binaryExpression)
             {
                 var leftStates = AnalyzeCondition(
                     binaryExpression.LeftOperand,
@@ -511,7 +536,11 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                     hasNamedReturn,
                     returnVariableName);
 
-                return leftStates.Union(rightStates);
+                // Only `and`/`or` can skip the right operand.
+                var isShortCircuit = condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalAndExpression)
+                    || condition.Syntax.IsKind(EnumProvider.SyntaxKind.LogicalOrExpression);
+
+                return isShortCircuit ? leftStates.Union(rightStates) : rightStates;
             }
 
             var conditionalExpressionKind = EnumProvider.OperationKind.ConditionalExpression;
@@ -556,22 +585,18 @@ public sealed class NotAllCodePathsReturnValue : DiagnosticAnalyzer
                 return AnalyzeInvocationWithOperands(call, states, hasNamedReturn, returnVariableName);
             }
 
-            if (ContainsBranchingExpression(condition))
+            // Look for calls before scanning the syntax: the `Rec` receiver the binder inserts for a bare
+            // call has the whole object declaration as its syntax.
+            var invocations = condition.DescendantsAndSelf().OfType<IInvocationExpression>().ToList();
+
+            if (invocations.Count == 0 || ContainsBranchingExpression(condition))
             {
                 return states;
             }
 
-            foreach (var operation in condition.DescendantsAndSelf())
+            foreach (var invocation in invocations)
             {
-                if (operation is IInvocationExpression invocation)
-                {
-                    states = AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
-
-                    if (states.Count == 0)
-                    {
-                        break;
-                    }
-                }
+                states = AnalyzeInvocation(invocation, states, hasNamedReturn, returnVariableName);
             }
 
             return states;
