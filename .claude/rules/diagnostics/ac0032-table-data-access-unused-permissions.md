@@ -46,6 +46,7 @@ How each way of reaching the record resolves for a bare or `Rec` call, and the f
 | Form | Verdict | Fixture |
 |---|---|---|
 | Named variable, `this`, bare self and `Rec` in a table | already worked (table fast path and name maps) | `RecSelfAccess`, `ThisKeywordSelfAccess`, `ImplicitSelfBareCall` |
+| Bare self in a field trigger of a table | a use, like a call in a procedure | `BareSelfInFieldTrigger` |
 | Named record variable spelled with a fully qualified namespace | already worked | `ModifyNamespaced` |
 | Bare `Modify()` in a report data item trigger | fixed ([#574](https://github.com/ALCops/Analyzers/issues/574)) | `ModifyReportDataItemBareSelf` |
 | Bare call in a nested data item | fixed; binds to the innermost data item, the outer entry keeps being reported | `ModifyReportNestedDataItemBareSelf`, `HasDiagnostic/ModifyReportNestedDataItemBareSelfOuterUnused` |

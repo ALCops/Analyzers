@@ -36,6 +36,7 @@ How each way of reaching the record resolves for a record method call, and the f
 | Fully qualified namespaced `Record` type | ok | `NamedVariableNamespaced` | same path, not pinned |
 | `Rec` in a table | ok | `RecSelfCallInTable` | same path, not pinned |
 | Bare self in a table, with and without parentheses | ok | `BareSelfCallInTable`, `BareSelfCallInTableWithoutParentheses` | table: `HasFix/BareSelfCallInTable` |
+| Bare self in a field trigger of a table | ok | `BareSelfInFieldTrigger` | same path, not pinned |
 | `this` in a table | ok | `ThisKeywordSelfCallInTable` | table: `HasFix/ThisSelfCallInTable` |
 | `Rec`, bare self and `this` in a tableextension | ok | `RecSelfCallInTableExtension`, `BareCallInTableExtension`, `ThisSelfCallInTableExtension` | by design none: `NoFix/BareSelfCallInTableExtension` |
 | `Rec` and bare self on a `TableType = Temporary` or `InherentPermissions` table | by design silent | `NoDiagnostic/TableTypeTemporaryRecSelf`, `NoDiagnostic/TableTypeTemporaryBareSelf`, `NoDiagnostic/RecSelfCallWithInherentPermissions`, `NoDiagnostic/BareSelfCallWithInherentPermissions` | n/a |

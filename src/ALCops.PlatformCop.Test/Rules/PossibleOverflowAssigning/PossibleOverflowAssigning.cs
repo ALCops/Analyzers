@@ -33,6 +33,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ValidateFieldCode")]
         [TestCase("ValidateFieldCodeXmlPortTextElement")]
         [TestCase("GetMethodRecSelf")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("GetMethodBareSelf")]
         [TestCase("GetMethodThisSelf")]
         [TestCase("GetMethodBigIntegerRecSelf")]

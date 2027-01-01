@@ -21,6 +21,7 @@ namespace ALCops.DocumentationCop.Test
         [Test]
         [TestCase("Assignment")]
         [TestCase("Validate")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("ValidateBareSelf")]
         [TestCase("ValidateThisSelf")]
         [TestCase("AssignmentNamedVariable")]

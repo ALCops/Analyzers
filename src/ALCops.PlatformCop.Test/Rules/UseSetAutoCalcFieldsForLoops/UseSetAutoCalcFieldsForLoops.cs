@@ -30,13 +30,86 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoop")]
     [TestCase("NestedLoopInConditional")]
     [TestCase("ThisQualifiedGlobalVariable")]
+    [TestCase("UntilNextOnTwoRecords")]
+    [TestCase("BareSelfInTableExtensionFieldTrigger")]
+    [TestCase("NamedVariableInTable")]
+    [TestCase("NamedVariableInTableExtension")]
+    [TestCase("NamedVariableInPage")]
+    [TestCase("NamedVariableInPageExtension")]
+    [TestCase("NamedVariableInRequestPage")]
+    [TestCase("NamedVariableInDataItem")]
+    [TestCase("NamedVariableInXmlPortElement")]
+    [TestCase("GlobalVariable")]
+    [TestCase("ParameterVariable")]
+    [TestCase("ReturnValueVariable")]
+    [TestCase("ParenthesizedReceiver")]
+    [TestCase("NamespacedTableReference")]
+    [TestCase("RecSelf")]
+    [TestCase("BareSelf")]
+    [TestCase("BareSelfInFieldTrigger")]
+    [TestCase("ThisSelf")]
+    [TestCase("MixedSelfForms")]
+    [TestCase("MixedSelfFormsWithThis")]
+    [TestCase("RecSelfInTableExtension")]
+    [TestCase("BareSelfInTableExtension")]
+    [TestCase("ThisSelfInTableExtension")]
+    [TestCase("OnRunRec")]
+    [TestCase("OnRunRecBare")]
+    [TestCase("OnRunRecMixedForms")]
+    [TestCase("OnRunRecNamespaced")]
+    [TestCase("PageRec")]
+    [TestCase("PageRecBare")]
+    [TestCase("PageThisRec")]
+    [TestCase("PageExtensionRec")]
+    [TestCase("PageExtensionRecBare")]
+    [TestCase("RequestPageRec")]
+    [TestCase("RequestPageRecBare")]
+    [TestCase("RequestPageThisRec")]
+    [TestCase("ReportBodyRec")]
+    [TestCase("XmlPortRequestPageRec")]
+    [TestCase("DataItemBare")]
+    [TestCase("DataItemThis")]
+    [TestCase("DataItemLoopNamed")]
+    [TestCase("DataItemLoopBare")]
+    [TestCase("ReportExtensionDataItemNamed")]
+    [TestCase("ReportExtensionDataItemBare")]
+    [TestCase("XmlPortElement")]
+    [TestCase("WithBlockBare")]
+    [TestCase("ThisQualifiedGlobalBesideLocal")]
     public async Task HasDiagnostic(string testCase)
     {
         SkipTestIfVersionIsTooLow(
-            ["ThisQualifiedGlobalVariable"],
+            [
+                "DataItemThis",
+                "MixedSelfFormsWithThis",
+                "PageThisRec",
+                "ParenthesizedReceiver",
+                "RequestPageThisRec",
+                "ThisQualifiedGlobalBesideLocal",
+                "ThisQualifiedGlobalVariable",
+                "ThisSelf",
+                "ThisSelfInTableExtension"
+            ],
             testCase,
             "14.0",
             "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "BareSelfInTableExtension",
+                "BareSelfInTableExtensionFieldTrigger",
+                "NamedVariableInPageExtension",
+                "NamedVariableInTableExtension",
+                "PageExtensionRec",
+                "PageExtensionRecBare",
+                "RecSelfInTableExtension",
+                "ReportExtensionDataItemBare",
+                "ReportExtensionDataItemNamed",
+                "ThisSelfInTableExtension"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
 
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
@@ -55,8 +128,40 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("TemporaryVariable")]
     [TestCase("TemporaryTableType")]
     [TestCase("ReportTemporaryTableType")]
+    [TestCase("TemporaryXmlPortElement")]
+    [TestCase("TemporaryDataItemBare")]
+    [TestCase("ThisQualifiedGlobalLoopLocalCalcFields")]
+    [TestCase("DataItemLocalNamedLikeDataItem")]
+    [TestCase("SelfFormsInLoopOverOtherRecord")]
+    [TestCase("ThisSelfInLoopOverOtherRecord")]
+    [TestCase("OtherRecordInSelfLoop")]
+    [TestCase("TemporaryTableTypeSelfForms")]
+    [TestCase("TemporaryTableTypeThisSelf")]
+    [TestCase("TemporaryPageRec")]
+    [TestCase("StaticNextInSelfLoop")]
+    [TestCase("ArrayElement")]
+    [TestCase("XmlPortElementOnAfterGetRecord")]
+    [TestCase("ReportExtensionModifiedDataItem")]
     public async Task NoDiagnostic(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            [
+                "TemporaryTableTypeThisSelf",
+                "ThisQualifiedGlobalLoopLocalCalcFields",
+                "ThisSelfInLoopOverOtherRecord"
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "ReportExtensionModifiedDataItem"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
             .ConfigureAwait(false);
 
@@ -98,16 +203,20 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("IfWithFindOnOtherVariable")]
     [TestCase("StatementBetweenFindAndLoop")]
     [TestCase("IfConditionFindsInProcedure")]
+    [TestCase("FetchThroughProcedureInSibling")]
+    [TestCase("TwoProcedureCallsBeforeLoop")]
+    [TestCase("ProcedureCallThenConditionProcedure")]
+    [TestCase("LocalFetchedByOwnProcedure")]
+    [TestCase("OnRunRecFetchAfterBranch")]
+    [TestCase("LocalAssignedBeforeFetch")]
+    [TestCase("LocalFetchInConditionalExpression")]
     [TestCase("FetchTwoLevelsUp")]
     [TestCase("FetchBeforeEnclosingBlock")]
-    [TestCase("FetchThroughProcedureInSibling")]
     [TestCase("FetchInsideBranchOfSibling")]
     [TestCase("FetchBeforeConditionalFetch")]
     [TestCase("FetchBeforeProcedureCall")]
     [TestCase("OuterLoopVariableInInnerLoop")]
-    [TestCase("TwoProcedureCallsBeforeLoop")]
     [TestCase("TwoBranchFetchesBeforeLoop")]
-    [TestCase("ProcedureCallThenConditionProcedure")]
     [TestCase("IfFindSetWithoutParentheses")]
     [TestCase("MultiLineArgumentsWithComments")]
     [TestCase("ExistingCallAppendMultiLineArguments")]
@@ -118,13 +227,49 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("CommentsOnSharedLine")]
     [TestCase("CommentInsideAfterPreviousStatement")]
     [TestCase("TwoCalcFieldsFixOne")]
+    [TestCase("OnRunRecBareWithoutParentheses")]
+    [TestCase("OnRunRecMixedForms")]
+    [TestCase("OnRunRecBareEmbedded")]
+    [TestCase("OnRunRecBareExistingCallAppend")]
+    [TestCase("OnRunRecExistingBareCallAppend")]
+    [TestCase("OnRunRecBareExistingCallThenClear")]
+    [TestCase("OnRunRecBareExistingCallThenClearWithoutParentheses")]
+    [TestCase("OnRunRecBareActiveDirectiveBeforeTarget")]
+    [TestCase("OnRunRecBareInactiveDirectiveBeforeTarget")]
+    [TestCase("OnRunRecBarePragmaBeforeTarget")]
+    [TestCase("OnRunRecBareRegionBeforeTarget")]
+    [TestCase("TableProcedureNamedLikeBuiltIn")]
+    [TestCase("OnRunRecFetchAfterOwnProcedure")]
+    [TestCase("OwnProcedureBeforeConditionalFetch")]
+    [TestCase("OwnProcedurePropertySyntaxBeforeConditionalFetch")]
+    [TestCase("VarParameterPropertySyntaxBeforeConditionalFetch")]
+    [TestCase("UntilNextOnTwoRecords")]
+    [TestCase("EventReceivesRecordAsVar")]
+    [TestCase("OnRunRec")]
+    [TestCase("OnRunRecBare")]
+    [TestCase("PageRec")]
+    [TestCase("PageRecBare")]
+    [TestCase("PageThisRec")]
+    [TestCase("DataItemLoopNamed")]
+    [TestCase("DataItemLoopBare")]
+    [TestCase("XmlPortElement")]
+    [TestCase("ParenthesizedReceiver")]
+    [TestCase("NamespacedTableReference")]
+    [TestCase("WithBlockBare")]
+    [TestCase("ThisQualifiedGlobalBesideLocalExistingCall")]
     public async Task HasFix(string testCase)
     {
         SkipTestIfVersionIsTooLow(
-            ["ThisQualifiedGlobalVariable"],
+            [
+                "LocalFetchInConditionalExpression",
+                "PageThisRec",
+                "ParenthesizedReceiver",
+                "ThisQualifiedGlobalBesideLocalExistingCall",
+                "ThisQualifiedGlobalVariable"
+            ],
             testCase,
             "14.0",
-            "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+            "The 'this' self-reference keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
 
         var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFix), testCase, "current.al"))
             .ConfigureAwait(false);
@@ -138,6 +283,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 AdditionalAnalyzers = [_analyzer]
             });
 
+        // TestCodeFix creates the diagnostic itself when the analyzer reports none, so assert it before the fix is applied.
+        _fixture.HasDiagnosticAtAllMarkers(currentCode, DiagnosticIds.UseSetAutoCalcFieldsForLoops);
         fixture.TestCodeFix(currentCode, expectedCode, DiagnosticDescriptors.UseSetAutoCalcFieldsForLoops);
     }
 
@@ -153,6 +300,10 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
+    [TestCase("OnRunRecBareTwoCalcFields")]
+    [TestCase("OnRunRecMixedForms")]
+    [TestCase("UntilNextOnTwoRecords")]
+    [TestCase("OnRunRecBareTwoLoops")]
     public async Task HasFixAll(string testCase)
     {
         var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
@@ -187,6 +338,10 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("NestedLoops")]
     [TestCase("CalcFieldsBeforeInnerFetch")]
     [TestCase("EmbeddedTargetTwoCalcFields")]
+    [TestCase("OnRunRecBareTwoCalcFields")]
+    [TestCase("OnRunRecMixedForms")]
+    [TestCase("UntilNextOnTwoRecords")]
+    [TestCase("OnRunRecBareTwoLoops")]
     public async Task HasFixAllInProject(string testCase)
     {
         var currentCode = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasFixAll), testCase, "current.al"))
@@ -227,8 +382,77 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("ResetInLoopAroundTarget")]
     [TestCase("ResetInWhileBody")]
     [TestCase("ExistingCallBeforeWhileWithReset")]
+    [TestCase("RecSelf")]
+    [TestCase("BareSelf")]
+    [TestCase("ThisSelf")]
+    [TestCase("RecSelfInTableExtension")]
+    [TestCase("BareSelfInTableExtension")]
+    [TestCase("ThisSelfInTableExtension")]
+    [TestCase("BareSelfInFieldTrigger")]
+    [TestCase("BareSelfInTableExtensionFieldTrigger")]
+    [TestCase("PageExtensionRecBare")]
+    [TestCase("RequestPageRecBare")]
+    [TestCase("PageExtensionRec")]
+    [TestCase("RequestPageRec")]
+    [TestCase("RequestPageThisRec")]
+    [TestCase("ReportBodyRec")]
+    [TestCase("XmlPortRequestPageRec")]
+    [TestCase("PageExtensionRecTemporary")]
+    [TestCase("RequestPageRecTemporary")]
+    [TestCase("OnRunRecBareResetBetweenReadAndLoop")]
+    [TestCase("OnRunRecBareNoFetchInMethod")]
+    [TestCase("OnRunRecBareActiveDirective")]
+    [TestCase("OnRunRecBareInactiveDirective")]
+    [TestCase("OnRunRecBarePragma")]
+    [TestCase("OnRunRecBareRegion")]
+    [TestCase("OnRunRecOwnProcedureBeforeLoop")]
+    [TestCase("OnRunRecBareOwnProcedureBeforeLoop")]
+    [TestCase("ParameterOwnProcedureBeforeLoop")]
+    [TestCase("ParameterFetchInVarProcedureBeforeLoop")]
+    [TestCase("ParameterFetchedByOwnProcedure")]
+    [TestCase("OnRunRecFetchInBranch")]
+    [TestCase("OnRunRecFetchInCaseBranch")]
+    [TestCase("ParameterFetchInConditionalExpression")]
+    [TestCase("GlobalFetchInBranch")]
+    [TestCase("LocalAssignedBeforeOwnProcedure")]
+    [TestCase("LocalCopiedBeforeOwnProcedure")]
+    [TestCase("LocalSetTableBeforeOwnProcedure")]
+    [TestCase("LocalAssignedBeforeConditionalFetch")]
+    [TestCase("LocalAssignedInLoopAroundTarget")]
+    [TestCase("ParameterOwnProcedurePropertySyntaxBeforeLoop")]
+    [TestCase("ThisSelfOwnProcedureBeforeLoop")]
+    [TestCase("BareSelfOwnProcedureBeforeLoop")]
+    [TestCase("OnRunRecEventBeforeLoop")]
+    [TestCase("WithBlockInsideFetch")]
+    [TestCase("DataItemBareOnAfterGetRecord")]
     public async Task NoFix(string testCase)
     {
+        SkipTestIfVersionIsTooLow(
+            [
+                "ParameterFetchInConditionalExpression",
+                "RequestPageThisRec",
+                "ThisSelf",
+                "ThisSelfInTableExtension",
+                "ThisSelfOwnProcedureBeforeLoop"
+            ],
+            testCase,
+            "14.0",
+            "The 'this' self-reference keyword and conditional expressions require runtime version 14.0 (BC 2024 wave 2).");
+
+        SkipTestIfVersionIsTooLow(
+            [
+                "BareSelfInTableExtension",
+                "BareSelfInTableExtensionFieldTrigger",
+                "PageExtensionRec",
+                "PageExtensionRecBare",
+                "PageExtensionRecTemporary",
+                "RecSelfInTableExtension",
+                "ThisSelfInTableExtension"
+            ],
+            testCase,
+            "13.0",
+            "No support for extensions when the target itself is declared in the same module");
+
         var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoFix), $"{testCase}.al"))
             .ConfigureAwait(false);
 
@@ -238,6 +462,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
                 AdditionalAnalyzers = [_analyzer]
             });
 
+        // NoCodeFix also passes when the analyzer reports nothing.
+        _fixture.HasDiagnosticAtAllMarkers(code, DiagnosticIds.UseSetAutoCalcFieldsForLoops);
         fixture.NoCodeFix(code, DiagnosticDescriptors.UseSetAutoCalcFieldsForLoops);
     }
 }

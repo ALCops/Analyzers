@@ -30,6 +30,7 @@ Fixtures are in `HasDiagnostic/` unless noted. The tableextension, `OnRun`, page
 | Named variable, namespaced fully qualified type | ok | `GetNamespacedQualifiedRecordVariable` |
 | `Rec` in a table, tableextension | ok | `GetRecSelf`, `GetRecSelfInTableExtension` |
 | Bare self in a table, tableextension | ok | `GetBareSelf`, `GetBareSelfInTableExtension` |
+| Bare self in a field trigger of a table | ok | `BareSelfInFieldTrigger` |
 | Bare self without parentheses (lone identifier) in a table | ok | `FindFirstBareSelfWithoutParentheses` |
 | `this` in a table, tableextension | ok | `GetThisSelf`, `GetThisSelfInTableExtension` |
 | `Rec` and bare in a `TableNo` codeunit `OnRun` | ok | `GetOnRunRec`, `GetOnRunBareSelf` |

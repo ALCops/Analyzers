@@ -33,6 +33,7 @@ Registers `RegisterOperationAction` on `InvocationExpression`; main type `Record
 |---|---|---|---|---|
 | Named variable | ok | in full: `RecordGetLocalVariable`, `RecordGetGlobalVariable`, `RecordGetParameter`, `RecordGetReturnValue` | in full: `RecordGetOptionMemberAccessMatchesPrimaryKey`; temporary and array variables: `OtherVariable` | in full: `RecordGetOptionMemberAccessMismatchPrimaryKey` |
 | `Rec`, bare self, `this` in table | ok | `RecSelf`, `BareSelf`, `ThisSelf` | same | same |
+| Bare self in a field trigger of a table | ok | in full: `BareSelfInFieldTrigger` | not pinned | not pinned |
 | `Rec`, bare self, `this` in tableextension | ok | `RecSelfInTableExtension`, `BareSelfInTableExtension`, `ThisSelfInTableExtension` | same | same |
 | Field the tableextension declares, `Rec` and bare (`this` does not compile, AL0847) | ok | n/a | n/a, never a key field | in full: `OptionArgumentExtensionFieldRecSelf`, `OptionArgumentExtensionFieldBareSelf` |
 | `Rec` or bare field passed to a named variable of the same table | ok | n/a | `SelfForNamedVariable`, `SelfForNamedVariableInTableExtension` | same names as the key field column |

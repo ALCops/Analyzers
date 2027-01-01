@@ -35,6 +35,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("ReferenceSetupNamespaceFindSet")]
         [TestCase("ReferenceThisGlobalLoopedBesideLocal")]
         [TestCase("SingletonAddLoadFields")]
+        [TestCase("BareSelfInFieldTrigger")]
         [TestCase("SingletonBareSelf")]
         [TestCase("SingletonBareSelfInTableExtension")]
         [TestCase("SingletonCallInBranchReadAfterwards")]
