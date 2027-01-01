@@ -44,16 +44,7 @@ public sealed class TranslatableTextShouldBeTranslated : DiagnosticAnalyzer
         if (fileSystem is null)
             return;
 
-        NavAppManifest? manifest;
-        try
-        {
-            manifest = ManifestHelper.GetManifest(compilation);
-        }
-        catch (FileNotFoundException)
-        {
-            manifest = null;
-        }
-
+        NavAppManifest? manifest = ManifestHelper.GetManifest(compilation);
         if (manifest is not null && !manifest.CompilerFeatures.ShouldGenerateTranslationFile())
             return;
 
