@@ -1,5 +1,5 @@
 {
-  "$comment": "The pin of the corpus gate: one corpus commit, one application folder, exact symbol packages. Counts are comparable only on the same pin; bump it in a pull request of its own. See .claude/rules/corpus-gate.md.",
+  "$comment": "The pin of the BCApps scan: one corpus commit, one application folder, exact symbol packages. Counts are comparable only on the same pin; bump it in a pull request of its own. See .claude/rules/bcapps-scan.md.",
   "repository": "https://github.com/StefanMaron/MSDyn365BC.Sandbox.Code.History",
   "commit": "b89e7826eea920922081c8c5519a32e481c7f851",
   "label": "w1-29.2.59433.60594",

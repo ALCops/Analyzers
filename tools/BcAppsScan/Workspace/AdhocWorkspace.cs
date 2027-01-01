@@ -3,7 +3,7 @@ using System.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces.Host;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// An in-memory workspace: projects and documents are added through the API and never persisted.

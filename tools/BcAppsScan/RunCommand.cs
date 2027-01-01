@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// <c>run</c>: compiles the corpus once, runs every analyzer that owns a requested diagnostic ID and writes one
@@ -52,7 +52,7 @@ internal static class RunCommand
 
         var stopwatch = Stopwatch.StartNew();
         using var workspace = new AdhocWorkspace();
-        var compilation = await CorpusCompiler.CompileAsync(workspace, sourceRoot, symbolsFolder, ids).ConfigureAwait(false);
+        var compilation = await SnapshotCompiler.CompileAsync(workspace, sourceRoot, symbolsFolder, ids).ConfigureAwait(false);
         var compilerErrors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Console.WriteLine($"compile={stopwatch.Elapsed:mm\\:ss} compilerErrors={compilerErrors.Count}");
         if (arguments.Has("errors"))

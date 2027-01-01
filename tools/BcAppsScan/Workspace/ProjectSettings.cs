@@ -2,7 +2,7 @@
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// Project-level settings handed to <see cref="AdhocWorkspace.AddProject(string, string, ProjectSettings)"/>.

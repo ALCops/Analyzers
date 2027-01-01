@@ -1,13 +1,13 @@
 ---
 paths:
-  - "tools/CorpusGate/**"
+  - "tools/BcAppsScan/**"
 ---
 
-# Corpus gate
+# BCApps scan
 
 ## Purpose
 
-Fixtures prove that a rule does what its design says on a handful of shapes; the corpus gate shows what the same
+Fixtures prove that a rule does what its design says on a handful of shapes; the BCApps scan shows what the same
 rule does on real code. Every pull request that alters what a rule reports runs the rule over the pinned snapshot of
 Microsoft's Base Application with the analyzer built from `main` and with the analyzer built from the branch, and its
 body carries the counts per diagnostic ID plus a sample of the new and the removed hits, each classified as a true or
@@ -32,7 +32,7 @@ explicitly, otherwise nothing from the System Application binds.
 
 The corpus repository's default branch tracks vNext, for which no public symbols exist, and every servicing branch
 moves with each cumulative update. Counts are comparable only on one snapshot with one set of symbols, so
-`corpus.json` pins the corpus commit, the application folder and the exact symbol package versions from Microsoft's
+`pin.json` pins the corpus commit, the application folder and the exact symbol package versions from Microsoft's
 public symbol feed. Bumping the pin moves every rule's numbers at once: bump in a pull request of its own, never
 inside a rule change, and pick a commit of the same minor release as the symbol packages: the feed publishes one
 symbol package per minor, so the Base Application source and the System Application symbols then belong together.

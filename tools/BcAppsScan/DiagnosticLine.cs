@@ -1,7 +1,7 @@
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// One result line per diagnostic: <c>path(line,col): ID message</c>, with forward slashes so that runs on

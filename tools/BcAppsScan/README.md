@@ -1,21 +1,21 @@
-# CorpusGate
+# BcAppsScan
 
 Runs ALCops analyzers over a pinned snapshot of Microsoft's Base Application and compares two runs. It is the
 evidence behind every change that alters what a rule reports: the pull request carries the before and after counts
 per diagnostic ID and a classified sample of the new and removed hits. Background and policy:
-`.claude/rules/corpus-gate.md`.
+`.claude/rules/bcapps-scan.md`.
 
 ## Run
 
 ```powershell
 # analyzers built from main (for example in a detached worktree) and from the branch
-pwsh tools/CorpusGate/Invoke-CorpusGate.ps1 -Analyzers ../Analyzers-base/src/ALCops.PlatformCop/bin/Release/net10.0/ALCops.PlatformCop.dll -Ids PC0040,PC0041 -Out before.txt
-pwsh tools/CorpusGate/Invoke-CorpusGate.ps1 -Analyzers src/ALCops.PlatformCop/bin/Release/net10.0/ALCops.PlatformCop.dll -Ids PC0040,PC0041 -Out after.txt
-dotnet tools/CorpusGate/bin/Release/net10.0/CorpusGate.dll diff --before before.txt --after after.txt --sample 5
+pwsh tools/BcAppsScan/Invoke-BcAppsScan.ps1 -Analyzers ../Analyzers-base/src/ALCops.PlatformCop/bin/Release/net10.0/ALCops.PlatformCop.dll -Ids PC0040,PC0041 -Out before.txt
+pwsh tools/BcAppsScan/Invoke-BcAppsScan.ps1 -Analyzers src/ALCops.PlatformCop/bin/Release/net10.0/ALCops.PlatformCop.dll -Ids PC0040,PC0041 -Out after.txt
+dotnet tools/BcAppsScan/bin/Release/net10.0/BcAppsScan.dll diff --before before.txt --after after.txt --sample 5
 ```
 
-`Invoke-CorpusGate.ps1` extracts the pinned snapshot and downloads the pinned symbols into a cache outside the
-repository (`-CacheRoot`; a local clone of the corpus can be passed with `-CorpusRepo` to skip the shallow fetch),
+`Invoke-BcAppsScan.ps1` extracts the pinned snapshot and downloads the pinned symbols into a cache outside the
+repository (`-CacheRoot`; a local clone of the corpus can be passed with `-LocalRepo` to skip the shallow fetch),
 builds the tool and runs it; the cache holds one snapshot and one symbol folder per pin. Several assemblies are separated by `;` (or `,`) in `-Analyzers`; `-Ids all` reports every
 diagnostic the assemblies own, which is the way to re-baseline after a change to `ALCops.Common`.
 
@@ -26,5 +26,5 @@ Exit codes of `run`: 0 clean (an ID no analyzer owns is a warning and yields no 
 
 ## The pin
 
-`corpus.json` names the corpus commit, the application folder and the exact symbol packages. Counts are comparable
+`pin.json` names the corpus commit, the application folder and the exact symbol packages. Counts are comparable
 only on the same pin, so it moves in a pull request of its own, never inside a rule change.

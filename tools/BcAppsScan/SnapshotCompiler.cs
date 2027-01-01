@@ -4,14 +4,14 @@ using Microsoft.Dynamics.Nav.CodeAnalysis.CommandLine;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Workspaces;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// Builds one SDK compilation for every .al file under a folder. The app.json of that folder supplies the
 /// manifest options and the dependencies, which the workspace resolves from the symbol folder the way the SDK's
 /// file-based workspace does; without a manifest nothing external is referenced.
 /// </summary>
-internal static class CorpusCompiler
+internal static class SnapshotCompiler
 {
     public static async Task<Compilation> CompileAsync(AdhocWorkspace workspace, string sourceRoot, string symbolsFolder, HashSet<string> enabledIds)
     {
@@ -56,7 +56,7 @@ internal static class CorpusCompiler
         var specific = ImmutableDictionary.CreateRange(StringComparer.Ordinal, enabledIds.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Info)));
         compilationOptions = compilationOptions.WithSpecificDiagnosticOptions(specific);
 
-        var project = workspace.AddProject("Corpus", LanguageNames.AL, settings).WithCompilationOptions(compilationOptions);
+        var project = workspace.AddProject("BaseApp", LanguageNames.AL, settings).WithCompilationOptions(compilationOptions);
         foreach (var file in files)
         {
             project = project.AddDocument(Path.GetRelativePath(sourceRoot, file), File.ReadAllText(file)).Project;

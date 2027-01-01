@@ -4,9 +4,9 @@
     Downloads the pinned symbol packages from Microsoft's public symbol feed and extracts their .app files.
 
 .DESCRIPTION
-    Reads corpus.json next to this script: the NuGet v3 service index of the feed and one package id and version per
+    Reads pin.json next to this script: the NuGet v3 service index of the feed and one package id and version per
     symbol. Resolves the feed's package base address, downloads each <id>.<version>.nupkg and extracts the .app files
-    into -Destination, the folder to pass to `CorpusGate run --symbols`. A package whose marker file exists in the
+    into -Destination, the folder to pass to `BcAppsScan run --symbols`. A package whose marker file exists in the
     destination is skipped.
 
 .PARAMETER Destination
@@ -21,7 +21,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'corpus.json') | ConvertFrom-Json
+$pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'pin.json') | ConvertFrom-Json
 # ZipFile resolves a relative path against the process directory, not against the PowerShell location.
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null

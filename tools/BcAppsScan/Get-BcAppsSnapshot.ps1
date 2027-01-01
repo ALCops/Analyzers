@@ -4,27 +4,27 @@
     Extracts the pinned Base Application snapshot of the Business Central source corpus into a folder.
 
 .DESCRIPTION
-    Reads corpus.json next to this script (repository, commit, folder). With -CorpusRepo pointing at a local clone
+    Reads pin.json next to this script (repository, commit, folder). With -LocalRepo pointing at a local clone
     that holds the commit, the folder is archived from that clone. Without one, the commit alone is fetched shallowly
     into <Destination>/.repo, so no full clone of the corpus is needed. A snapshot.json marker in the destination
     records the extracted commit; the script returns at once when it matches. Nothing is written into this repository.
 
 .PARAMETER Destination
-    Folder that receives the snapshot as <Destination>/<folder from corpus.json>.
+    Folder that receives the snapshot as <Destination>/<folder from pin.json>.
 
-.PARAMETER CorpusRepo
+.PARAMETER LocalRepo
     Optional local clone of the corpus repository (saves the shallow fetch).
 
 .PARAMETER Commit
     Overrides the pinned commit, for a one-off comparison on another snapshot.
 
 .PARAMETER RepoCache
-    Where the shallow fetch lands when no -CorpusRepo is given; defaults to <Destination>/.repo.
+    Where the shallow fetch lands when no -LocalRepo is given; defaults to <Destination>/.repo.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string]$Destination,
-    [string]$CorpusRepo,
+    [string]$LocalRepo,
     [string]$Commit,
     [string]$RepoCache
 )
@@ -33,7 +33,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'corpus.json') | ConvertFrom-Json
+$pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'pin.json') | ConvertFrom-Json
 if (-not $Commit) { $Commit = $pin.commit }
 # git archive resolves a relative output path against the repository, not against this folder.
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
@@ -53,8 +53,8 @@ New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 
-if ($CorpusRepo) {
-    $repo = $CorpusRepo
+if ($LocalRepo) {
+    $repo = $LocalRepo
     git -C $repo cat-file -e "$Commit^{commit}" 2>$null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Commit $Commit is not in $repo; fetching it"

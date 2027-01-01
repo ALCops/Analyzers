@@ -1,4 +1,4 @@
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// Minimal <c>--name value</c> and <c>--flag</c> parser: two commands do not justify a command-line library.

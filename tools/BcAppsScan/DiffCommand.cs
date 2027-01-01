@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// <c>diff</c>: compares two result files of <see cref="RunCommand"/> as multisets (a diagnostic reported twice

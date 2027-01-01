@@ -3,7 +3,7 @@ using System.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
 using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 
-namespace ALCops.CorpusGate;
+namespace ALCops.BcAppsScan;
 
 /// <summary>
 /// Loads analyzer assemblies by path and instantiates every analyzer that owns a requested diagnostic ID.
