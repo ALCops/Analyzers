@@ -136,8 +136,8 @@ Copy the nearest existing provider rather than inventing a transformation:
 |---|---|
 | Add, update or remove a property in a property list | `EditableFlowField`, `AllowInCustomizationsRedundancy`, `InstallAndUpgradeCodeunitsShouldBeInternal` (insert at a position) |
 | Replace or wrap an invocation, preserving the receiver and trivia | `RecordInstanceIsolationLevel`, `UseParenthesisForFunctionCall`, `GuidEmptyStringComparison` |
-| Remove a whole statement | Common `RemoveStatementAsync` (see "Removing a statement"); callers `PartialRecordsCauseJitLoad` and `PartialRecordsOnSetupTables` |
-| Plain text edit (`SourceText.WithChanges`) | `CasingMismatchKeyword` and Common `RemoveStatementAsync` (the only ones; prefer syntax rewrites) |
+| Remove a whole statement | Common `GetRemovalSpans` and the methods that apply it (see "Removing a statement"); callers `PartialRecordsCauseJitLoad`, `PartialRecordsOnSetupTables` and `UseSetAutoCalcFieldsForLoops` |
+| Plain text edit (`SourceText.WithChanges`) | `CasingMismatchKeyword` and Common `RemoveStatementsAsync` (the only ones; prefer syntax rewrites) |
 | Add `Locked = true` to a label | `EmptyCaptionLocked`, `LabelWithTokSuffixMustBeLocked` |
 | Remove siblings from a `SeparatedSyntaxList` with FixAll | `ParameterNotReferencedCodeFixProvider` |
 | Insert a statement before another, wrapping an embedded statement (if/else branch, case line, loop body) in `begin..end`, with Fix All over nested edits | Common `SyntaxEditorExtensions.InsertStatementsBefore` with `FindStatementInsertionTarget` and `BlocksStatementInsertion` (`StatementSyntaxExtensions`); callers `UsePartialRecordsForLoops` and `UseSetAutoCalcFieldsForLoops` (also removes a statement and appends arguments to an existing call) |
@@ -152,16 +152,25 @@ Always build the replacement from the existing nodes and tokens (`WithTriviaFrom
 
 Leading trivia belongs to the next token, as in Roslyn's own fixers. Every fix that removes a whole statement follows one convention:
 
-- A comment on the removed statement's own line (a trailing same-line comment) goes with the statement.
-- Comments and blank lines above the statement stay, whatever the spacing: nothing proves that a comment above describes the line below it.
-- Directives (`#if`, `#pragma`, `#region`) always stay, as "Compiler directives and disabled text" below requires.
-- The statement's own line and indentation go, so no empty line is left behind.
+- A comment behind the statement on its own line goes with the statement. It does not when it runs over later lines or when code follows it on the line.
+- Comments and blank lines above the statement stay, whatever the spacing: nothing proves that a comment above describes the line below it. A comment in front of the statement on the same line stays too.
+- Directives follow Roslyn's default for removing a node (`SyntaxGenerator.DefaultRemoveOptions`, which is `KeepUnbalancedDirectives | AddElasticMarker`):
+  - A directive whose partner lies outside the removed statement is kept, so an empty `#if`/`#endif` or `#region`/`#endregion` may remain.
+  - A balanced pair entirely inside the removed text goes with it. In practice the fix declines first, see the last point.
+  - A standalone `#pragma` line stays.
+  - The fix declines only when a directive sits inside the statement, between its first and last token.
+- The statement's own line and indentation go, so no empty line is left behind. A line that holds other code stays.
 
-**Mechanism.** Register only when Common `StatementSyntaxExtensions.CanBeRemoved` holds (a member of a statement list, no directive between its first and last token) and apply Common `DocumentExtensions.RemoveStatementAsync`. It deletes one text span and leaves the tree alone, because the line break behind a trailing comment is leading trivia of the next token: no `SyntaxRemoveOptions` value removes it, so a syntax rewrite leaves an empty line or has to edit the next statement too. An exact deletion also keeps the edits of adjacent removals apart, so `BatchFixer` merges them, and it does not go through `SyntaxDiffer`. `RemoveNode` with `KeepNoTrivia` is wrong for a statement: it drops the comments, blank lines and directives above. It is only for list elements such as parameters or permission entries.
+**Mechanism.** Register only when Common `StatementSyntaxExtensions.CanBeRemoved` holds (a member of a statement list, no directive inside); `FindRemovableExpressionStatement` combines that with the lookup of a reported call. Common `GetRemovalSpans` is the one place that decides what goes. Two methods apply it:
 
-A line that the statement shares with another statement stays, and so does a comment in front of the removed statement on such a line.
+- `DocumentExtensions.RemoveStatementsAsync` for a fix that only removes statements. It deletes the text, so the editor gets exactly those deletions and `SyntaxDiffer` is not involved.
+- `SyntaxNodeExtensions.RemoveStatements` for a fix that also edits the tree, on statements marked with an annotation.
 
-**Exception.** `UseSetAutoCalcFieldsForLoops` moves the work of the statement to another place instead of dropping it, and keeps the comments on and inside the statement's line as well.
+The line break behind a trailing comment, and a trailing `///` or `/** */` comment itself, are leading trivia of the next token. No `SyntaxRemoveOptions` value reaches them, so `RemoveNode` alone leaves an empty line or an orphan comment. `KeepNoTrivia` also drops the comments, blank lines and directives above: it is only for list elements such as parameters or permission entries.
+
+Fix All uses Common `RemoveStatementsFixAllProvider`, or another provider that passes all statements at once. Whether a line goes depends on the other statements on it, which the separate fixes of `BatchFixer` cannot see.
+
+A fix that moves the statement's work has its own directive constraint on top: the call may not leave or enter an `#if` branch (`UseSetAutoCalcFieldsForLoops`).
 
 ## Compiler directives and disabled text
 
