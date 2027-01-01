@@ -25,7 +25,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | Every record that calls `Next` in an `until` condition, or `Find`/`FindSet` in a `while` condition, drives the loop | `until (A.Next() = 0) or (B.Next() = 0)` reads a row of both records per iteration |
 | Only `CalcFields` on a record driving the loop is flagged | Avoids false positives on other records touched inside the loop |
 | The loop record and the `CalcFields` receiver are compared by symbol (Common `GetReceiverRecordSymbol`), never by name | `this.Job` and a local `Job` are different records. In a table `Rec`, `this` and the bare form bind differently but are one record, so all three resolve to the table |
-| The current record of a table, tableextension or page is reported like any other record, in every receiver form | The loop costs the same queries, and `SetAutoCalcFields` works on the current record. The message calls it `Rec` |
+| The current record of a table, tableextension or page is reported like any other record, in every receiver form | The loop costs the same queries. Whether the record is temporary at run time is unknown, so the CodeFix is stricter than the diagnostic. The message calls it `Rec` |
 | `CalcFields` inside `if`/`case` within the loop is skipped; a nested loop resets the conditional depth so its own body counts as unconditional | A conditional `CalcFields` may not run every iteration; accepted false negative for zero false positives, while a nested loop is unconditional relative to itself |
 | Severity Warning | Stronger than Info because the perf impact in loops is significant |
 | An existing `SetAutoCalcFields` call does not suppress | Always flag `CalcFields` in a loop even if `SetAutoCalcFields` exists |
@@ -48,21 +48,22 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | Variable in parentheses (`(X).CalcFields(F)`) | fixed | `ParenthesizedReceiver` | fixed | `ParenthesizedReceiver` |
 | Bare call in a `with` block | ok | `WithBlockBare` | fixed | `WithBlockBare` |
 | Bare call in a `with` block, record fetched before the block | ok | `WithBlockInsideFetch` (`NoFix/`) | by design, no fix | `WithBlockInsideFetch` |
-| `Rec` in a table, tableextension | ok | `RecSelf`, `RecSelfInTableExtension` | ok | `RecSelf`, `RecSelfInTableExtension` |
-| Bare self in a table, tableextension | fixed | `BareSelf`, `BareSelfInTableExtension` | fixed | `BareSelf`, `BareSelfInTableExtension` |
-| Bare self in a field trigger of a table, tableextension | fixed | `BareSelfInFieldTrigger`, `BareSelfInTableExtensionFieldTrigger` | fixed | `BareSelfInFieldTrigger` |
-| `this` in a table, tableextension | fixed | `ThisSelf`, `ThisSelfInTableExtension` | fixed | `ThisSelf`, `ThisSelfInTableExtension` |
-| `Rec`, bare and `this` mixed in one loop | fixed | `MixedSelfForms`, `MixedSelfFormsWithThis` | fixed | `BareSelfMixedForms`, `BareSelfExistingCallAppend`, `RecSelfExistingBareCallAppend`, `MixedSelfForms` (`HasFixAll/`) |
+| `Rec` in a table, tableextension | ok | `RecSelf`, `RecSelfInTableExtension` | by design, no fix | `RecSelf`, `RecSelfInTableExtension` |
+| Bare self in a table, tableextension | fixed | `BareSelf`, `BareSelfInTableExtension` | by design, no fix | `BareSelf`, `BareSelfInTableExtension` |
+| Bare self in a field trigger of a table, tableextension | fixed | `BareSelfInFieldTrigger`, `BareSelfInTableExtensionFieldTrigger` | by design, no fix | `BareSelfInFieldTrigger`, `BareSelfInTableExtensionFieldTrigger` |
+| `this` in a table, tableextension | fixed | `ThisSelf`, `ThisSelfInTableExtension` | by design, no fix | `ThisSelf`, `ThisSelfInTableExtension` |
+| `Rec`, bare and `this` mixed in one loop in a table | fixed | `MixedSelfForms`, `MixedSelfFormsWithThis` | by design, no fix, see Not pinned | |
 | Self form in a loop over another record, and the reverse (`xRec` included) | by design | `SelfFormsInLoopOverOtherRecord`, `ThisSelfInLoopOverOtherRecord`, `OtherRecordInSelfLoop` | n/a | |
 | Self form in a `TableType = Temporary` table | by design | `TemporaryTableTypeSelfForms`, `TemporaryTableTypeThisSelf` | n/a | |
 | `Rec` in a `TableNo` codeunit `OnRun` | ok | `OnRunRec` | ok | `OnRunRec` |
-| Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare`, `OnRunRecMixedForms`, `OnRunRecNamespaced` | fixed | `OnRunRecBare`, `OnRunRecBareTwoLoops` (`HasFixAll/`) |
+| Bare call in a `TableNo` codeunit `OnRun` | ok | `OnRunRecBare`, `OnRunRecNamespaced` | fixed | `OnRunRecBare`, `OnRunRecBareWithoutParentheses`, `OnRunRecBareTwoLoops` (`HasFixAll/`) |
+| `Rec` and bare calls mixed in `OnRun` | ok | `OnRunRecMixedForms` | fixed | `OnRunRecMixedForms` (also `HasFixAll/`), `OnRunRecBareExistingCallAppend`, `OnRunRecExistingBareCallAppend` |
 | `Rec`, bare call, `this.Rec` on a page | ok | `PageRec`, `PageRecBare`, `PageThisRec` | ok (`Rec`, `this.Rec`), fixed (bare) | `PageRec`, `PageRecBare`, `PageThisRec` |
 | `Rec`, bare call on a page with `SourceTableTemporary` | by design | `TemporaryPageRec` | n/a | |
-| `Rec`, bare call on a pageextension | ok | `PageExtensionRec`, `PageExtensionRecBare` | fixed (bare) | `PageExtensionRecBare` |
+| `Rec`, bare call on a pageextension | ok | `PageExtensionRec`, `PageExtensionRecBare` | by design, no fix | `PageExtensionRec`, `PageExtensionRecBare`, `PageExtensionRecTemporary` |
 | `this.Rec` on a pageextension | n/a (AL0847) | | n/a | |
-| `Rec`, bare call, `this.Rec` on a report request page | ok | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec` | fixed (bare) | `RequestPageRecBare` |
-| `Rec` in the report body, on an xmlport request page | ok | `ReportBodyRec`, `XmlPortRequestPageRec` | see Not pinned | |
+| `Rec`, bare call, `this.Rec` on a report request page | ok | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec` | by design, no fix | `RequestPageRec`, `RequestPageRecBare`, `RequestPageThisRec`, `RequestPageRecTemporary` |
+| `Rec` in the report body, on an xmlport request page | ok | `ReportBodyRec`, `XmlPortRequestPageRec` | by design, no fix | `ReportBodyRec`, `XmlPortRequestPageRec` |
 | `Rec`, bare call on a reportextension request page | n/a (AL0161, AL0118) | | n/a | |
 | Data item in its `OnAfterGetRecord`, named, bare, `this.<DataItem>` | ok | `ReportOnAfterGetRecord`, `DataItemBare`, `DataItemThis` | by design, no fix (nothing in the trigger fetches the record) | `DataItemBareOnAfterGetRecord` |
 | Local named like the data item in `OnAfterGetRecord` | fixed: another record | `DataItemLocalNamedLikeDataItem` (`NoDiagnostic/`) | n/a | |
@@ -79,7 +80,7 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 **Not pinned:**
 
 - Analyzer: a local variable in a reportextension or xmlport request page trigger.
-- Code fix: a local variable outside a codeunit, a global, parameter or return value without `this`, `Rec` on a pageextension, request page or report body, `this.Rec` on a request page, and a loop in the trigger of an added data item. The fix copies the receiver as written and does not look at the containing object, so these take the path of the pinned cases.
+- Code fix: a local variable outside a codeunit, a global, parameter or return value without `this`, and a loop in the trigger of an added data item. The fix copies the receiver as written, so these take the path of the pinned cases. Mixed self forms in a table are declined on the record, which is the same for every form.
 
 ## Deliberate non-reports
 
@@ -92,14 +93,13 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 
 ## Known issues
 
-- The synthesized `Rec` of a pageextension or request page is typed as a regular record even when its source table is temporary, so a `CalcFields` loop over it is reported there although `SetAutoCalcFields` has no effect.
-- `SetAutoCalcFields` on the current record of a table, or on a `var` parameter, stays active on the caller's variable after the procedure returns: the caller's later reads calculate the FlowFields as well.
+- The synthesized `Rec` of a pageextension, a request page, or a report or xmlport body is typed as a regular record even when its source table is temporary, so a `CalcFields` loop over it is reported there although `SetAutoCalcFields` has no effect. The CodeFix declines all of them, also when the source table is not temporary.
+- A `var` parameter and the `Rec` of a `TableNo` codeunit `OnRun` can also be temporary at run time, because the caller decides. The CodeFix is still offered for them, and on a temporary record the fields then stay uncalculated.
+- `SetAutoCalcFields` on a `var` parameter stays active on the caller's variable after the procedure returns: the caller's later reads calculate the FlowFields as well.
 - The search for an existing `SetAutoCalcFields` call does not see a reset through `ClearAll()` or in a procedure that receives the record as `var`. The fields are then appended to a call whose list may have been cleared, and running the fix again does not help because the `CalcFields` is gone: the developer has to add the field by hand. Accepted because it is rare, and stopping at every procedure call would make the append rule useless.
 - `Rec.Copy(Other)` is not treated as a reset, although it carries over the list of the other record.
 - An inserted call lands above the blank lines and comments that lead its target, because they are the target's leading trivia.
-
-- A table procedure called on the record counts as a possible fetch whether its body fetches or not. When the caller positioned the record and the method only calls such a procedure before the loop (`CheckSetup(); repeat ...`), the fix places `SetAutoCalcFields` above that call and the first record is not calculated.
-- A publisher with `IncludeSender = true` hands the record to its subscribers as `sender`, so a subscriber can fetch it. It is not treated as a possible fetch.
+- No fix is offered when the record is only fetched by a procedure (`LoadRecords(Rec); repeat ...`), although moving the field would be correct there.
 
 ## SDK facts
 
@@ -129,9 +129,11 @@ Registers `RegisterCodeBlockAction` on method/trigger bodies; main type `CalcFie
 | Blank lines and comments around the removed statement stay; only its own indentation and line go. A trailing comment, or a block comment in front of the statement, keeps the line | They belong to the surrounding code ([#556](https://github.com/ALCops/Analyzers/issues/556)). The statement's trivia is reduced to what has to stay, then it is removed with `KeepLeadingTrivia`; keeping all trivia doubles the line (see SDK facts) |
 | No fix when the `CalcFields` statement or the insertion target carries a directive (Common `BlocksStatementInsertion`), or a directive lies between them | Preserve-or-bail policy of `codefix-development.md`. A directive in between can move the call out of an `#if` block even though neither statement carries it |
 | Insertion target: the statement that fetches the record, found by walking outward from the loop over the record (preceding siblings, then an enclosing `if` or `while` condition, then that statement's siblings, up to the method body) | The call only affects records fetched after it. Starting from the loop over the record, not the nearest loop, keeps the call out of the outer loop's body when the `CalcFields` sits in a loop over another record |
-| A fetch in a branch, or a call to a procedure that can fetch (it gets the record as `var`, or belongs to its table), setter syntax (`Load := Value`) included, is the target only when no certain fetch precedes it; of several, the earliest uncertain fetch | `Rec.FindSet(); if X then Rec.FindLast(); repeat ...`: a call between the two leaves the first record uncalculated when `X` is false. A call before the earlier fetch covers both. The earliest position is safe because a reset ends the walk |
-| Raising an event on the record (`OnBeforeX()`, `Rec.OnBeforeX()`) is not a possible fetch, but passing the record to a publisher as `var` is | A publisher has no body. With the `var` record a subscriber can fetch, as in the `IsHandled` pattern, and a call inserted behind the publisher would miss that first record |
-| No fix when nothing in the method fetches the record, or when the list may be reset between the fetch and the loop, in the fetching statement, in the body of a `while` whose condition fetches, or in a loop around the target | There is no position where the call works for every record: before the reset it is wiped, after the fetch it misses the first record |
+| No fix unless a built-in `Find`, `FindSet`, `FindFirst`, `FindLast`, `Get` or `GetBySystemId` on the record is visible before the loop, in any receiver form. A call to a procedure alone does not qualify, whether it is called on the record, gets it as `var`, or is an event publisher | The procedure may not fetch (`CheckSetup(); repeat ...`). The caller then positioned the record, and an inserted call comes too late for the current row |
+| No fix for the current record of a table or tableextension (`Rec`, bare, `this`); the diagnostic stays | The record can be temporary at run time (`TempBuffer.ShowTotals()`). `SetAutoCalcFields` does nothing on temporary data, so the field would never be calculated. The developer knows how the procedure is called |
+| No fix for the `Rec` of a pageextension, a request page, or a report or xmlport body | Its type does not say whether the source table is temporary (Known issues). The `Rec` of a page does, so a page keeps the fix |
+| Next to a visible built-in fetch, a fetch in a branch, or a call to a procedure that can fetch (it gets the record as `var`, or belongs to its table), setter syntax (`Load := Value`) and event publishers included, is the target only when no certain fetch precedes it; of several, the earliest uncertain fetch | `Rec.FindSet(); if X then Rec.FindLast(); repeat ...`: a call between the two leaves the first record uncalculated when `X` is false. A call before the earlier fetch covers both. A subscriber can fetch too, as in the `IsHandled` pattern. The earliest position is safe because a reset ends the walk |
+| No fix when the list may be reset between the fetch and the loop, in the fetching statement, in the body of a `while` whose condition fetches, or in a loop around the target | There is no position where the call works for every record: before the reset it is wiped, after the fetch it misses the first record |
 | The first `CalcFields` passes its argument list through, separators and parentheses included; each argument that is added gets a comma in front of the last argument's trailing comment and keeps its own comments | A list rebuilt from the bare arguments lost comments behind a comma. A comma behind a line comment would become part of it. The lines of a multi-line list keep their original indentation |
 | A comment inside the removed statement that does not travel with an argument gets its own line in the statement's place | No comment may vanish. This covers a comment behind `(`, between `)` and `;`, and on a field the call already has |
 | No fix when the `CalcFields` call is the single statement of a loop body, or its return value is used | Neither can be removed as a statement: the body is a required child, and the assignment needs a value |

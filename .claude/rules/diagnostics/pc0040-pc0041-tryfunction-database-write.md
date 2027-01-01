@@ -35,7 +35,7 @@ The analyzer walks the bound operation tree for each TryFunction body. Operation
 
 ## Deliberate non-reports
 
-- Calls in ordinary methods that are not themselves TryFunctions.
+- Calls in ordinary methods that are not themselves TryFunctions, and calls in triggers, which cannot be TryFunctions. A bare write and a bare `Validate` in a field trigger of a table are pinned by `BareSelfInFieldTrigger` (`NoDiagnostic/`) for both diagnostics.
 - Safe built-in methods not on either classification list.
 - Whether a custom or potential method actually modifies the database; no transitive analysis is performed.
 - Operations on temporary records and tables with `TableType = Temporary`.
