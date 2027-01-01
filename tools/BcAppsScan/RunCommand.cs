@@ -16,7 +16,7 @@ internal static class RunCommand
 
     public static async Task<int> ExecuteAsync(string[] args)
     {
-        var arguments = Arguments.Parse(args, "source", "symbols", "analyzers", "ids", "out", "errors");
+        var arguments = Arguments.Parse(args, "source", "symbols", "analyzers", "ids", "out", "pin", "errors");
         var sourceRoot = Path.GetFullPath(arguments.Require("source"));
         var symbolsFolder = Path.GetFullPath(arguments.Require("symbols"));
         var assemblyPaths = arguments.Require("analyzers")
@@ -28,6 +28,8 @@ internal static class RunCommand
             .ToHashSet(StringComparer.Ordinal);
         var outFile = Path.GetFullPath(arguments.Require("out"));
         var all = requestedIds.Contains("all");
+        // The release label travels with the result, so that diff refuses to compare two releases.
+        var header = arguments.Optional("pin") is { } pin ? [DiagnosticLine.PinHeader(pin)] : Array.Empty<string>();
 
         // A stale result file must never survive a failed run: a later diff would compare old data.
         Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
@@ -43,7 +45,7 @@ internal static class RunCommand
 
         if (analyzers.Length == 0)
         {
-            await File.WriteAllLinesAsync(outFile, []).ConfigureAwait(false);
+            await File.WriteAllLinesAsync(outFile, header).ConfigureAwait(false);
             Console.WriteLine($"analyzers=0; wrote an empty result to {outFile}");
             return 0;
         }
@@ -77,7 +79,7 @@ internal static class RunCommand
             .Select(DiagnosticLine.Format)
             .Order(StringComparer.Ordinal)
             .ToList();
-        await File.WriteAllLinesAsync(outFile, lines).ConfigureAwait(false);
+        await File.WriteAllLinesAsync(outFile, header.Concat(lines)).ConfigureAwait(false);
 
         var exceptions = diagnostics.Count(IsInfrastructure);
         Console.WriteLine($"wrote {lines.Count} lines to {outFile}{(exceptions > 0 ? $"; {exceptions} analyzer exception(s)" : string.Empty)}");

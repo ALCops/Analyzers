@@ -6,11 +6,12 @@ namespace ALCops.BcAppsScan;
 /// <summary>
 /// One result line per diagnostic: <c>path(line,col): ID message</c>, with forward slashes so that runs on
 /// different operating systems compare equal. A diagnostic without a source location (an analyzer exception)
-/// gets a placeholder path.
+/// gets a placeholder path. A result file may start with a header line that names the release it was produced on.
 /// </summary>
 internal static class DiagnosticLine
 {
     private const string Separator = "): ";
+    private const string PinPrefix = "# pin: ";
 
     public static string Format(Diagnostic diagnostic)
     {
@@ -32,4 +33,15 @@ internal static class DiagnosticLine
         var end = line.IndexOf(' ', start);
         return end < 0 ? line[start..] : line[start..end];
     }
+
+    /// <summary>The header line that stamps a result file with its release label; <c>diff</c> refuses two different labels.</summary>
+    public static string PinHeader(string label)
+        => PinPrefix + label;
+
+    /// <summary>Header lines carry metadata, never a diagnostic; a path never starts with <c>#</c>.</summary>
+    public static bool IsHeader(string line)
+        => line.StartsWith('#');
+
+    public static string? PinOf(IEnumerable<string> lines)
+        => lines.FirstOrDefault(line => line.StartsWith(PinPrefix, StringComparison.Ordinal))?[PinPrefix.Length..];
 }

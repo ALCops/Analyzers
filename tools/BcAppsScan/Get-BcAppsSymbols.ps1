@@ -1,19 +1,23 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Downloads the pinned symbol packages from Microsoft's public symbol feed and extracts their .app files.
+    Downloads the resolved release's symbol packages from Microsoft's public symbol feed and extracts their .app files.
 
 .DESCRIPTION
-    Reads pin.json next to this script: the NuGet v3 service index of the feed and one package id and version per
-    symbol. Resolves the feed's package base address, downloads each <id>.<version>.nupkg and extracts the .app files
+    Reads the release that Resolve-BcAppsRelease.ps1 wrote: the NuGet v3 service index of the feed and one package id
+    and version per symbol. Resolves the feed's package base address, downloads each <id>.<version>.nupkg and extracts the .app files
     into -Destination, the folder to pass to `BcAppsScan run --symbols`. A package whose marker file exists in the
     destination is skipped.
+
+.PARAMETER Resolved
+    The JSON file written by Resolve-BcAppsRelease.ps1.
 
 .PARAMETER Destination
     Folder that receives the .app files.
 #>
 [CmdletBinding()]
 param(
+    [Parameter(Mandatory)] [string]$Resolved,
     [Parameter(Mandatory)] [string]$Destination
 )
 
@@ -21,7 +25,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$pin = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'pin.json') | ConvertFrom-Json
+$pin = Get-Content -Raw -LiteralPath $Resolved | ConvertFrom-Json
 # ZipFile resolves a relative path against the process directory, not against the PowerShell location.
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
