@@ -515,14 +515,16 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     /// statement around them, up to the method body. A fetch that may not run (in a branch, or in a
     /// procedure that gets the record) is only used when no certain fetch precedes it, and then the earliest
     /// one. Null when no built-in method fetches the record: a procedure may not fetch it at all, and then the caller
-    /// positioned the record before any call inserted here. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
+    /// positioned the record before any call inserted here. A local has no caller that can position it, so there a
+    /// procedure that gets the record as <c>var</c> is enough. That is also the case in a report's OnAfterGetRecord (SetAutoCalcFields belongs in OnPreDataItem),
     /// or when the list may be reset between the fetch and the loop.
     /// </summary>
     private static StatementSyntax? FindInsertionTarget(InvocationExpressionSyntax calcFieldsInvocation,
         ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         StatementSyntax? possibleTarget = null;
-        bool hasBuiltInFetch = false;
+        bool hasFetch = false;
+        bool isLocal = variable.Kind == EnumProvider.SymbolKind.LocalVariable && !variable.IsSynthesized;
         StatementSyntax? current = calcFieldsInvocation.Ancestors().OfType<StatementSyntax>()
             .FirstOrDefault(statement => IteratesRecord(statement, variable, semanticModel, cancellationToken));
 
@@ -543,7 +545,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                     .Where(node => MayFetch(node, variable, semanticModel, cancellationToken)).ToList();
 
                 if (MayResetAutoCalcFields(siblings[i], variable, semanticModel, cancellationToken))
-                    return fetches.Count > 0 || !hasBuiltInFetch ? null : possibleTarget;
+                    return fetches.Count > 0 || !hasFetch ? null : possibleTarget;
 
                 if (fetches.Any(node => IsCertainFetch(node, siblings[i], semanticModel, cancellationToken)))
                     return siblings[i];
@@ -551,7 +553,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 if (fetches.Count > 0)
                     possibleTarget = siblings[i];
 
-                hasBuiltInFetch |= fetches.Any(node => IsBuiltInFetch(node, variable, semanticModel, cancellationToken));
+                hasFetch |= fetches.Any(QualifiesAsFetch);
             }
 
             StatementSyntax? enclosing = current.Parent?.FirstAncestorOrSelf<StatementSyntax>();
@@ -560,7 +562,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             if (enclosing is not null && IsLoop(enclosing)
                 && MayResetAutoCalcFields(enclosing, variable, semanticModel, cancellationToken))
             {
-                return hasBuiltInFetch ? possibleTarget : null;
+                return hasFetch ? possibleTarget : null;
             }
 
             if (enclosing is IfStatementSyntax or WhileStatementSyntax)
@@ -576,12 +578,20 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
                 if (fetches.Count > 0)
                     possibleTarget = InsertableOrNull(enclosing);
+
+                hasFetch |= fetches.Any(QualifiesAsFetch);
             }
 
             current = enclosing;
         }
 
-        return hasBuiltInFetch ? possibleTarget : null;
+        return hasFetch ? possibleTarget : null;
+
+        bool QualifiesAsFetch(SyntaxNode node) =>
+            IsBuiltInFetch(node, variable, semanticModel, cancellationToken)
+                || (isLocal
+                    && GetCall(node, semanticModel, cancellationToken) is { } call
+                    && PassesAsVar(call, variable));
     }
 
     /// <summary>
@@ -622,10 +632,13 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             return false;
 
         return IsCalledOn(call, variable, semanticModel, cancellationToken)
-            || call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
-                && index < call.Arguments.Length
-                && IsVariable(call.Arguments[index].Value, variable)).Any();
+            || PassesAsVar(call, variable);
     }
+
+    private static bool PassesAsVar(IInvocationExpression call, ISymbol variable) =>
+        call.TargetMethod.Parameters.Where((parameter, index) => parameter.IsVar
+            && index < call.Arguments.Length
+            && IsVariable(call.Arguments[index].Value, variable)).Any();
 
     private static bool IsBuiltInFetch(
         SyntaxNode node, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken) =>
