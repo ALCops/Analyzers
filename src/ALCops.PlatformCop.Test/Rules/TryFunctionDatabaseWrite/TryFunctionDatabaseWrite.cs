@@ -28,8 +28,63 @@ namespace ALCops.PlatformCop.Test
         [TestCase("DirectDatabaseModifications")]
         [TestCase("WithoutParentheses")]
         [TestCase("ImplicitRec")]
+        [TestCase("WriteArrayElement")]
+        [TestCase("WriteBareSelfInTableExtension")]
+        [TestCase("WriteDataItemNamed")]
+        [TestCase("WriteDataItemThis")]
+        [TestCase("WriteNamespacedNamedVariable")]
+        [TestCase("WritePageBareSelf")]
+        [TestCase("WritePageExtensionBareSelf")]
+        [TestCase("WritePageExtensionRec")]
+        [TestCase("WritePageRec")]
+        [TestCase("WritePageThisRec")]
+        [TestCase("WriteRecSelf")]
+        [TestCase("WriteRecSelfInTableExtension")]
+        [TestCase("WriteReportBodyBareSelf")]
+        [TestCase("WriteReportBodyRec")]
+        [TestCase("WriteReportExtensionDataItemNamed")]
+        [TestCase("WriteReturnValue")]
+        [TestCase("WriteRequestPageBareSelf")]
+        [TestCase("WriteRequestPageRec")]
+        [TestCase("WriteRequestPageThisRec")]
+        [TestCase("WriteTemporaryPageExtensionRec")]
+        [TestCase("WriteTemporaryReportBodyRec")]
+        [TestCase("WriteTemporaryRequestPageRec")]
+        [TestCase("WriteThisGlobalVariable")]
+        [TestCase("WriteThisSelf")]
+        [TestCase("WriteThisSelfInTableExtension")]
+        [TestCase("WriteWithBlockBareSelf")]
+        [TestCase("WriteXmlPortElementNamed")]
+        [TestCase("WriteXmlPortRequestPageRec")]
         public async Task HasDatabaseWrite(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "WriteBareSelfInTableExtension",
+                    "WritePageExtensionBareSelf",
+                    "WritePageExtensionRec",
+                    "WriteRecSelfInTableExtension",
+                    "WriteReportExtensionDataItemNamed",
+                    "WriteTemporaryPageExtensionRec",
+                    "WriteThisSelfInTableExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "WriteDataItemThis",
+                    "WritePageThisRec",
+                    "WriteRequestPageThisRec",
+                    "WriteThisGlobalVariable",
+                    "WriteThisSelf",
+                    "WriteThisSelfInTableExtension",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             SkipTestIfVersionIsTooLow(
                 ["DirectDatabaseModifications"],
                 testCase,
@@ -44,8 +99,45 @@ namespace ALCops.PlatformCop.Test
 
         [Test]
         [TestCase("PotentialDatabaseModifications")]
+        [TestCase("CallBareSelf")]
+        [TestCase("CallBareSelfInTableExtension")]
+        [TestCase("CallNamedVariable")]
+        [TestCase("CallNamespacedNamedVariable")]
+        [TestCase("CallPageRec")]
+        [TestCase("CallPropertySyntax")]
+        [TestCase("CallRecSelf")]
+        [TestCase("CallRecSelfInTableExtension")]
+        [TestCase("CallThisSelf")]
+        [TestCase("CallThisSelfInCodeunit")]
+        [TestCase("CallThisSelfInTableExtension")]
+        [TestCase("CallThisSelfPropertySyntax")]
+        [TestCase("ValidateBareSelf")]
+        [TestCase("ValidateRecSelf")]
+        [TestCase("ValidateThisSelf")]
         public async Task HasPotentialModification(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallBareSelfInTableExtension",
+                    "CallRecSelfInTableExtension",
+                    "CallThisSelfInTableExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CallThisSelf",
+                    "CallThisSelfInCodeunit",
+                    "CallThisSelfInTableExtension",
+                    "CallThisSelfPropertySyntax",
+                    "ValidateThisSelf",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, "HasDiagnostic", $"{testCase}.al"))
                 .ConfigureAwait(false);
 
@@ -70,8 +162,32 @@ namespace ALCops.PlatformCop.Test
         [TestCase("TemporaryRecord")]
         [TestCase("PageTemporarySourceTable")]
         [TestCase("NonRecordBuiltIns")]
+        [TestCase("WriteInConditionalExpression")]
+        [TestCase("WriteRecordRef")]
+        [TestCase("WriteTemporaryDataItemNamed")]
+        [TestCase("WriteTemporaryPageBareSelf")]
+        [TestCase("WriteTemporaryPageThisRec")]
+        [TestCase("WriteTemporaryTableBareSelf")]
+        [TestCase("WriteTemporaryTableRecSelf")]
+        [TestCase("WriteTemporaryTableThisSelf")]
+        [TestCase("WriteTemporaryXmlPortElementNamed")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["WriteInConditionalExpression"],
+                testCase,
+                "14.0",
+                "The conditional expression requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "WriteTemporaryPageThisRec",
+                    "WriteTemporaryTableThisSelf",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 
