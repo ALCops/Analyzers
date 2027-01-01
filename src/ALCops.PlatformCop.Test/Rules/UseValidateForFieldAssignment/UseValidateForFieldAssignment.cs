@@ -72,6 +72,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("OnValidateWithStatementSameField")]
         [TestCase("OnValidateLocalVariableNamedRec")]
         [TestCase("PageNamedVariableControlOnValidateRecSameField")]
+        [TestCase("OnValidateAddedFieldDifferentFieldBareSelfInTableExtension")]
         [TestCase("InherentlyTemporaryTableBareSelf")]
         [TestCase("PageExtensionSourceTableTemporaryRec")]
         [TestCase("RequestPageSourceTableTemporaryRec")]
@@ -87,6 +88,7 @@ namespace ALCops.PlatformCop.Test
                     "FieldAssignmentReportExtensionDataItemNamed",
                     "FieldAssignmentReportExtensionDataItemBareSelf",
                     "OnAfterValidateDifferentFieldBareSelfInTableExtension",
+                    "OnValidateAddedFieldDifferentFieldBareSelfInTableExtension",
                     "PageExtensionSourceTableTemporaryRec",
                 ],
                 testCase,
@@ -206,6 +208,11 @@ namespace ALCops.PlatformCop.Test
         [TestCase("BareSelfWithoutSemicolon")]
         [TestCase("WithoutSemicolonTrailingComment")]
         [TestCase("SurroundingComments")]
+        [TestCase("InnerComments")]
+        [TestCase("AssignmentTokenOnNextLine")]
+        [TestCase("WithoutSpaces")]
+        [TestCase("InnerLineComment")]
+        [TestCase("ValueOnNextLine")]
         [TestCase("BareSelfInActiveIfDirective")]
         [TestCase("BareSelfInPragmaDirective")]
         [TestCase("BareSelfInRegionDirective")]
@@ -258,6 +265,7 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("CompoundAssignmentNamedVariable")]
         [TestCase("CompoundAssignmentBareSelf")]
+        [TestCase("DirectiveInsideAssignment")]
         [TestCase("TextIndexAssignmentNamedVariable")]
         [TestCase("TextIndexAssignmentBareSelf")]
         public async Task NoFix(string testCase)

@@ -10,9 +10,9 @@ table 50100 "Sales Line"
     var
         SalesLine: Record "Sales Line";
     begin
-        Rec.[|"Unit Price"|] := 100;
-        [|"Unit Price"|] := 100;
-        this.[|"Unit Price"|] := 100;
-        SalesLine.[|"Unit Price"|] := 100;
+        Rec.[|"Unit Price"|] := 1;
+        [|"Unit Price"|] := 2;
+        this.[|"Unit Price"|] := 3;
+        SalesLine.[|"Unit Price"|] := 4;
     end;
 }

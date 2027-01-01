@@ -10,9 +10,9 @@ table 50100 "Sales Line"
     var
         SalesLine: Record "Sales Line";
     begin
-        Rec.Validate("Unit Price", 100);
-        Validate("Unit Price", 100);
-        this.Validate("Unit Price", 100);
-        SalesLine.Validate("Unit Price", 100);
+        Rec.Validate("Unit Price", 1);
+        Validate("Unit Price", 2);
+        this.Validate("Unit Price", 3);
+        SalesLine.Validate("Unit Price", 4);
     end;
 }
