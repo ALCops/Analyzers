@@ -56,6 +56,14 @@ namespace ALCops.LinterCop.Test
         [TestCase("CountLiteralOnLeftBareSelf")]
         [TestCase("CountPageExtensionSourceTableTemporary")]
         [TestCase("CountRequestPageSourceTableTemporary")]
+        [TestCase("CountParenthesizedNamedVariable")]
+        [TestCase("CountParenthesizedRecSelf")]
+        [TestCase("CountParenthesizedBareSelf")]
+        [TestCase("CountParenthesizedThisSelf")]
+        [TestCase("CountParenthesizedRecSelfInTableExtension")]
+        [TestCase("CountParenthesizedBareSelfInTableExtension")]
+        [TestCase("CountParenthesizedOnRunRec")]
+        [TestCase("CountParenthesizedPageRec")]
         public async Task HasDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -64,6 +72,7 @@ namespace ALCops.LinterCop.Test
                     "CountThisSelfInTableExtension",
                     "CountPageThisRec",
                     "CountRequestPageThisRec",
+                    "CountParenthesizedThisSelf",
                 ],
                 testCase,
                 "14.0",
@@ -78,6 +87,8 @@ namespace ALCops.LinterCop.Test
                     "CountReportExtensionDataItemNamed",
                     "CountReportExtensionDataItemBareSelf",
                     "CountPageExtensionSourceTableTemporary",
+                    "CountParenthesizedRecSelfInTableExtension",
+                    "CountParenthesizedBareSelfInTableExtension",
                 ],
                 testCase,
                 "13.0",
@@ -101,8 +112,53 @@ namespace ALCops.LinterCop.Test
         [TestCase("CountReportDataItemUseTemporaryNamed")]
         [TestCase("CountReportDataItemUseTemporaryBareSelf")]
         [TestCase("CountXmlPortElementUseTemporary")]
+        [TestCase("CountTableTypeTemporaryNamedVariable")]
+        [TestCase("CountTableTypeTemporaryRecSelf")]
+        [TestCase("CountTableTypeTemporaryBareSelf")]
+        [TestCase("CountTableTypeTemporaryThisSelf")]
+        [TestCase("CountTableTypeTemporaryRecSelfInTableExtension")]
+        [TestCase("CountTableTypeTemporaryBareSelfInTableExtension")]
+        [TestCase("CountTableTypeTemporaryThisSelfInTableExtension")]
+        [TestCase("CountTableTypeTemporaryOnRunRec")]
+        [TestCase("CountTableTypeTemporaryOnRunBareSelf")]
+        [TestCase("CountTableTypeTemporaryPageRec")]
+        [TestCase("CountTableTypeTemporaryPageBareSelf")]
+        [TestCase("CountTableTypeTemporaryPageThisRec")]
+        [TestCase("CountTableTypeTemporaryPageExtensionRec")]
+        [TestCase("CountTableTypeTemporaryPageExtensionBareSelf")]
+        [TestCase("CountTableTypeTemporaryNamespacedNamedVariable")]
+        [TestCase("CountMathOperatorNamedVariable")]
+        [TestCase("CountMathOperatorRecSelf")]
+        [TestCase("CountMathOperatorBareSelf")]
+        [TestCase("CountMathOperatorThisSelf")]
+        [TestCase("CountMathOperatorRecSelfInTableExtension")]
+        [TestCase("CountMathOperatorBareSelfInTableExtension")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CountTableTypeTemporaryThisSelf",
+                    "CountTableTypeTemporaryThisSelfInTableExtension",
+                    "CountTableTypeTemporaryPageThisRec",
+                    "CountMathOperatorThisSelf",
+                ],
+                testCase,
+                "14.0",
+                "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
+
+            SkipTestIfVersionIsTooLow(
+                [
+                    "CountTableTypeTemporaryRecSelfInTableExtension",
+                    "CountTableTypeTemporaryBareSelfInTableExtension",
+                    "CountTableTypeTemporaryPageExtensionRec",
+                    "CountTableTypeTemporaryPageExtensionBareSelf",
+                    "CountMathOperatorRecSelfInTableExtension",
+                    "CountMathOperatorBareSelfInTableExtension",
+                ],
+                testCase,
+                "13.0",
+                "No support for extensions when the target itself is declared in the same module");
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 

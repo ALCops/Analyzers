@@ -10,6 +10,10 @@ codeunit 50100 MyCodeunit
         i := [|MyTable.Count() / 1|];
         i := [|MyTable.Count() * 1|];
         i := [|MyTable.Count() MOD 1|];
+        i := [|1 - MyTable.Count()|];
+        i := [|(MyTable.Count()) - 1|];
+        i := [|1 - (MyTable.Count())|];
+        if [|(MyTable.Count() - 1) = 1|] then;
     end;
 }
 

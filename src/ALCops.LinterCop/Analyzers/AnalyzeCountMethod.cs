@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.RegularExpressions;
 using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
@@ -17,15 +18,14 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
     private const int Two = 2;
     private const int MaxRelevantValue = 2;
 
-    // Tables with one of these identifiers in the name could possible have a large amount of records
-    private static readonly HashSet<string> possibleLargeTableIdentifierKeywords = new HashSet<string>
-    {
-        "Ledger", "GL", "G/L",
-        "Posted", "Pstd",
-        "Log",
-        "Entry",
-        "Archive",
-    };
+    // A word starts and ends next to a character that is not a letter, or at a change of case inside a
+    // PascalCase name: "My Log", MyLog and VATEntry each hold a keyword, Catalog and Logo do not.
+    private const string CaseChange = @"(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})";
+
+    // Tables with one of these words in the name could possibly have a large amount of records
+    private static readonly Regex possibleLargeTableName = new(
+        $@"(?:(?<!\p{{L}})|{CaseChange})(?i:Ledger|GL|G/L|Posted|Pstd|Log|Entry|Archive)(?:(?!\p{{L}})|{CaseChange})",
+        RegexOptions.CultureInvariant);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(
@@ -53,11 +53,18 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
         if (tableType is null)
             return;
 
-        if (recordType is not null && recordType.Temporary)
+        if (recordType is { Temporary: true } || tableType.IsTemporary())
             return;
 
-        if (invocation.Syntax.Parent is not BinaryExpressionSyntax binaryExpression)
+        var expression = invocation.Syntax.Parent;
+        while (expression is ParenthesizedExpressionSyntax)
+            expression = expression.Parent;
+
+        if (expression is not BinaryExpressionSyntax binaryExpression ||
+            !IsComparisonOperator(binaryExpression.OperatorToken.Kind))
+        {
             return;
+        }
 
         int rightValue = GetLiteralExpressionValue(binaryExpression.Right);
         if (rightValue > MaxRelevantValue)
@@ -71,27 +78,27 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
 
         if (IsZeroComparison(leftValue, rightValue))
         {
-            ReportUseIsEmptyDiagnostic(ctx, invocation, symbolName);
+            ReportUseIsEmptyDiagnostic(ctx, binaryExpression, symbolName);
             return;
         }
 
         if (IsLessThanOneComparison(binaryExpression, rightValue) || IsGreaterThanOneComparison(binaryExpression, leftValue))
         {
-            ReportUseIsEmptyDiagnostic(ctx, invocation, symbolName);
+            ReportUseIsEmptyDiagnostic(ctx, binaryExpression, symbolName);
             return;
         }
 
         if (IsEligibleUseQueryOrFindWithNext(tableType))
         {
-            if (IsOneComparison(binaryExpression, leftValue, rightValue))
+            if (IsOneComparison(leftValue, rightValue))
             {
-                ReportUseFindWithNextDiagnostic(ctx, invocation, binaryExpression, leftValue, rightValue, symbolName);
+                ReportUseFindWithNextDiagnostic(ctx, binaryExpression, leftValue, rightValue, symbolName);
                 return;
             }
 
             if (IsLessThanTwoComparison(binaryExpression, rightValue) || IsGreaterThanTwoComparison(binaryExpression, leftValue))
             {
-                ReportUseFindWithNextDiagnostic(ctx, invocation, binaryExpression, leftValue, rightValue, symbolName);
+                ReportUseFindWithNextDiagnostic(ctx, binaryExpression, leftValue, rightValue, symbolName);
                 return;
             }
         }
@@ -146,8 +153,8 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
          k == EnumProvider.SyntaxKind.LessThanEqualsToken ||
          k == EnumProvider.SyntaxKind.GreaterThanEqualsToken);
 
-    private static bool IsOneComparison(BinaryExpressionSyntax expr, int left, int right) =>
-        IsComparisonOperator(expr.OperatorToken.Kind) && (left == One || right == One);
+    private static bool IsOneComparison(int left, int right) =>
+        left == One || right == One;
 
     private static bool IsLessThanTwoComparison(BinaryExpressionSyntax expr, int right) =>
         expr.OperatorToken.Kind == EnumProvider.SyntaxKind.LessThanToken && right == Two;
@@ -157,21 +164,21 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
 
     private static bool IsEligibleUseQueryOrFindWithNext(ITableTypeSymbol table)
     {
-        if (possibleLargeTableIdentifierKeywords.Any(keyword => table.Name.Contains(keyword, SemanticFacts.NameEqualityComparison)))
+        if (possibleLargeTableName.IsMatch(table.Name))
             return true;
 
         return table.PrimaryKey.Fields.Any(field => SemanticFacts.IsSameName(field.Name, "Entry No."));
     }
 
-    private static void ReportUseIsEmptyDiagnostic(OperationAnalysisContext ctx, IInvocationExpression operation, string symbolName)
+    private static void ReportUseIsEmptyDiagnostic(OperationAnalysisContext ctx, BinaryExpressionSyntax binaryExpression, string symbolName)
     {
         ctx.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.UseIsEmptyMethodInsteadOfCount,
-            operation.Syntax.Parent.GetLocation(),
+            binaryExpression.GetLocation(),
             symbolName));
     }
 
-    private static void ReportUseFindWithNextDiagnostic(OperationAnalysisContext ctx, IInvocationExpression operation, BinaryExpressionSyntax binaryExpression, int leftValue, int rightValue, string symbolName)
+    private static void ReportUseFindWithNextDiagnostic(OperationAnalysisContext ctx, BinaryExpressionSyntax binaryExpression, int leftValue, int rightValue, string symbolName)
     {
         // Normalize to "Count() <op> <value>" so the message always reads left-to-right,
         // even when the source has the literal on the left (e.g. "2 > Rec.Count()").
@@ -183,7 +190,7 @@ public sealed class AnalyzeCountMethod : DiagnosticAnalyzer
 
         ctx.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.UseQueryOrFindWithNextInsteadOfCount,
-            operation.Syntax.Parent.GetLocation(),
+            binaryExpression.GetLocation(),
             symbolName,
             GetOperatorSign(operatorKind),
             comparedValue));
