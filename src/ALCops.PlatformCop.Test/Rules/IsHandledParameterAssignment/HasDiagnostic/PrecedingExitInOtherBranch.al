@@ -26,6 +26,14 @@ codeunit 50101 MySubscriber
 
         [|IsHandled := MyProcedure();|]
         MyVarProcedure(1, [|IsHandled|]);
+
+        if MyProcedure() then
+            MyProcedure()
+        else
+            if IsHandled then
+                exit;
+
+        [|IsHandled := MyProcedure();|]
     end;
 
     local procedure MyProcedure(): Boolean;

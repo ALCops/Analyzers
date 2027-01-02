@@ -52,6 +52,7 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PrecedingExitInBlockThatAlwaysRuns")]
         [TestCase("PrecedingExitInWithThatAlwaysRuns")]
         [TestCase("PrecedingExitWithElse")]
+        [TestCase("PrecedingExitInElseOfExit")]
         [TestCase("SelfGuardedOrAssignment")]
         public async Task NoDiagnostic(string testCase)
         {
