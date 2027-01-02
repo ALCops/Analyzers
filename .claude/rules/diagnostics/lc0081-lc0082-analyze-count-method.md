@@ -19,7 +19,10 @@ Registers `RegisterOperationAction` on `InvocationExpression`; one analyzer host
 |---|---|
 | Method identified by `BuiltInMethod` kind, name and the `Table` containing class, table through `GetReceiverTableType` | A name match alone also hits `List`, `Dictionary`, `RecordRef` and user procedures named `Count` |
 | Literal accepted on either side of the operator | `0 = Rec.Count()` asks the same question; the LC0082 message is normalized to read `Count() <op> <value>` |
-| LC0082 only on tables whose name contains `Ledger`, `GL`, `G/L`, `Posted`, `Pstd`, `Log`, `Entry` or `Archive`, or whose primary key holds `Entry No.` | On a small table the suggested rewrite costs readability without a measurable gain |
+| Both ids require a comparison operator | `Count() + 0` and `0 - Count()` need the number itself, so `IsEmpty()` cannot replace them |
+| Parentheses around the call are skipped before the comparison is looked up | `(Rec.Count()) = 0` is the same check; only the parentheses between the call and the operator are skipped, so the `Count()` in `(Rec.Count() - 1) = 0` belongs to the subtraction |
+| LC0082 only on tables whose name holds the word `Ledger`, `GL`, `G/L`, `Posted`, `Pstd`, `Log`, `Entry` or `Archive`, or whose primary key holds `Entry No.` | On a small table the suggested rewrite costs readability without a measurable gain |
+| The keywords match whole words, ignoring case; a word ends at any character that is not a letter and at a change of case inside a PascalCase name | A substring match makes `Catalog` and `Logo` a `Log` and `Global Setup` a `GL`. The change of case keeps names without spaces (`GLAccount`, `VATEntry`, `MyLogLine`) eligible |
 | `Count() >= 1` and `1 <= Count()` belong to LC0082 | Classification is by literal, not by meaning: LC0081 claims the literal `1` only for `< 1` and its mirror. Both spellings ask whether records exist, so `IsEmpty()` would answer them too, and on a table that is not eligible for LC0082 they are not reported at all |
 | Eligibility reads `PrimaryKey`, not `Keys` | A table without a `keys` section has a synthesized primary key that `Keys` never lists |
 | Extension objects covered | The receiver of a tableextension, pageextension or reportextension resolves to the target's table, so eligibility is decided on the target table |
@@ -50,20 +53,24 @@ Every fixture name below exists in the test folders of both ids unless the row s
 | `Rec` and bare self on a page with `SourceTableTemporary` | by design silent | `CountPageSourceTableTemporaryRec`, `CountPageSourceTableTemporaryBareSelf` |
 | Data item or xmlport element with `UseTemporary` | by design silent | `CountReportDataItemUseTemporaryNamed`, `CountReportDataItemUseTemporaryBareSelf`, `CountXmlPortElementUseTemporary` |
 | Pageextension whose target page has `SourceTableTemporary` (`Rec`, bare self), request page that has it itself (`Rec`, bare self, `this.Rec`) | known limitation: still reported; only `Rec` is pinned, the other forms bind to the same synthesized `Rec` | `HasDiagnostic/CountPageExtensionSourceTableTemporary`, `HasDiagnostic/CountRequestPageSourceTableTemporary` |
+| Table with `TableType = Temporary`: named variable (also namespaced), `Rec`, bare self, `this` in a table and a tableextension, `Rec` and bare self in `OnRun`, on a page and on a pageextension, `this.Rec` on a page | by design silent | `CountTableTypeTemporary*` |
+| Parenthesized call: named variable, `Rec` and bare self in a table and a tableextension, `this` in a table, `Rec` in `OnRun` and on a page | ok | `CountParenthesized*` |
+| Arithmetic with the literal: named variable, `Rec` and bare self in a table and a tableextension, `this` in a table | by design silent | LC0081: `CountMathOperator*`; LC0082: `RecordCountMathOperator` (named variable only, both ids share the operator check) |
+| Keyword as a word of the table name: named variable, `Rec` and bare self, bare self in a tableextension | ok | LC0082 only: `CountKeywordAsWord*` |
+| Keyword inside a longer word of the table name, same forms | by design silent | LC0082 only: `CountKeywordInsideWord*` |
 | `Rec` and bare self on a table that is not eligible for LC0082 | by design silent | LC0082 only: `CountRecSelfWithoutEntryNo`, `CountBareSelfWithoutEntryNo`, `CountBareSelfWithoutEntryNoInTableExtension` |
 
 ## Deliberate non-reports
 
-- Temporary records: the count is taken in memory, so there is no SQL round trip to save.
+- Temporary records, by the `temporary` keyword or by `TableType = Temporary` on the table: the count is taken in memory, so there is no SQL round trip to save.
+- Inflected keywords in a table name (`Logs`, `Ledgers`, `Archived`) and keywords glued to another word in one case (`changelog`) do not make a table eligible for LC0082: the keyword has to be the whole word.
 - `Count` on `List`, `Dictionary` and other non-record types (`CountOnCollections`), and user procedures named `Count`, on a codeunit or as an overload on a table (`CountUserProcedureInCodeunit`, `CountUserProcedureInTable`).
 - `RecordRef.Count()` (`CountRecordRef`): the rule covers the `Table` class only. `RecordRef` has an `IsEmpty()` too, so LC0081 could apply, but the table behind it is unknown, which LC0082 needs.
 
 ## Known issues
 
 - The compiler types `Rec` on a pageextension and on a request page as a regular record even when `SourceTableTemporary` is set (SDK facts), and the report or xmlport body gets its own `Rec` of the same shape from the request page's table, so both ids still report there, for `Rec.Count()`, bare `Count()` and the request page's `this.Rec.Count()` alike; the body forms take the same path and are not pinned. Resolving it needs the property of the page behind the synthesized `Rec`, which `GetReceiverTableType` does not expose.
-- A record of a table with `TableType = Temporary` is reported unless the variable is also declared `temporary`: the exemption reads `IRecordTypeSymbol.Temporary` only. This holds for every receiver form.
-- LC0081 does not check that the operator is a comparison, so arithmetic with a literal zero (`0 - Rec.Count()`) is reported; LC0082 does check it.
-- A parenthesized call (`(Rec.Count()) = 0`) is not reported, because the direct syntax parent must be the binary expression.
+- A parenthesized literal (`Rec.Count() = (0)`) is not reported by either id: the other operand must be the literal itself.
 
 ## SDK facts
 
