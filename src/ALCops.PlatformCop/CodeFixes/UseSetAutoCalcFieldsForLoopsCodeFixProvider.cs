@@ -28,6 +28,10 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
         "Find", "FindSet", "FindFirst", "FindLast", "Get", "GetBySystemId"
     };
 
+    /// <summary>The built-in methods that position the record they are called on without fetching it.</summary>
+    private static readonly HashSet<string> PositionMethods =
+        new(SemanticFacts.NameEqualityComparer) { "Copy", "SetPosition", "TransferFields" };
+
     private static readonly HashSet<string> NextMethods = new(SemanticFacts.NameEqualityComparer) { "Next" };
 
     private sealed class UseSetAutoCalcFieldsForLoopsCodeAction : CodeAction.DocumentChangeAction
@@ -608,9 +612,9 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
     }
 
     /// <summary>
-    /// Whether the statement may put the record on a row without a fetch: an assignment to it,
-    /// <c>Rec.Copy(Other)</c>, or <c>RecordRef.SetTable(Rec)</c>. A SetAutoCalcFields call in front of a later
-    /// procedure call is then too late for that row.
+    /// Whether the statement may put the record on a row without a fetch: an assignment to it, one of the
+    /// <see cref="PositionMethods"/> on it, <c>RecordRef.SetTable(Rec)</c>, or <c>GetRecord(Rec)</c> on a page.
+    /// A SetAutoCalcFields call in front of a later procedure call is then too late for that row.
     /// </summary>
     private static bool MayPosition(StatementSyntax statement, ISymbol variable,
         SemanticModel semanticModel, CancellationToken cancellationToken) =>
@@ -625,11 +629,15 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             if (GetCall(node, semanticModel, cancellationToken) is not { } call || !IsBuiltIn(call))
                 return false;
 
-            if (SemanticFacts.IsSameName(call.TargetMethod.Name, "Copy"))
+            if (PositionMethods.Contains(call.TargetMethod.Name))
                 return IsCalledOn(call, variable, semanticModel, cancellationToken);
 
-            return SemanticFacts.IsSameName(call.TargetMethod.Name, "SetTable")
-                && call.Instance?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef
+            // The only built-in GetRecord that takes a record is the one of a page (variable, CurrPage or subpage).
+            bool fillsArgument = SemanticFacts.IsSameName(call.TargetMethod.Name, "GetRecord")
+                || (SemanticFacts.IsSameName(call.TargetMethod.Name, "SetTable")
+                    && call.Instance?.Type?.NavTypeKind == EnumProvider.NavTypeKind.RecordRef);
+
+            return fillsArgument
                 && call.Arguments.Length > 0
                 && IsVariable(call.Arguments[0].Value, variable);
         });
