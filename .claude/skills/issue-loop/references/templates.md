@@ -6,7 +6,9 @@ Texts the loop posts. `<...>` is filled in; a line in square brackets is a note 
 
 ```markdown
 Started: <yyyy-mm-ddThh:mm:ssZ>
-Cap: <runHours> h, <reviewRounds> review rounds per item
+Cap: <hours> h, <reviewRounds> review rounds per item
+
+[`<hours>` is `--hours` of the command that started the run, otherwise `config.caps.runHours`, written with a dot and a leading digit (`0.5`, `12.5`); every tick reads the window from this line.]
 
 ## Items
 

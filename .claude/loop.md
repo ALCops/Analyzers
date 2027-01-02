@@ -1,1 +1,1 @@
-/issue-loop
+/issue-loop --hours 8
