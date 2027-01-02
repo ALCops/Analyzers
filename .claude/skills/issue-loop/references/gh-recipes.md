@@ -6,10 +6,10 @@ Every id and name comes from `config.json` (`$P` = `project.id`, `$ST` = `projec
 
 ```sh
 gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,body,createdAt \
-  --jq '[.[] | select(.body | test("(^|\n)Ended:") | not)] | sort_by(.createdAt) | reverse | .[0] // empty | {number, title, started: (.body | capture("Started: (?<t>[^\r\n]+)").t)}'
+  --jq '[.[] | select(.body | test("(^|\n)Ended:") | not)] | sort_by(.createdAt) | reverse | .[0] // empty | {number, title, started: (.body | capture("Started: (?<t>[^\r\n]+)").t), hours: (.body | (capture("(^|\n)Cap: *(?<h>[0-9]+([.][0-9]+)?) *h") | .h | tonumber) // null)}'
 ```
 
-No output means no current run. An open run issue that does have an `Ended:` line and no *Run ended* comment was interrupted in its end step (SKILL.md step 1 completes its tail with R4); one whose comment says "Nothing waits for the maintainer" had its close fail (close it, nothing else); one whose comment says lines wait is the maintainer's and is left alone:
+No output means no current run. `hours` is the time window of the run (null: no hours in the `Cap:` line, use `caps.runHours`); a body edited on the web carries `\r`, which the captures exclude. An open run issue that does have an `Ended:` line and no *Run ended* comment was interrupted in its end step (SKILL.md step 1 completes its tail with R4); one whose comment says "Nothing waits for the maintainer" had its close fail (close it, nothing else); one whose comment says lines wait is the maintainer's and is left alone:
 
 ```sh
 gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,body --jq '.[] | select(.body | test("(^|\n)Ended:")) | {number, title}'

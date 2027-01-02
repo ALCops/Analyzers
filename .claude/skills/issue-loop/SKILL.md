@@ -1,7 +1,7 @@
 ---
 name: issue-loop
 description: One tick of the unattended issue loop of ALCops/Analyzers - triages untriaged issues onto the backlog board, picks the next Todo item, implements it in a worktree with the loop-implementer agent, runs the BCApps scan, reviews it with the loop-reviewer agent, opens and squash-merges the pull request with its alcops.dev companion, closes the issue out, and files what it cannot settle for the maintainer. Use only when the user runs /issue-loop, when a /loop tick asks for it, or through .claude/loop.md; never on your own initiative.
-argument-hint: "[--dry-run] [--issue <n>] [--triage-only]"
+argument-hint: "[--hours <h>] [--dry-run] [--issue <n>] [--triage-only]"
 ---
 
 # Issue loop: one tick
@@ -10,7 +10,7 @@ One tick works one item from start to finish, then schedules the next tick or en
 
 Read `config.json` next to this file first; every `config.*` name below comes from it. Paths in the config are relative to the root of the main checkout (`git worktree list | head -1`, also when the session runs in a worktree). Exact `gh` and `git` commands with the ids from the config: [references/gh-recipes.md](references/gh-recipes.md). Facts about this repository's CI, worktrees and tooling that every tick must know: [references/operations.md](references/operations.md). Texts to post: [references/templates.md](references/templates.md). The agents: `.claude/agents/loop-implementer.md`, `loop-reviewer.md` and `loop-triage.md`; what their prompts must carry is under *Prompt shapes* below. Read the recipes and the operations file before the first `gh` or `git` call of a session.
 
-Arguments (`$ARGUMENTS`): `--dry-run` runs steps 1 to 3 as a report only: it writes nothing (no run issue, no label, no board change, no comment), prints the run state, the untriaged issues with the verdict triage would give, and the next ten pickable items, then stops. `--issue <n>` picks that issue instead of the first pickable one; it must be pickable. `--triage-only` runs steps 1 and 2 and stops.
+Arguments (`$ARGUMENTS`): `--dry-run` runs steps 1 to 3 as a report only: it writes nothing (no run issue, no label, no board change, no comment), prints the run state, the untriaged issues with the verdict triage would give, and the next ten pickable items, then stops. `--issue <n>` picks that issue instead of the first pickable one; it must be pickable. `--triage-only` runs steps 1 and 2 and stops. `--hours <h>` is the time window in hours of the run this command starts (a positive number, `1.5` is allowed); without it the window is `config.caps.runHours`. A value that is not a positive number: say so and stop before anything is written (under `/loop` with ScheduleWakeup `stop: true`). Under `/loop` the arguments come back with every tick (`.claude/loop.md` carries them for a bare `/loop`); `--hours` counts only on the tick that creates the run issue.
 
 ## Hard rules (also in the agents)
 
@@ -27,9 +27,11 @@ Arguments (`$ARGUMENTS`): `--dry-run` runs steps 1 to 3 as a report only: it wri
 
 The current run is the newest open issue with label `config.labels.runSummary` whose body has no `Ended:` line (recipe R0).
 
-- None: create one from the *Run summary* template with `Started:` now in UTC; it is not placed on the board. With `--dry-run` create nothing and use now as the run start.
-- One whose `Started:` is more than `config.caps.runHours` ago: the cap is reached. Finish it (step 10, reason "run cap", which parks its interrupted items) and stop; a new run starts with the next `/issue-loop` the user runs.
-- Otherwise it is the current run.
+- None: create one from the *Run summary* template with `Started:` now in UTC and the window (`--hours`, otherwise `config.caps.runHours`) in its `Cap:` line; it is not placed on the board. With `--dry-run` create nothing, use now as the run start and print the window the run would get.
+- One whose `Started:` is longer ago than the window in its `Cap:` line (`config.caps.runHours` only when that line has no hours; never `--hours`): the cap is reached. Finish it (step 10, reason "run cap", which parks its interrupted items) and stop; a new run starts with the next `/issue-loop` the user runs. When `--hours` was given, say that it started no run: this tick only closed the old one, and the same command again starts a run with that window. With `--dry-run` only report it and use now as the run start.
+- Otherwise it is the current run. It keeps its window (the `Cap:` line, or `config.caps.runHours` when that line has no hours): when `--hours` names another one, say that the open run keeps its `<n>` h and go on. The maintainer changes the window of an open run by editing that line on the run issue.
+
+The window is checked at the start of a tick only: an item picked inside it is finished, so a run can end later than its window.
 
 An open run issue that has an `Ended:` line but no *Run ended* comment (recipe R0, second command) was interrupted in its end step: complete the tail of step 10 for it (the counts in the title when they are missing, the comment, the close when no unticked task line is left), before anything else; with `--dry-run` only report it. An open run with both the `Ended:` line and the comment (by a trusted author, `config.trustedAuthors`; anyone else's comment does not count): when the comment says "Nothing waits for the maintainer", the close failed, so close it now (`gh issue close <run> -R $R --reason completed`, nothing else; with `--dry-run` only report it); otherwise it is a run that waits for the maintainer, the loop leaves it alone, whatever its task list says (the one exception: it ticks a task line whose work it takes up, below), and the maintainer closes it.
 
@@ -133,7 +135,7 @@ Then stop. Under `/loop`: call ScheduleWakeup with `stop: true`. Otherwise finis
 
 ## Next tick
 
-When the item is done (merged, waiting, parked, proposal posted, recommended, reported) and the run goes on: under `/loop` call ScheduleWakeup with `delaySeconds` 60, `noop` false, `prompt` exactly as the loop reminder gives it (`/issue-loop`), `reason` "next backlog item"; otherwise finish with a two-line summary and say that `/issue-loop` picks the next item.
+When the item is done (merged, waiting, parked, proposal posted, recommended, reported) and the run goes on: under `/loop` call ScheduleWakeup with `delaySeconds` 60, `noop` false, `prompt` exactly as the loop reminder gives it (`/issue-loop` with its arguments, such as `--hours 12`), `reason` "next backlog item"; otherwise finish with a two-line summary and say that `/issue-loop` picks the next item.
 
 ## Prompt shapes
 
