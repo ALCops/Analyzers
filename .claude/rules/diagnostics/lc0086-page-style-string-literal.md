@@ -60,6 +60,8 @@ The receiver matters only for the table-field check (`IsWritingToTableField`). A
 | Xmlport table element: named (bare does not compile, AL0118) | ok, `TableFieldWriteXmlportElement` | fixed, `TableExtensionFieldWriteXmlportElement` | ok, `MethodArgumentXmlportElement` |
 | Namespaced, fully qualified variable | ok, `TableFieldWriteNamespaced` | fixed, same path, not pinned | ok, `MethodArgumentNamespaced` |
 
+The verdicts hold for a compound assignment (`+=`) too, because the field check reads the target of either statement and ignores the operator. Pinned for the forms that bind differently: `TableFieldCompoundAssignmentNamedVariable`, `TableFieldCompoundAssignmentRecSelf`, `TableFieldCompoundAssignmentBareSelf`, `TableFieldCompoundAssignmentThisSelf`, `TableFieldCompoundAssignmentInTableExtension` (fields of the table and of the extension), `TableFieldCompoundAssignmentOnRun`, `TableFieldCompoundAssignmentPage`, `TableFieldCompoundAssignmentPageExtension`, `TableFieldCompoundAssignmentReportDataItem` and `TableFieldCompoundAssignmentNamespaced`. The same statement on a variable stays reported (`CompoundAssignmentToVariable`).
+
 Reported in every form: a setter call in assignment syntax (`SetterCallPropertySyntaxBareSelf`, `SetterCallPropertySyntaxNamedVariable`, `SetterCallPropertySyntaxThisSelf`; see Known issues) and an assignment to an object's global variable through `this` (`GlobalVariableWriteThisSelf`).
 
 ## Deliberate non-reports
@@ -72,17 +74,16 @@ Reported in every form: a setter call in assignment syntax (`SetterCallPropertyS
 - Unlocked labels and unlocked report labels: translatable text (the text of locked ones is flagged).
 - Other literals of any label or report label, such as `Comment = 'Standard'`: notes for translators, not the label's value.
 - Multilanguage text without a `Locked` option: `TextConst ENU = '...'` and the legacy `label(Name; ENU = '...')` report label.
-- Assignments to table fields (`MyRecord.MyField := 'Standard'`, in every receiver form, for fields of the table and of its tableextensions): data writes, not styling.
+- Assignments to table fields (`MyRecord.MyField := 'Standard'` and `MyRecord.MyField += 'Standard'`, in every receiver form, for fields of the table and of its tableextensions): data writes, not styling.
 - Non-PascalCase spellings (`'STANDARD'`, `'standard'`) and obsolete symbols.
 
-Still reported: assignment to a non-field variable (including array elements and the branches of a ternary on the right-hand side), `exit('...')`, and the text of locked labels and locked report labels.
+Still reported: plain or compound assignment to a non-field variable (including array elements and the branches of a ternary on the right-hand side), `exit('...')`, and the text of locked labels and locked report labels.
 
 ## Known issues
 
 - A locked label like `Label 'Standard', Locked = true` that genuinely stores data is still flagged. Per BC.LinterCop discussion #805 these are rare enough that `#pragma warning disable LC0086` is the accepted resolution.
 - A style passed through a helper parameter (`SetStyle('Unfavorable')`) is no longer reported, because every argument is denied. Accepted: telling a style parameter from a data parameter needs the name heuristics or cross-method tracing this rule declines.
 - A one-parameter procedure called in assignment syntax (`SetStyle := 'Standard'`, `MyHelper.SetStyle := 'Standard'`, `this.SetStyle := 'Standard'`) is reported, while `SetStyle('Standard')` is not. The literal has no `ArgumentList`, so by syntax it is an assignment to a non-field target. The current behaviour is pinned.
-- A compound assignment to a table field (`MyRecord.MyField += 'Standard'`) is reported: the table-field check looks for an `AssignmentStatement` only.
 
 ## SDK facts
 
@@ -94,6 +95,7 @@ Still reported: assignment to a non-field variable (including array elements and
 - `SyntaxKind.ConditionalExpression` (the ternary) first appears in the 14.0 SDK (`v14.0.16.22338-prerelease`; absent at the `ns2.0 12.0` floor), so `EnumProvider` resolves it to `SyntaxKind.None` on older SDKs and the check guards with `!= default`. `ConditionalExpressionSyntax` cannot be referenced on netstandard2.1; the condition is told apart from the branches by `SpanStart`, because the condition is the first child and starts where the ternary starts.
 
 - `IFieldSymbol` is implemented only for fields of tables and tableextensions (`FieldSymbol` and its subclasses, same at the 12.0 floor), so the symbol alone identifies a table field. `ContainingType` is the declaring object: `NavTypeKind.Record` for a table, `NavTypeKind.TableExtension` for a tableextension.
+- A compound assignment parses to `CompoundAssignmentStatementSyntax`, a sibling of `AssignmentStatementSyntax` with its own `SyntaxKind` and no shared base below `StatementSyntax`, so a syntax check for the plain kind never sees it (same at the 12.0 floor). `+=` is the only compound operator that compiles with a text operand; `-=`, `*=` and `/=` are AL0175.
 - `GetSymbolInfo` returns no symbol for the target of a setter call in assignment syntax (`symbol-resolution.md`, Property-style setter calls), so such a target never counts as a field.
 - In a tableextension, `this` cannot reach a field or variable the extension itself declares (AL0847), while its procedures compile as `this.MyProc()` and `this.MyProc := Value`; the call without parentheses (`this.MyProc;`) is AL0847 again. `Binder.BindMemberOfType` runs `ReportDiagnosticsIfNotInSameContainer` on the `ExpressionSymbol` of the bound member, which is null for the method group of an invoked call and of a setter target, but set once a call without parentheses is bound as an invocation. Confirmed by compiling each form on SDK 18.0.41 (net10.0) and 16.0.27 (net8.0).
 
