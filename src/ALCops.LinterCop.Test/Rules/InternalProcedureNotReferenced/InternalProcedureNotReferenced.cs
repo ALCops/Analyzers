@@ -53,6 +53,7 @@ namespace ALCops.LinterCop.Test
 
         [Test]
         [TestCase("CalledOnlyByItself")]
+        [TestCase("CalledOnlyByItselfOnAnotherInstance")]
         [TestCase("Codeunit_FieldNameCollision")]
         [TestCase("Codeunit_NameCollisionVariable")]
         [TestCase("Codeunit_SameNameDifferentObjects")]
@@ -90,7 +91,9 @@ namespace ALCops.LinterCop.Test
         [TestCase("CallDataItemBareSelf")]
         [TestCase("CallDataItemNamed")]
         [TestCase("CallNamedVariable")]
+        [TestCase("CallInWithStatementOfOwnTable")]
         [TestCase("CallNamedVariableOfOwnTable")]
+        [TestCase("CallNamedVariableOfOwnTablePropertySyntax")]
         [TestCase("CallNamespacedNamedVariable")]
         [TestCase("CallNamespacedSelfVariable")]
         [TestCase("CallOnRunBareSelf")]

@@ -19,7 +19,7 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
         private readonly PooledDictionary<IMethodSymbol, string> methodSymbols = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUnused = PooledDictionary<IMethodSymbol, string>.GetInstance();
         private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInCurrentObject = PooledDictionary<IMethodSymbol, string>.GetInstance();
-        private readonly PooledDictionary<IMethodSymbol, string> internalMethodsUsedInOtherObjects = PooledDictionary<IMethodSymbol, string>.GetInstance();
+        private readonly PooledDictionary<IMethodSymbol, string> internalMethodsThatCannotBeLocal = PooledDictionary<IMethodSymbol, string>.GetInstance();
 
         // Not in the constructor: a cancellation there would leave the pooled dictionaries without an owner that returns them.
         public void CollectCandidates(CompilationAnalysisContext compilationAnalysisContext)
@@ -146,22 +146,28 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
                     // so the name pre-filter unquotes before it compares with the collected symbol names.
                     if (methodNames.Contains(identifierNameSyntax.Identifier.ValueText.UnquoteIdentifier()) && TryGetSymbolFromIdentifier(semanticModel, identifierNameSyntax, EnumProvider.SymbolKind.Method, out var methodSymbol))
                     {
-                        // The name can also resolve to an excluded procedure, which was not collected. A call inside the procedure's
-                        // own declaration is recursion and does not make the procedure used.
-                        if (methodSymbol is not null && methodSymbols.ContainsKey(methodSymbol) && !IsInsideDeclaration(syntaxNode, methodSymbol))
+                        // The name can also resolve to an excluded procedure, which was not collected.
+                        if (methodSymbol is not null && methodSymbols.ContainsKey(methodSymbol))
                         {
+                            // A call inside the procedure's own declaration is recursion and does not make the procedure used,
+                            // but on another instance it still needs the procedure to stay internal.
+                            bool isRecursion = IsInsideDeclaration(syntaxNode, methodSymbol);
                             if (methodSymbol.IsInternal)
                             {
-                                if (IsDeclaredIn(methodSymbol, syntaxNode.GetContainingApplicationObjectSyntax()))
+                                if (!IsDeclaredIn(methodSymbol, syntaxNode.GetContainingApplicationObjectSyntax())
+                                    || IsCalledOnAnotherInstance(semanticModel, identifierNameSyntax))
+                                {
+                                    internalMethodsThatCannotBeLocal[methodSymbol] = methodSymbol.Name;
+                                }
+                                else if (!isRecursion)
                                 {
                                     internalMethodsUsedInCurrentObject[methodSymbol] = methodSymbol.Name;
                                 }
-                                else
-                                {
-                                    internalMethodsUsedInOtherObjects[methodSymbol] = methodSymbol.Name;
-                                }
                             }
-                            internalMethodsUnused.Remove(methodSymbol);
+                            if (!isRecursion)
+                            {
+                                internalMethodsUnused.Remove(methodSymbol);
+                            }
                         }
                     }
                 });
@@ -182,6 +188,31 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             return methodSymbol.DeclaringSyntaxReference is { } declaration
                 && declaration.SyntaxTree == reference.SyntaxTree
                 && declaration.Span.Contains(reference.Span);
+        }
+
+        // A local procedure is callable only bare or through `this`. A `Rec` call is the same instance and can be written bare;
+        // a call on any other receiver cannot. Read from the operation, because inside `with Parent do` a bare call has a receiver too.
+        // For assignment syntax (`Parent.Proc := Value`) the operation at the name is an invalid rebind whose Instance is still the receiver.
+        private static bool IsCalledOnAnotherInstance(SemanticModel semanticModel, IdentifierNameSyntax procedureName)
+        {
+            SyntaxNode call = procedureName.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == procedureName
+                ? memberAccess
+                : procedureName;
+            IOperation? receiver = (semanticModel.GetOperation(call) as IInvocationExpression)?.Instance?.UnwrapConversions();
+            if (receiver is null)
+            {
+                return false;
+            }
+
+            // The kind resolves to default on SDKs that predate `this`
+            OperationKind thisReferenceKind = EnumProvider.OperationKind.ThisReference;
+            if (thisReferenceKind != default && receiver.Kind == thisReferenceKind)
+            {
+                return false;
+            }
+
+            // xRec is synthesized too, and a declared variable can be named Rec
+            return receiver.GetSymbolSafe() is not { IsSynthesized: true } symbol || !SemanticFacts.IsSameName(symbol.Name, "Rec");
         }
 
         internal static bool TryGetSymbolFromIdentifier(SemanticModel semanticModel, IdentifierNameSyntax identifierName, SymbolKind symbolKind, out IMethodSymbol? methodSymbol)
@@ -228,7 +259,7 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
 
         public void ReportInternalMethodOnlyReferencedInCurrentObject(Action<Diagnostic> action)
         {
-            var internalMethodsUsedOnlyInCurrentObject = internalMethodsUsedInCurrentObject.Except(internalMethodsUsedInOtherObjects);
+            var internalMethodsUsedOnlyInCurrentObject = internalMethodsUsedInCurrentObject.Except(internalMethodsThatCannotBeLocal);
 
             foreach (KeyValuePair<IMethodSymbol, string> internalMethodPair in internalMethodsUsedOnlyInCurrentObject)
             {
@@ -246,7 +277,7 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
             methodSymbols.Free();
             internalMethodsUnused.Free();
             internalMethodsUsedInCurrentObject.Free();
-            internalMethodsUsedInOtherObjects.Free();
+            internalMethodsThatCannotBeLocal.Free();
         }
     }
 

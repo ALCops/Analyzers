@@ -24,10 +24,10 @@ namespace ALCops.LinterCop.Test
         [TestCase("CallBareSelfInReportDataItem")]
         [TestCase("CallBareSelfInTableExtension")]
         [TestCase("CallBareSelfInXmlPort")]
-        [TestCase("CallNamedVariableOfOwnTable")]
-        [TestCase("CallNamespacedSelfVariable")]
+        [TestCase("CallInWithRecStatement")]
         [TestCase("CallRecSelf")]
         [TestCase("CallRecSelfInTableExtension")]
+        [TestCase("CallRecSelfParenthesized")]
         [TestCase("CallReportProcedureFromRequestPage")]
         [TestCase("CallThisSelf")]
         [TestCase("CallThisSelfInCodeunit")]
@@ -38,7 +38,6 @@ namespace ALCops.LinterCop.Test
         [TestCase("OnlyUsedInCurrentObjectMultipleCalls")]
         [TestCase("OnlyUsedInCurrentObjectPropertySyntax")]
         [TestCase("OnlyUsedInCurrentObjectPropertySyntaxThis")]
-        [TestCase("OnlyUsedInCurrentObjectSelfVariable")]
         [TestCase("OnlyUsedInCurrentObjectTrigger")]
         [TestCase("PropertySyntaxBareSelfInTable")]
         [TestCase("PropertySyntaxRecSelfInTable")]
@@ -61,6 +60,12 @@ namespace ALCops.LinterCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
+                ["CallRecSelfParenthesized"],
+                testCase,
+                "14.0",
+                "A parenthesized receiver is a syntax error (AL0104) on compilers older than runtime 14.0.");
+
+            SkipTestIfVersionIsTooLow(
                 [
                     "CallBareSelfInTableExtension",
                     "CallRecSelfInTableExtension"
@@ -76,11 +81,26 @@ namespace ALCops.LinterCop.Test
         }
 
         [Test]
+        [TestCase("CallArrayElementOfOwnTable")]
+        [TestCase("CallBareAndNamedVariableOfOwnTable")]
         [TestCase("CallDataItemBareSelf")]
         [TestCase("CallDataItemNamed")]
         [TestCase("CalledOnlyByItself")]
+        [TestCase("CalledOnlyByItselfOnAnotherInstance")]
+        [TestCase("CallGlobalVariableOfOwnTable")]
+        [TestCase("CallInWithStatementOfOwnTable")]
         [TestCase("CallNamedVariable")]
+        [TestCase("CallNamedVariableOfOwnCodeunit")]
+        [TestCase("CallNamedVariableOfOwnPage")]
+        [TestCase("CallNamedVariableOfOwnQuery")]
+        [TestCase("CallNamedVariableOfOwnReport")]
+        [TestCase("CallNamedVariableOfOwnTable")]
+        [TestCase("CallNamedVariableOfOwnTableInOwnBody")]
+        [TestCase("CallNamedVariableOfOwnTablePropertySyntax")]
+        [TestCase("CallNamedVariableOfOwnTableWithoutParentheses")]
+        [TestCase("CallNamedVariableOfOwnXmlPort")]
         [TestCase("CallNamespacedNamedVariable")]
+        [TestCase("CallNamespacedSelfVariable")]
         [TestCase("CallOnRunBareSelf")]
         [TestCase("CallOnRunRec")]
         [TestCase("CallPageBareSelf")]
@@ -88,13 +108,20 @@ namespace ALCops.LinterCop.Test
         [TestCase("CallPageExtensionRec")]
         [TestCase("CallPageRec")]
         [TestCase("CallPageThisRec")]
+        [TestCase("CallParameterOfOwnTable")]
         [TestCase("CallReportExtensionDataItemNamed")]
         [TestCase("CallRequestPageBareSelf")]
         [TestCase("CallRequestPageRec")]
+        [TestCase("CallReturnedRecordOfOwnTable")]
         [TestCase("CallTargetBareSelfInTableExtension")]
         [TestCase("CallTargetRecSelfInTableExtension")]
         [TestCase("CallTargetThisSelfInTableExtension")]
+        [TestCase("CallTargetVariableInPageExtension")]
+        [TestCase("CallTargetVariableInReportExtension")]
+        [TestCase("CallTargetVariableInTableExtension")]
+        [TestCase("CallVariableNamedRecOfOwnTable")]
         [TestCase("CallXmlPortElementNamed")]
+        [TestCase("CallXRecInOwnTable")]
         [TestCase("ExcludedProcedureSharesName")]
         [TestCase("ObsoleteObject")]
         [TestCase("PublicInInternalObject")]
@@ -120,7 +147,10 @@ namespace ALCops.LinterCop.Test
                     "CallPageExtensionRec",
                     "CallReportExtensionDataItemNamed",
                     "CallTargetBareSelfInTableExtension",
-                    "CallTargetRecSelfInTableExtension"
+                    "CallTargetRecSelfInTableExtension",
+                    "CallTargetVariableInPageExtension",
+                    "CallTargetVariableInReportExtension",
+                    "CallTargetVariableInTableExtension"
                 ],
                 testCase,
                 "13.0",
