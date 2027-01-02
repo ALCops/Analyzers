@@ -13,7 +13,7 @@ No output means no current run. An open run issue that does have an `Ended:` lin
 
 ```sh
 gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,body --jq '.[] | select(.body | test("(^|\n)Ended:")) | {number, title}'
-gh api repos/$R/issues/<n>/comments --jq '[.[] | select((.body | startswith("Ended ")) and (.author_association == "OWNER" or .author_association == "MEMBER")) | .body | split("\n")[0]]'   # trusted authors only (config.trustedAuthors.associations); []: the tail is missing; else the comment's first line
+gh api --paginate repos/$R/issues/<n>/comments --jq '.[] | select((.body | startswith("Ended ")) and (.author_association == "OWNER" or .author_association == "MEMBER" or .user.login == "Arthurvdv" or .user.login == "StefanMaron")) | .body | split("\n")[0]'   # trusted authors only (config.trustedAuthors: the associations or a listed login); no output: the tail is missing; else the comment's first line
 ```
 
 Paused items of earlier runs (SKILL.md step 1): the `paused (usage limit)` lines of the newest closed run issues; an issue number that also appears in the table of a newer run issue is settled there.
