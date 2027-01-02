@@ -9,7 +9,14 @@ gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,
   --jq '[.[] | select(.body | test("(^|\n)Ended:") | not)] | sort_by(.createdAt) | reverse | .[0] // empty | {number, title, started: (.body | capture("Started: (?<t>[^\r\n]+)").t)}'
 ```
 
-No output means no current run. Create one: `gh api repos/$R/issues -f title="Loop run <yyyy-mm-dd>" -F body=@<file> -f 'labels[]=loop-run'` (the body from the *Run summary* template; no board placement).
+No output means no current run. An open run issue that does have an `Ended:` line and no *Run ended* comment was interrupted in its end step (SKILL.md step 1 completes its tail with R4); one whose comment says "Nothing waits for the maintainer" had its close fail (close it, nothing else); one whose comment says lines wait is the maintainer's and is left alone:
+
+```sh
+gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,body --jq '.[] | select(.body | test("(^|\n)Ended:")) | {number, title}'
+gh api repos/$R/issues/<n>/comments --jq '[.[] | select(.body | startswith("Ended ")) | .body | split("\n")[0]]'   # []: the tail is missing; else the comment's first line
+```
+
+Create one: `gh api repos/$R/issues -f title="Loop run <yyyy-mm-dd>" -F body=@<file> -f 'labels[]=loop-run'` (the body from the *Run summary* template; no board placement). The day already has a run, open or closed (`gh issue list -R $R --label loop-run --state all --search "Loop run <yyyy-mm-dd> in:title" --json number`): the title gets ` (2)`, ` (3)` and so on.
 
 ## R1. Board items and issues
 
@@ -44,6 +51,20 @@ Read, change, write back the whole body (the Items table gets a row per item; th
 ```sh
 gh api repos/$R/issues/<run> --jq .body > <file>
 gh api -X PATCH repos/$R/issues/<run> -F body=@<file>
+```
+
+At the end of the run (SKILL.md step 10), after the body with its `Ended:` line, in this order: the title, the count of unticked task lines, the *Run ended* comment that states the count, and the close only when the count is 0. Two calls, because the comment text needs the count. The count is taken from the body you just wrote; a read that fails is not 0: stop and leave the issue open, the next tick completes the tail (step 1).
+
+```sh
+gh api -X PATCH repos/$R/issues/<run> -f title="<title>: <a> merged, <b> waiting, <c> parked, <d> filed, <e> triaged" --jq .title || exit 1   # only when the title has no counts yet
+gh api repos/$R/issues/<run> --jq .body > <file> || exit 1
+k=$(grep -c '^- \[ \]' <file> || true); echo "k=$k"   # grep exits 1 when the count is 0, which is the close case
+```
+
+Write the *Run ended* comment with that count, then:
+
+```sh
+gh issue comment <run> -R $R --body-file <comment> && if [ <k> = 0 ]; then gh issue close <run> -R $R --reason completed; fi
 ```
 
 ## R5. File an issue (spin-off, question or follow-up) and place it
@@ -97,6 +118,7 @@ The `(#<n>)` is not appended when a subject is given. Merge only when `mergeStat
 ```sh
 gh issue comment <n> -R $R --body-file <file>
 gh issue edit <n> -R $R --add-label <label>      # --remove-label
+gh issue close <run> -R $R --reason completed     # the run issue only, at the end of a run (R4); the loop closes no other issue
 gh api repos/$R/issues/<n> --jq .author_association   # OWNER, MEMBER, CONTRIBUTOR, NONE: trust per config.trustedAuthors
 ```
 

@@ -29,6 +29,7 @@ The issue loop works the backlog of this repository without a maintainer at the 
 | Caps | One item at a time, eight hours per run, three review rounds, at most three of the loop's pull requests waiting at once; a usage limit pauses the run | Sequential work keeps the shared guides and `ALCops.Common` free of merge conflicts; a paused run resumes from GitHub state |
 | Posting | Factual comments signed as automated, on any issue; personal replies to reporters stay the maintainer's | A reader must be able to tell the loop's record from the maintainer's voice |
 | State | On GitHub only: the board, the labels, the run issue and the pull request bodies | A tick after a compaction, a restart or a new machine recovers everything from there |
+| Run issue | One `loop-run` issue per run; at the end the loop puts the counts in its title, posts a *Run ended* comment and closes it when its *For the maintainer* task list is empty, otherwise it stays open until the maintainer has ticked every line | An open issue means someone owes an action; only what no other issue records goes on the list (a ready pull request that waits for the merge, a label the repository lacks, a red `main`, a refused merge), everything else is carried by its own issue, its labels or the board, and a paused item is resumed from the board by the next run |
 
 ## Deliberate non-actions
 
