@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using Microsoft.Dynamics.Nav.CodeAnalysis;
+using Microsoft.Dynamics.Nav.CodeAnalysis.Diagnostics;
 using RoslynTestKit;
 
 namespace ALCops.LinterCop.Test
@@ -26,6 +29,8 @@ namespace ALCops.LinterCop.Test
         [TestCase("FieldWithNoNamespacedRecSelf")]
         [TestCase("FieldWithNoNamespacedBareSelf")]
         [TestCase("MappedFieldsRecSelf")]
+        [TestCase("NoSegment")]
+        [TestCase("TableFieldNamesInLowercase")]
         [TestCase("MappedFieldsBareSelf")]
         public async Task HasDiagnostic(string testCase)
         {
@@ -53,6 +58,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("FieldWithNoNamespacedNamedVariable")]
         [TestCase("FieldWithNoThisNamedVariable")]
         [TestCase("FieldWithNoXRec")]
+        [TestCase("NoSegmentMissing")]
         public async Task NoDiagnostic(string testCase)
         {
             SkipTestIfVersionIsTooLow(
@@ -65,6 +71,38 @@ namespace ALCops.LinterCop.Test
                 .ConfigureAwait(false);
 
             _fixture.NoDiagnosticAtAllMarkers(code, DiagnosticIds.ApiPageCanonicalFieldNameGuide);
+        }
+
+        [Test]
+        [TestCase("NoSegment", "itemNumber", "customerNumber", "noteNumber", "documentnumber", "customerVATNumber", "vendorItemNumber2", "numberOfNotes")]
+        [TestCase("TableFieldNamesInLowercase", "displayName", "number")]
+        public async Task SuggestsCanonicalName(string testCase, params string[] expectedNames)
+        {
+            var markup = new CodeMarkup(await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(HasDiagnostic), $"{testCase}.al"))
+                .ConfigureAwait(false));
+
+            var messages = new DiagnosticFixture().GetDiagnostics(markup.Code)
+                .OrderBy(diagnostic => diagnostic.Location.SourceSpan.Start)
+                .Select(diagnostic => diagnostic.GetMessage());
+
+            Assert.That(messages, Is.EqualTo(expectedNames.Select(name =>
+                string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    DiagnosticDescriptors.ApiPageCanonicalFieldNameGuide.MessageFormat.ToString(),
+                    name))));
+        }
+
+        private sealed class DiagnosticFixture : AnalyzerTestFixture
+        {
+            protected override string LanguageName => LanguageNames.AL;
+
+            protected override DiagnosticAnalyzer CreateAnalyzer() => new Analyzers.ApiPageCanonicalFieldNameGuide();
+
+            public ImmutableArray<Diagnostic> GetDiagnostics(string code) =>
+                CreateDocumentFromCode(code).Project
+                    .GetCompilationAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult()!
+                    .WithAnalyzers(ImmutableArray.Create(CreateAnalyzer()), cancellationToken: CancellationToken.None)
+                    .GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
         }
     }
 }

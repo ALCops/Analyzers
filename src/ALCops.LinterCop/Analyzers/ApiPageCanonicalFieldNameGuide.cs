@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.RegularExpressions;
 using ALCops.Common.Extensions;
 using ALCops.Common.Reflection;
 using Microsoft.Dynamics.Nav.CodeAnalysis;
@@ -14,12 +15,18 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
             DiagnosticDescriptors.ApiPageCanonicalFieldNameGuide);
 
     private static readonly Dictionary<string, string> DescriptiveNames =
-        new Dictionary<string, string>
+        new Dictionary<string, string>(SemanticFacts.NameEqualityComparer)
             {
                 { "SystemId", "id" },
                 { "Name", "displayName" },
                 { "SystemModifiedAt", "lastModifiedDateTime" }
             };
+
+    // "No" as a word of its own in a camel-case name: at the start or after a non-letter, after a lowercase letter
+    // ("itemNo", "itemNO"), or after an acronym ("customerVATNo"), and never with a lowercase letter behind it ("note").
+    private static readonly Lazy<Regex> NoSegmentPattern = new Lazy<Regex>(() => new Regex(
+        @"(?:(?<!\p{L})[Nn][Oo]|(?<=\p{Ll})[Nn][Oo]|(?<=\p{Lu})No)(?!\p{Ll})",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant));
 
     public override void Initialize(AnalysisContext context) =>
         context.RegisterSymbolAction(
@@ -65,8 +72,7 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
         if (DescriptiveNames.TryGetValue(field.RelatedFieldSymbol.Name, out var value))
             return value;
 
-        if (field.RelatedFieldSymbol.Name.Contains("No.")
-                && field.Name.Contains("no", SemanticFacts.NameEqualityComparison)
+        if (field.RelatedFieldSymbol.Name.Contains("No.", SemanticFacts.NameEqualityComparison)
                 && !field.Name.Contains("number", SemanticFacts.NameEqualityComparison))
         {
             return ReplaceNoWithNumber(field.Name);
@@ -74,10 +80,10 @@ public sealed class ApiPageCanonicalFieldNameGuide : DiagnosticAnalyzer
 
         return null;
     }
-    private static string ReplaceNoWithNumber(string input)
-    {
-        input = input.Replace("No", "Number");
-        input = input.Replace("no", "number");
-        return input;
-    }
+
+    /// <summary>
+    /// Returns the name unchanged when it has no "No" segment, which the caller does not report.
+    /// </summary>
+    private static string ReplaceNoWithNumber(string name) =>
+        NoSegmentPattern.Value.Replace(name, match => match.Value[0] == 'N' ? "Number" : "number");
 }
