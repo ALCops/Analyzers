@@ -13,13 +13,13 @@ No output means no current run. An open run issue that does have an `Ended:` lin
 
 ```sh
 gh issue list -R $R --label loop-run --state open --limit 5 --json number,title,body --jq '.[] | select(.body | test("(^|\n)Ended:")) | {number, title}'
-gh api --paginate repos/$R/issues/<n>/comments --jq '.[] | select((.body | startswith("Ended ")) and (.author_association == "OWNER" or .author_association == "MEMBER" or .user.login == "Arthurvdv" or .user.login == "StefanMaron")) | .body | split("\n")[0]'   # trusted authors only (config.trustedAuthors: the associations or a listed login); no output: the tail is missing; else the comment's first line
+gh api --paginate repos/$R/issues/<n>/comments --jq '.[] | select((.body | startswith("Ended ")) and (.author_association == "OWNER" or .author_association == "MEMBER" or .user.login == "<a login of config.trustedAuthors.logins>")) | .body | split("\n")[0]'   # trusted authors only (config.trustedAuthors: the associations or the listed logins); no output: the tail is missing; else the comment's first line
 ```
 
-Paused items of earlier runs (SKILL.md step 1): the `paused (usage limit)` lines of the newest closed run issues; an issue number that also appears in the table of a newer run issue is settled there.
+Paused and waiting items of earlier runs (SKILL.md step 1): every item row of the newest run issues, open or closed, newest first; a `paused (usage limit)` or `waiting` row is taken up unless the same `#n` has a row in a newer run issue (the current one included), which settles it.
 
 ```sh
-gh issue list -R $R --label loop-run --state closed --limit 3 --json number,body --jq '.[] | {number, paused: [.body | split("\n")[] | select(test("^\\| #[0-9]+ \\|.*\\| *paused \\(usage limit\\)"))]}'
+gh issue list -R $R --label loop-run --state all --limit 10 --json number,body --jq '.[] | {number, items: [.body | split("\n")[] | select(test("^\\| #[0-9]+ \\|"))]}'
 ```
 
 Create one: `gh api repos/$R/issues -f title="Loop run <yyyy-mm-dd>" -F body=@<file> -f 'labels[]=loop-run'` (the body from the *Run summary* template; no board placement). The day already has a run, open or closed (`gh issue list -R $R --label loop-run --state all --search "Loop run <yyyy-mm-dd> in:title" --json number`): the title gets ` (2)`, ` (3)` and so on.
