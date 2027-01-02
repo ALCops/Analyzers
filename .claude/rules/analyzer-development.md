@@ -42,6 +42,10 @@ The repo is version-controlled per AL release: `git -C ../nav-sdk-source tag` li
 
 `RegisterOperationBlockStartAction` exists in the SDK but its callback never runs; do not use it (`sdk-analysis-scope.md`).
 
+## Reading the manifest
+
+`ManifestHelper.GetManifest` (Common) returns null when the compilation has no file system, or its `app.json` is missing or malformed; decide what null means for the rule and do not wrap the call in a `try`/`catch`. Never call the SDK's helper of the same name, or any other type of `Microsoft.Dynamics.Nav.Analyzers.Common`, from a cop: the AL hosts make that assembly resolvable only when one of Microsoft's own cops is configured, so in a project that runs ALCops alone the call throws `FileNotFoundException` (`common-library.md`, Microsoft.Dynamics.Nav.Analyzers.Common).
+
 ## Version gating
 
 A rule that only applies from a BC runtime onwards overrides `SupportedVersions`:
@@ -55,7 +59,6 @@ SDK members absent at the netstandard2.1 floor need a guard or an operation-tree
 
 ## Test-context gotchas
 
-- `ManifestHelper.GetManifest` throws `FileNotFoundException` in test compilations (the `Microsoft.Dynamics.Nav.Analyzers.Common` assembly is not loaded). Catch it and treat the manifest as null.
 - `Compilation.FileSystem` is null in some test and IDE contexts; bail out, do not throw.
 - The SDK swallows analyzer exceptions, and `HasDiagnostic`/`NoDiagnostic` fixtures still pass when the analyzer throws. A throwing analyzer looks like one that reports nothing (`testing.md`).
 

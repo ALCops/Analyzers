@@ -120,6 +120,13 @@ HasFix files use current/expected pairs:
 - **Marker matching is `IntersectsWith`.** A marker anywhere inside the reported node satisfies the assertion, so a marker that is too wide or too narrow still passes. Keep markers on the node the analyzer targets.
 - **Fix fixtures the analyzer never reports.** `TestCodeFix` creates the diagnostic at the marker itself when the analyzer reports none, so a `HasFix` fixture can pass for a shape that never gets a diagnostic. Verify new fix fixtures with `HasDiagnosticAtAllMarkers` or a one-off run of the analyzer over them. `TestFixAll` does count the reported diagnostics.
 
+## The host without Microsoft.Dynamics.Nav.Analyzers.Common
+
+The AL hosts resolve `Microsoft.Dynamics.Nav.Analyzers.Common` only when one of Microsoft's cops is configured (`common-library.md`). The ApplicationCop, LinterCop and PlatformCop test projects copy that assembly next to the tests (`Private=True`, for the helpers that still need it), and the BCApps scan probes the Dev Tools folder for it, so neither can show a rule that fails without it. Two tests cover the gap, except for indirect use: a cop rule that calls `MandatoryAffixes.GetAffixes` or `GetPermissionSetDocuments` references only Common, so it passes both tests and still fails in such a host. Check new callers of those helpers by eye.
+
+- `AnalyzersCommonDependencyIsConfined` (`src/ALCops.Common.Test/Conventions/`, linked into every test project) reads the metadata of the assembly under test and compares the types it uses from `Microsoft.Dynamics.Nav.Analyzers.Common` with a fixed list. It needs no host and covers code that no test executes.
+- `ManifestHelperTests` runs in `ALCops.Common.Test`, which does not reference the assembly, so a call into it throws the same `FileNotFoundException` as in the host. Do not add the reference to that project; a test there fails when the assembly can be loaded.
+
 ## Testing Code Fixes
 
 `HasFix` / `HasFixAll` test methods and their `current.al` / `expected.al` layout: `.claude/skills/new-codefix/references/hasfix-tests.md` (used by `/new-codefix`). Key rule: `TestCodeFix` takes the `DiagnosticDescriptor` object, `TestFixAll` takes the ID string.
@@ -207,6 +214,13 @@ GITHUB_ACTIONS=true dotnet test src/ALCops.{Cop}.Test -c Release -p:NavTargetFra
 ```
 
 Under `GITHUB_ACTIONS=true` the test project references the cop's `bin/Release/{tfm}` DLLs by `HintPath`. The net8.0 run works locally; the netstandard2.1 run fails locally with a `MissingMethodException` inside RoslynTestKit (the test project loads the net10.0 CodeAnalysis assembly), which is pre-existing and not a rule failure. CI test results are downloadable with `gh run download <runId>` as `test-results-<sdk>/TestResults_<sdk>.trx`; a failure reported at `Line:0 Col:0` is a diagnostic on a symbol without a source location, such as the module symbol.
+
+### The 17.0.x SDKs cannot read JSON through System.Text.Json in a test
+
+The released 17.0.x SDKs target net8.0 but reference System.Text.Json 10. That assembly ships next to the compiler, so the hosts have it; the test host has only the version of the net8.0 runtime. SDK code that uses it fails there and nowhere else: an analysis view definition gives AL0999, and the `Directory.App.Props.json` reader adds a "could not load" diagnostic to its list and returns no props.
+
+- A fixture that needs such a file to compile is gated with `RequireMinimumVersion("17.10", ...)`, as in `HasDiagnosticWithAnalysisViewDefinition` (FormattingCop).
+- When older SDKs can run the test, do not gate by version, which would skip them too: `ManifestHelperTests` ignores the test only when the System.Text.Json version the SDK references cannot be loaded.
 
 ## Testing Analyzers with File System Dependencies
 

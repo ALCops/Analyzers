@@ -24,16 +24,7 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
         // Not in the constructor: a cancellation there would leave the pooled dictionaries without an owner that returns them.
         public void CollectCandidates(CompilationAnalysisContext compilationAnalysisContext)
         {
-            NavAppManifest? manifest;
-            try
-            {
-                manifest = ManifestHelper.GetManifest(compilationAnalysisContext.Compilation);
-            }
-            catch (FileNotFoundException)
-            {
-                manifest = null;
-            }
-
+            NavAppManifest? manifest = ManifestHelper.GetManifest(compilationAnalysisContext.Compilation);
             if (manifest is not null && manifest.InternalsVisibleTo is not null && manifest.InternalsVisibleTo.Any())
             {
                 return;

@@ -32,16 +32,7 @@ public sealed class TranslationFilesMustBeWellFormed : DiagnosticAnalyzer
         if (fileSystem is null)
             return;
 
-        NavAppManifest? manifest;
-        try
-        {
-            manifest = ManifestHelper.GetManifest(ctx.Compilation);
-        }
-        catch (FileNotFoundException)
-        {
-            manifest = null;
-        }
-
+        NavAppManifest? manifest = ManifestHelper.GetManifest(ctx.Compilation);
         if (manifest is not null && !manifest.CompilerFeatures.ShouldGenerateTranslationFile())
             return;
 
