@@ -144,9 +144,13 @@ public sealed class IsHandledParameterAssignment : DiagnosticAnalyzer
     }
 
     // The statements of a nested "begin..end" and of a "with" body always run; those of a branch or a loop may not.
+    // What follows "if ... then exit else ..." is reached through the else arm alone.
     private static bool AlwaysRunsExitGuard(StatementSyntax statement, IParameterSymbol parameter) => statement switch
     {
-        IfStatementSyntax ifStatement => IsExitGuard(ifStatement, parameter),
+        IfStatementSyntax ifStatement => IsExitGuard(ifStatement, parameter) ||
+            (ifStatement.Statement is ExitStatementSyntax &&
+             ifStatement.ElseStatement is { } elseStatement &&
+             AlwaysRunsExitGuard(elseStatement, parameter)),
         BlockSyntax or WithStatementSyntax => statement.ChildNodes()
             .OfType<StatementSyntax>()
             .Any(child => AlwaysRunsExitGuard(child, parameter)),
