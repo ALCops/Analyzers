@@ -191,7 +191,8 @@ public sealed class InternalProcedureNotReferenced : DiagnosticAnalyzer
         }
 
         // A local procedure is callable only bare or through `this`. A `Rec` call is the same instance and can be written bare;
-        // a call on any other receiver cannot. Read from the bound call, because inside `with Parent do` a bare call has a receiver too.
+        // a call on any other receiver cannot. Read from the operation, because inside `with Parent do` a bare call has a receiver too.
+        // For assignment syntax (`Parent.Proc := Value`) the operation at the name is an invalid rebind whose Instance is still the receiver.
         private static bool IsCalledOnAnotherInstance(SemanticModel semanticModel, IdentifierNameSyntax procedureName)
         {
             SyntaxNode call = procedureName.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == procedureName
