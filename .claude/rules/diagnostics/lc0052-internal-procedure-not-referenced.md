@@ -65,7 +65,7 @@ Called only from the declaring object, on its own instance:
 |---|---|---|
 | Bare self in a codeunit | same path as in a table, not pinned | ok, `OnlyUsedInCurrentObject`, `OnlyUsedInCurrentObjectTrigger` |
 | `this` in a codeunit | ok, `CallThisSelfInCodeunit` | ok, `CallThisSelfInCodeunit` |
-| `Rec`, bare self, `this` in a table | ok, `CallRecSelf`, `CallBareSelf`, `CallThisSelf` | ok, `CallRecSelf`, `CallRecSelfParenthesized`, `CallBareSelf`, `CallThisSelf` |
+| `Rec`, bare self, `this` in a table | ok, `CallRecSelf`, `CallBareSelf`, `CallThisSelf` | ok, `CallRecSelf`, `CallRecSelfParenthesized` (from SDK 14.0; before it, a parenthesized receiver is syntax error AL0104), `CallBareSelf`, `CallThisSelf` |
 | Bare call inside `with Rec do` in a table | same path as the bare call, not pinned | ok, `CallInWithRecStatement`: the receiver is the synthesized `Rec`, and as a local procedure the bare name binds to the same instance |
 | `Rec`, bare self, `this` in a tableextension | ok, `CallRecSelfInTableExtension`, `CallBareSelfInTableExtension`, `CallThisSelfInTableExtension` | ok, same fixtures |
 | Bare self, `this` on a page | ok, `CallBareSelfInPage`, `CallThisSelfInPage` | ok, same fixtures |

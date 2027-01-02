@@ -60,6 +60,12 @@ namespace ALCops.LinterCop.Test
                 "The 'this' self-reference keyword requires runtime version 14.0 (BC 2024 wave 2).");
 
             SkipTestIfVersionIsTooLow(
+                ["CallRecSelfParenthesized"],
+                testCase,
+                "14.0",
+                "A parenthesized receiver is a syntax error (AL0104) on compilers older than runtime 14.0.");
+
+            SkipTestIfVersionIsTooLow(
                 [
                     "CallBareSelfInTableExtension",
                     "CallRecSelfInTableExtension"
