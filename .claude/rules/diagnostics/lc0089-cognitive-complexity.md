@@ -68,6 +68,7 @@ Two parts of the metric depend on the receiver. **Recursion** resolves user proc
 ## Known issues
 
 - An exit inside a block (`if <condition> then begin exit; end;`, the same for `break` and every other exit) keeps its increment: the guard check reads only the direct `then` statement.
+- An `if` with an `else` branch, or an `else if`, whose `then` statement is an exit is discounted like a guard although it is not the only path: the guard check does not look at the `else` or at the parent `if`. In `repeat if A then Foo() else if B then break; until Done;` the `else if` adds nothing and the score is 3. A plain `else` still adds its own increment.
 - Procedures of another app are leaves in the call graph: a symbol package has no source, and the syntax tree of a project-referenced app belongs to another compilation.
 - Successful settings and deterministic configuration errors remain cached by workspace path; editing those requires restarting the language server. Failed HTTP requests retry on a new compilation after the shared provider's cooldown (see `common-library.md`).
 - A collectible `Error(ErrorInfo)` inside an `ErrorBehavior::Collect` scope is discounted as a guard although execution continues; inherited from the shared classifier (see PC0038's Known issues).
