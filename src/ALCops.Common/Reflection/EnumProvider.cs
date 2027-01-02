@@ -619,24 +619,35 @@ public static class EnumProvider
     /// </summary>
     public static class PageTypeKind
     {
+        // default(PageTypeKind) is Card, so no member of this class may fall back to it: an unresolved page
+        // type would then match every card page. Every member goes through Parse, whose out-of-range
+        // sentinel matches no real page type and keeps every comparison false.
+        private const NavCodeAnalysis.PageTypeKind Unresolved = (NavCodeAnalysis.PageTypeKind)int.MaxValue;
+
+        private static NavCodeAnalysis.PageTypeKind Parse(string name) =>
+            ParseEnum(name, Unresolved);
+
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _api =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.API)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.API)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _card =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.Card)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.Card)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _cardPart =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.CardPart)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.CardPart)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _document =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.Document)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.Document)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _headlinePart =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.HeadlinePart)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.HeadlinePart)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _list =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.List)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.List)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _listPart =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.ListPart)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.ListPart)));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _listPlus =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.ListPlus)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.ListPlus)));
+        // String form: the member is absent from SDKs before 15.0.20, which also cannot compile such a page.
+        private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _userControlHost =
+            new(() => Parse("UserControlHost"));
         private static readonly Lazy<NavCodeAnalysis.PageTypeKind> _worksheet =
-            new(() => ParseEnum<NavCodeAnalysis.PageTypeKind>(nameof(NavCodeAnalysis.PageTypeKind.Worksheet)));
+            new(() => Parse(nameof(NavCodeAnalysis.PageTypeKind.Worksheet)));
 
         public static NavCodeAnalysis.PageTypeKind API => _api.Value;
         public static NavCodeAnalysis.PageTypeKind Card => _card.Value;
@@ -646,6 +657,7 @@ public static class EnumProvider
         public static NavCodeAnalysis.PageTypeKind List => _list.Value;
         public static NavCodeAnalysis.PageTypeKind ListPart => _listPart.Value;
         public static NavCodeAnalysis.PageTypeKind ListPlus => _listPlus.Value;
+        public static NavCodeAnalysis.PageTypeKind UserControlHost => _userControlHost.Value;
         public static NavCodeAnalysis.PageTypeKind Worksheet => _worksheet.Value;
     }
 
