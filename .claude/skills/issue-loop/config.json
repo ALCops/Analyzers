@@ -80,8 +80,9 @@
     "investigate": "investigate",
     "duplicate": "duplicate",
     "upcomingRelease": "part of upcoming release",
-    "skip": ["needs-input", "proposal", "part of upcoming release"],
-    "$comment": "skip: a board item with one of these labels is never picked. question and investigate items are picked once: the tick posts its recommendation or its investigation report and parks them with needs-input. new-rule items are picked with approved (implement) or with neither proposal nor approved (write the proposal)."
+    "probe": "probe",
+    "skip": ["needs-input", "proposal", "part of upcoming release", "probe"],
+    "$comment": "skip: a board item with one of these labels is never picked. question and investigate items are picked once: the tick posts its recommendation or its investigation report and parks them with needs-input. new-rule items are picked with approved (implement) or with neither proposal nor approved (write the proposal). probe: the verdict needs a running Business Central (a sandbox or dev container, or a probe app published to one) because the decompiled SDK cannot show server, client or SQL behaviour; the maintainer runs those probes in a series and no run picks the item."
   },
   "selection": {
     "statuses": ["Todo"],
