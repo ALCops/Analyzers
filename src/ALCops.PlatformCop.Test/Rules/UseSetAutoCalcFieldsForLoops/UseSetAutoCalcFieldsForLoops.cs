@@ -209,6 +209,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("LocalFetchedByOwnProcedure")]
     [TestCase("OnRunRecFetchAfterBranch")]
     [TestCase("LocalAssignedBeforeFetch")]
+    [TestCase("LocalPositionedBeforeFetch")]
+    [TestCase("OtherRecordPositionedBeforeOwnProcedure")]
     [TestCase("LocalFetchInConditionalExpression")]
     [TestCase("FetchTwoLevelsUp")]
     [TestCase("FetchBeforeEnclosingBlock")]
@@ -428,6 +430,16 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("LocalAssignedBeforeOwnProcedure")]
     [TestCase("LocalCopiedBeforeOwnProcedure")]
     [TestCase("LocalSetTableBeforeOwnProcedure")]
+    [TestCase("LocalGetRecordBeforeOwnProcedure")]
+    [TestCase("LocalGetRecordFromPageVariableBeforeOwnProcedure")]
+    [TestCase("LocalGetRecordFromSubpageBeforeOwnProcedure")]
+    [TestCase("LocalSetPositionBeforeOwnProcedure")]
+    [TestCase("LocalSetPositionInLoopAroundTarget")]
+    [TestCase("LocalSetPositionInWithBlock")]
+    [TestCase("LocalSetPositionParenthesizedReceiver")]
+    [TestCase("LocalTransferFieldsBeforeOwnProcedure")]
+    [TestCase("LocalTransferFieldsInWithBlock")]
+    [TestCase("ParameterSetPositionAfterFetch")]
     [TestCase("LocalAssignedBeforeConditionalFetch")]
     [TestCase("LocalAssignedInLoopAroundTarget")]
     [TestCase("ParameterOwnProcedurePropertySyntaxBeforeLoop")]
@@ -445,6 +457,7 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     {
         SkipTestIfVersionIsTooLow(
             [
+                "LocalSetPositionParenthesizedReceiver",
                 "ParameterFetchInConditionalExpression",
                 "RequestPageThisRec",
                 "ThisSelf",
