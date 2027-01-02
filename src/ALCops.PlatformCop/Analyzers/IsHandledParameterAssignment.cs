@@ -43,16 +43,16 @@ public sealed class IsHandledParameterAssignment : DiagnosticAnalyzer
 
             // Check if argument is a reference to IsHandled passed as a var parameter
             if (argument.Value is not IParameterReferenceExpression parameterRef)
-                return;
+                continue;
 
             if (!parameter.IsVar)
-                return;
+                continue;
 
             if (!IsIsHandledEventSubscriberParameter(parameterRef.Parameter))
-                return;
+                continue;
 
             if (HasPrecedingExitStatement(ctx.Operation, parameterRef.Parameter))
-                return;
+                continue;
 
             // Report the diagnostic
             ctx.ReportDiagnostic(Diagnostic.Create(
@@ -118,26 +118,50 @@ public sealed class IsHandledParameterAssignment : DiagnosticAnalyzer
         return SemanticFacts.IsSameName(name, "ishandled") || SemanticFacts.IsSameName(name, "handled");
     }
 
+    // Whether "if IsHandled then exit;" runs on every path to the operation: it precedes the operation, or a
+    // statement around it, in the same statement list, or the operation is in the guard's own else arm.
     private static bool HasPrecedingExitStatement(IOperation operation, IParameterSymbol parameter)
     {
-        var parent = operation.Syntax.Parent;
-        while (parent is not null && parent.Kind != EnumProvider.SyntaxKind.Block)
+        foreach (var statement in operation.Syntax.AncestorsAndSelf().OfType<StatementSyntax>())
         {
-            parent = parent.Parent;
+            if (statement.Parent is IfStatementSyntax enclosingIf &&
+                enclosingIf.ElseStatement == statement &&
+                IsExitGuard(enclosingIf, parameter))
+            {
+                return true;
+            }
+
+            if (statement.IsInStatementList() &&
+                statement.GetSiblings()
+                    .TakeWhile(sibling => sibling.SpanStart < statement.SpanStart)
+                    .Any(sibling => AlwaysRunsExitGuard(sibling, parameter)))
+            {
+                return true;
+            }
         }
 
-        if (parent is null)
-            return false;
-
-        // Valid "if IsHandled then exit;" before the operation; AL identifiers are case-insensitive and may be quoted
-        return parent.DescendantNodes()
-            .OfType<IfStatementSyntax>()
-            .Any(ifStatement =>
-                ifStatement.SpanStart < operation.Syntax.SpanStart &&
-                ifStatement.Condition is IdentifierNameSyntax condition &&
-                condition.Identifier.ValueText?.UnquoteIdentifier().IsSameName(parameter.Name) == true &&
-                ifStatement.Statement is ExitStatementSyntax);
+        return false;
     }
+
+    // The statements of a nested "begin..end" and of a "with" body always run; those of a branch or a loop may not.
+    // What follows "if ... then exit else ..." is reached through the else arm alone.
+    private static bool AlwaysRunsExitGuard(StatementSyntax statement, IParameterSymbol parameter) => statement switch
+    {
+        IfStatementSyntax ifStatement => IsExitGuard(ifStatement, parameter) ||
+            (ifStatement.Statement is ExitStatementSyntax &&
+             ifStatement.ElseStatement is { } elseStatement &&
+             AlwaysRunsExitGuard(elseStatement, parameter)),
+        BlockSyntax or WithStatementSyntax => statement.ChildNodes()
+            .OfType<StatementSyntax>()
+            .Any(child => AlwaysRunsExitGuard(child, parameter)),
+        _ => false
+    };
+
+    // AL identifiers are case-insensitive and may be quoted
+    private static bool IsExitGuard(IfStatementSyntax ifStatement, IParameterSymbol parameter) =>
+        ifStatement.Condition is IdentifierNameSyntax condition &&
+        condition.Identifier.ValueText?.UnquoteIdentifier().IsSameName(parameter.Name) == true &&
+        ifStatement.Statement is ExitStatementSyntax;
 
     private static bool IsSelfGuardedOrAssignment(IOperation operation)
     {

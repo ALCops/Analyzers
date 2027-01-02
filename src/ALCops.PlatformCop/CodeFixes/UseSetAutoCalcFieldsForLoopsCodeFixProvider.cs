@@ -328,7 +328,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
                 return null;
             }
 
-            SyntaxList<StatementSyntax> siblings = GetSiblings(current);
+            SyntaxList<StatementSyntax> siblings = current.GetSiblings();
             for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
             {
                 if (MayResetAutoCalcFields(siblings[i], call.Variable, semanticModel, cancellationToken))
@@ -559,7 +559,7 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
 
         while (current is not null)
         {
-            SyntaxList<StatementSyntax> siblings = GetSiblings(current);
+            SyntaxList<StatementSyntax> siblings = current.GetSiblings();
             for (int i = siblings.IndexOf(current) - 1; i >= 0; i--)
             {
                 List<SyntaxNode> fetches = siblings[i].DescendantNodesAndSelf()
@@ -700,14 +700,6 @@ public sealed class UseSetAutoCalcFieldsForLoopsCodeFixProvider : CodeFixProvide
             && IsBuiltIn(call)
             && methodNames.Contains(call.TargetMethod.Name)
             && IsCalledOn(call, variable, semanticModel, cancellationToken);
-
-    private static SyntaxList<StatementSyntax> GetSiblings(StatementSyntax statement) => statement.Parent switch
-    {
-        BlockSyntax block => block.Statements,
-        RepeatStatementSyntax repeatStatement => repeatStatement.Statements,
-        CaseElseSyntax caseElse => caseElse.ElseStatements,
-        _ => default
-    };
 
     private sealed class CalcFieldsCall
     {

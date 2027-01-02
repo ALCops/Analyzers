@@ -25,6 +25,10 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PrecedingExitOnAssignment")]
         [TestCase("PrecedingExitOnOtherParameter")]
         [TestCase("PrecedingExitOnInvocation")]
+        [TestCase("PrecedingExitInOtherBranch")]
+        [TestCase("PrecedingExitInCaseLine")]
+        [TestCase("PrecedingExitInLoop")]
+        [TestCase("InvocationWithOtherArguments")]
         [TestCase("SelfGuardedOrAssignment")]
         public async Task HasDiagnostic(string testCase)
         {
@@ -43,6 +47,12 @@ namespace ALCops.PlatformCop.Test
         [TestCase("PrecedingExitQuotedIdentifier")]
         [TestCase("PrecedingExitDifferentCasingOnInvocation")]
         [TestCase("PrecedingExitOnInvocation")]
+        [TestCase("PrecedingExitOutsideNestedBlock")]
+        [TestCase("PrecedingExitInSameBranch")]
+        [TestCase("PrecedingExitInBlockThatAlwaysRuns")]
+        [TestCase("PrecedingExitInWithThatAlwaysRuns")]
+        [TestCase("PrecedingExitWithElse")]
+        [TestCase("PrecedingExitInElseOfExit")]
         [TestCase("SelfGuardedOrAssignment")]
         public async Task NoDiagnostic(string testCase)
         {
