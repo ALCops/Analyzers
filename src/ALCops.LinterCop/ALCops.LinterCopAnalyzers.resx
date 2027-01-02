@@ -124,7 +124,7 @@
     <value>Consider naming field with a more descriptive name: '{0}'.</value>
   </data>
   <data name="ApiPageCanonicalFieldNameGuideDescription" xml:space="preserve">
-    <value>It is common for API pages to give certain fields a more describing name.</value>
+    <value>It is common for API pages to give certain fields a more descriptive name.</value>
   </data>
   <data name="ApplicationAreaRedundancyTitle" xml:space="preserve">
     <value>Redundant ApplicationArea on page</value>
@@ -133,7 +133,7 @@
     <value>ApplicationArea matches the page-level ApplicationArea and can be removed</value>  
   </data>
   <data name="ApplicationAreaRedundancyDescription" xml:space="preserve">
-    <value>When a ApplicationArea is defined on a page, it automatically applies to all fields of that page. Setting the same ApplicationArea again on individual fields is redundant and adds unnecessary noise to the object definition.</value>
+    <value>When an ApplicationArea is defined on a page, it automatically applies to all fields of that page. Setting the same ApplicationArea again on individual fields is redundant and adds unnecessary noise to the object definition.</value>
   </data>
   <data name="ApplicationAreaRedundancyCodeAction" xml:space="preserve">
     <value>ALCops: Remove redundant ApplicationArea</value>
@@ -169,7 +169,7 @@
     <value>Reports the Cognitive Complexity score of a procedure or trigger. This diagnostic is informational and is always reported, independent of any configured threshold.</value>
   </data>
   <data name="CognitiveComplexityIncrementTitle" xml:space="preserve">
-  <value>Cognitive Complexity increment</value>
+  <value>Cognitive complexity increment</value>
   </data>
   <data name="CognitiveComplexityIncrementMessageFormat" xml:space="preserve">
     <value>{0}: +{1} (1 increment + {2} nesting penalty)</value>
@@ -322,7 +322,7 @@
     <value>Enums are preferred over Option types because they provide stronger typing, better extensibility, and clearer intent. Using Enums reduces error-prone patterns commonly associated with Option fields and improves maintainability and versioning of AL code.</value>
   </data>
   <data name="PageStyleStringLiteralTitle" xml:space="preserve">
-    <value>Use the new PageStyle datatype instead string literals</value>
+    <value>Use the new PageStyle datatype instead of string literals</value>
   </data>
   <data name="PageStyleStringLiteralMessageFormat" xml:space="preserve">
     <value>Avoid using the string literal '{0}' for page styling. Use the PageStyle datatype instead (PageStyle::{1}).</value>
