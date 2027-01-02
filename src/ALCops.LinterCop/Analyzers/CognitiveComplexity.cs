@@ -51,7 +51,8 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
 
     // This HashSet defines commands that act as guard clause exits, meaning they immediately alter the flow of execution.
     // These commands are typically used in scenarios where a function, loop, or process needs to be stopped or skipped under certain conditions.
-    // However, "Exit" is not included in this set, as we can get the ExitStatementSyntax type directly on the Statement of the IfStatementSyntax
+    // However, "Exit" and the loop statement "break" are not matched through this set, as they have their own statement type (ExitStatementSyntax, BreakStatementSyntax)
+    // on the Statement of the IfStatementSyntax. "Break" is listed for CurrReport.Break() and CurrXMLport.Break()
     private static readonly HashSet<string> guardClauseExitCommands = new(SemanticFacts.NameEqualityComparer)
     {
         "Break",
@@ -233,6 +234,9 @@ public sealed class CognitiveComplexity : DiagnosticAnalyzer
         {
             // if not <condition> then exit;
             IfStatementSyntax { Statement: ExitStatementSyntax } => true,
+
+            // if not <condition> then break;
+            IfStatementSyntax { Statement: BreakStatementSyntax } => true,
 
             IfStatementSyntax { Statement: ExpressionStatementSyntax { Expression: CodeExpressionSyntax codeExpression } }
                 => IsGuardExpression(context, codeExpression),

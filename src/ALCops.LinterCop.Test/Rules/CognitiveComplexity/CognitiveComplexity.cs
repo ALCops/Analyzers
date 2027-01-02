@@ -135,6 +135,7 @@ namespace ALCops.LinterCop.Test
         [TestCase("DiscountConsecutiveAndOperator")]
         [TestCase("IfStatementElseIf")]
         [TestCase("IfStatementGuardClause")]
+        [TestCase("IfStatementGuardClauseBreak")]
         [TestCase("IfStatementGuardClauseContinue")]
         [TestCase("BuiltInFieldErrorGuardClauses")]
         [TestCase("NonRecursivePropertySyntax")]
