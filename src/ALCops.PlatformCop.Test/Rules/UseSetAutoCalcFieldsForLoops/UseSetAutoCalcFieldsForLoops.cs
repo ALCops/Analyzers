@@ -440,6 +440,8 @@ public class UseSetAutoCalcFieldsForLoops : NavCodeAnalysisBase
     [TestCase("LocalTransferFieldsBeforeOwnProcedure")]
     [TestCase("LocalTransferFieldsInWithBlock")]
     [TestCase("ParameterSetPositionAfterFetch")]
+    [TestCase("OnRunRecSetPositionAfterFetch")]
+    [TestCase("PageRecSetPositionAfterFetch")]
     [TestCase("LocalAssignedBeforeConditionalFetch")]
     [TestCase("LocalAssignedInLoopAroundTarget")]
     [TestCase("ParameterOwnProcedurePropertySyntaxBeforeLoop")]
