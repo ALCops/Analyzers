@@ -28,7 +28,7 @@ Cap: <runHours> h, <reviewRounds> review rounds per item
 
 - none
 
-[The section is created as `- none`; the first task line replaces that line, and the section gets one task line per thing that only this issue records, as it happens (SKILL.md steps 2, 8.3 and 10):
+[The section is created as `- none`; the first task line replaces that line, and the section gets one task line per thing that only this issue records, as it happens (SKILL.md step 1 case 3, steps 2, 8.3, 8.4 and 10):
 `- [ ] <pull request url>: ready, waiting for the merge (<new rule | merge refused: <reason> | reason>)`
 `- [ ] label <name>: missing in the repository, wanted by the triage of #<n>; create it or dismiss it`
 `- [ ] main: CI red, the run stopped on it`
