@@ -39,8 +39,16 @@ namespace ALCops.PlatformCop.Test
         [Test]
         [TestCase("PageObject")]
         [TestCase("TableObject")]
+        [TestCase("UserControlHostPage")]
         public async Task NoDiagnostic(string testCase)
         {
+            SkipTestIfVersionIsTooLow(
+                ["UserControlHostPage"],
+                testCase,
+                "15.0.20",
+                "The page type UserControlHost is not supported in versions lower than 15.0.20."
+            );
+
             var code = await File.ReadAllTextAsync(Path.Combine(_testCasePath, nameof(NoDiagnostic), $"{testCase}.al"))
                 .ConfigureAwait(false);
 

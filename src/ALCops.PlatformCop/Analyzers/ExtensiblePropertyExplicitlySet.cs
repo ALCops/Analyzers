@@ -42,7 +42,8 @@ public sealed class ExtensiblePropertyExplicitlySet : DiagnosticAnalyzer
 
         if (typeSymbol.Kind == EnumProvider.SymbolKind.Page &&
             typeSymbol is IPageTypeSymbol page &&
-            page.PageType == EnumProvider.PageTypeKind.API)
+            (page.PageType == EnumProvider.PageTypeKind.API ||
+             page.PageType == EnumProvider.PageTypeKind.UserControlHost))
         {
             return;
         }
