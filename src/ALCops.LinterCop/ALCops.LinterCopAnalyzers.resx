@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ApiPageCanonicalFieldNameGuideTitle" xml:space="preserve">
-    <value>Give field more describing name.</value>
+    <value>Give the API page field a more descriptive name</value>
   </data>
   <data name="ApiPageCanonicalFieldNameGuideMessageFormat" xml:space="preserve">
     <value>Consider naming field with a more descriptive name: '{0}'.</value>
@@ -226,7 +226,7 @@
     <value>Calling the Error method with a Text literal, Text variable, or Text expression (such as StrSubstNo) prevents the error message from being included in Business Central telemetry.</value>
   </data>
   <data name="ExplicitlySetRunTriggerTitle" xml:space="preserve">
-    <value>Explicitly set the RunTrigger parameter on build-in methods</value>
+    <value>Explicitly set the RunTrigger parameter on built-in methods</value>
   </data>
   <data name="ExplicitlySetRunTriggerMessageFormat" xml:space="preserve">
     <value>The method call '{0}' does not explicitly specify the RunTrigger parameter. Set RunTrigger explicitly instead of the implicit default value of false.</value>

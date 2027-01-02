@@ -8,7 +8,7 @@ public static class DiagnosticDescriptors
 {
     public static readonly DiagnosticDescriptor ApiPageCanonicalFieldNameGuide = new(
         id: DiagnosticIds.ApiPageCanonicalFieldNameGuide,
-        title: LinterCopAnalyzers.ApiPageCanonicalFieldNameGuideMessageFormat,
+        title: LinterCopAnalyzers.ApiPageCanonicalFieldNameGuideTitle,
         messageFormat: LinterCopAnalyzers.ApiPageCanonicalFieldNameGuideMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Info,
@@ -19,7 +19,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor AllowInCustomizationsRedundancy = new(
         id: DiagnosticIds.AllowInCustomizationsRedundancy,
-        title: LinterCopAnalyzers.AllowInCustomizationsRedundancyMessageFormat,
+        title: LinterCopAnalyzers.AllowInCustomizationsRedundancyTitle,
         messageFormat: LinterCopAnalyzers.AllowInCustomizationsRedundancyMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
@@ -30,7 +30,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ApplicationAreaRedundancy = new(
         id: DiagnosticIds.ApplicationAreaRedundancy,
-        title: LinterCopAnalyzers.ApplicationAreaRedundancyMessageFormat,
+        title: LinterCopAnalyzers.ApplicationAreaRedundancyTitle,
         messageFormat: LinterCopAnalyzers.ApplicationAreaRedundancyMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
@@ -41,7 +41,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor AppManifestRuntimeBehind = new(
         id: DiagnosticIds.AppManifestRuntimeBehind,
-        title: LinterCopAnalyzers.AppManifestRuntimeBehindMessageFormat,
+        title: LinterCopAnalyzers.AppManifestRuntimeBehindTitle,
         messageFormat: LinterCopAnalyzers.AppManifestRuntimeBehindMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
@@ -51,7 +51,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor BuiltInDateTimeMethod = new(
         id: DiagnosticIds.BuiltInDateTimeMethod,
-        title: LinterCopAnalyzers.BuiltInDateTimeMethodMessageFormat,
+        title: LinterCopAnalyzers.BuiltInDateTimeMethodTitle,
         messageFormat: LinterCopAnalyzers.BuiltInDateTimeMethodMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
@@ -62,7 +62,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor CognitiveComplexityMetric = new(
         id: DiagnosticIds.CognitiveComplexityMetric,
-        title: LinterCopAnalyzers.CognitiveComplexityMetricMessageFormat,
+        title: LinterCopAnalyzers.CognitiveComplexityMetricTitle,
         messageFormat: LinterCopAnalyzers.CognitiveComplexityMetricMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Info,
@@ -73,7 +73,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor CognitiveComplexityIncrement = new(
         id: DiagnosticIds.CognitiveComplexityIncrement,
-        title: LinterCopAnalyzers.CognitiveComplexityIncrementMessageFormat,
+        title: LinterCopAnalyzers.CognitiveComplexityIncrementTitle,
         messageFormat: LinterCopAnalyzers.CognitiveComplexityIncrementMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Info,
@@ -95,7 +95,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor CyclomaticComplexityMetric = new(
         id: DiagnosticIds.CyclomaticComplexityMetric,
-        title: LinterCopAnalyzers.CyclomaticComplexityMetricMessageFormat,
+        title: LinterCopAnalyzers.CyclomaticComplexityMetricTitle,
         messageFormat: LinterCopAnalyzers.CyclomaticComplexityMetricMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Info,
@@ -117,7 +117,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor DataClassificationRedundancy = new(
         id: DiagnosticIds.DataClassificationRedundancy,
-        title: LinterCopAnalyzers.DataClassificationRedundancyMessageFormat,
+        title: LinterCopAnalyzers.DataClassificationRedundancyTitle,
         messageFormat: LinterCopAnalyzers.DataClassificationRedundancyMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
@@ -128,7 +128,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ErrorInvocationUsingTextConstant = new(
           id: DiagnosticIds.ErrorInvocationUsingTextConstant,
-          title: LinterCopAnalyzers.ErrorInvocationUsingTextConstantMessageFormat,
+          title: LinterCopAnalyzers.ErrorInvocationUsingTextConstantTitle,
           messageFormat: LinterCopAnalyzers.ErrorInvocationUsingTextConstantMessageFormat,
           category: Category.Design,
           defaultSeverity: DiagnosticSeverity.Warning,
@@ -139,7 +139,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ExplicitlySetRunTrigger = new(
         id: DiagnosticIds.ExplicitlySetRunTrigger,
-        title: LinterCopAnalyzers.ExplicitlySetRunTriggerMessageFormat,
+        title: LinterCopAnalyzers.ExplicitlySetRunTriggerTitle,
         messageFormat: LinterCopAnalyzers.ExplicitlySetRunTriggerMessageFormat,
         category: Category.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
