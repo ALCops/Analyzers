@@ -153,10 +153,16 @@ public sealed class PageStyleStringLiteral : DiagnosticAnalyzer
 
     private static bool IsWritingToTableField(SyntaxNodeAnalysisContext ctx)
     {
-        if (ctx.Node.GetFirstParent(EnumProvider.SyntaxKind.AssignmentStatement) is not AssignmentStatementSyntax assignmentNode)
-            return false;
+        // A compound assignment (+=) has a syntax node of its own, unrelated to the plain assignment's.
+        // Expressions never contain statements, so the nearest statement is the one that uses the literal.
+        CodeExpressionSyntax? target = ctx.Node.FirstAncestorOrSelf<StatementSyntax>() switch
+        {
+            AssignmentStatementSyntax assignment => assignment.Target,
+            CompoundAssignmentStatementSyntax compoundAssignment => compoundAssignment.Target,
+            _ => null
+        };
 
-        SyntaxNode? fieldNameNode = assignmentNode.Target switch
+        SyntaxNode? fieldNameNode = target switch
         {
             MemberAccessExpressionSyntax memberAccess => memberAccess.Name,
             IdentifierNameSyntax identifierName => identifierName,
