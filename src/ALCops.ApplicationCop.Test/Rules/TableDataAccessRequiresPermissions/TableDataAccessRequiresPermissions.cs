@@ -244,11 +244,24 @@ namespace ALCops.ApplicationCop.Test
         [Test]
         [TestCase("RequestPageAndTable")]
         [TestCase("TableReadsTwoTablesExistingPermissions")]
+        [TestCase("PragmaSuppressed")]
+        [TestCase("RequestPageReadAndModify")]
+        [TestCase("RequestPageReadAndModifyExistingPermissions")]
+        [TestCase("TableReadsTwoTables")]
+        [TestCase("TwoEntriesAfterExisting")]
+        [TestCase("TwoEntriesBeforeExisting")]
         public async Task HasFixAll(string testCase) =>
             await TestFixAll(testCase, FixAllScope.Document).ConfigureAwait(false);
 
         [Test]
         [TestCase("AcrossDocuments")]
+        [TestCase("SeveralEntriesAcrossDocuments")]
+        [TestCase("PragmaSuppressed")]
+        [TestCase("RequestPageReadAndModify")]
+        [TestCase("RequestPageReadAndModifyExistingPermissions")]
+        [TestCase("TableReadsTwoTables")]
+        [TestCase("TwoEntriesAfterExisting")]
+        [TestCase("TwoEntriesBeforeExisting")]
         public async Task HasFixAllInProject(string testCase) =>
             await TestFixAll(testCase, FixAllScope.Project).ConfigureAwait(false);
 

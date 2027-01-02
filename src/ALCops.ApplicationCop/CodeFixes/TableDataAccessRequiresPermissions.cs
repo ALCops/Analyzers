@@ -122,8 +122,10 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
     public sealed override ImmutableArray<string> FixableDiagnosticIds =>
         ImmutableArray.Create(DiagnosticDescriptors.TableDataAccessRequiresPermissions.Id);
 
+    // The batch fixer computes each fix on the original document and drops edits that overlap, so an
+    // object that needs several permissions would get only one of them. One pass per object adds them all.
     public sealed override FixAllProvider GetFixAllProvider() =>
-        WellKnownFixAllProviders.BatchFixer;
+        FixAllProvider.Create(FixAllAsync);
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
@@ -140,20 +142,12 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
     private static void RegisterInstanceCodeFix(CodeFixContext ctx, SyntaxNode syntaxRoot,
         TextSpan span, Document document)
     {
-        var node = syntaxRoot.FindNode(span);
-        // A requestpage is itself an ObjectSyntax, but only the report or xmlport around it can declare Permissions.
-        var objectSyntax = node.FirstAncestorOrSelf<ApplicationObjectSyntax>();
+        var objectSyntax = FindFixableObject(syntaxRoot, span);
         if (objectSyntax is null)
-            return;
-
-        // Skip extension objects
-        if (objectSyntax is ApplicationObjectExtensionSyntax)
             return;
 
         // Capture the object's identity: ApplyFixes edits the document once per table and char, and a
         // stale objectSyntax reference makes ReplaceNode fail silently on the modified tree.
-        // In FixAll, BatchFixer computes each fix against the original document and merges the text
-        // edits afterwards; Permissions edits that overlap in one object conflict, and only one is kept.
         var objectIdentity = GetObjectIdentity(objectSyntax);
         var compilationUnit = objectSyntax.FirstAncestorOrSelf<CompilationUnitSyntax>();
 
@@ -180,6 +174,15 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
                 ct => ApplyObjectWideFix(document, objectIdentity, ct),
                 nameof(TableDataAccessRequiresPermissionsCodeFixProvider) + "ObjectWide"),
             ctx.Diagnostics);
+    }
+
+    private static ApplicationObjectSyntax? FindFixableObject(SyntaxNode syntaxRoot, TextSpan span)
+    {
+        // A requestpage is itself an ObjectSyntax, but only the report or xmlport around it can declare Permissions.
+        var objectSyntax = syntaxRoot.FindNode(span).FirstAncestorOrSelf<ApplicationObjectSyntax>();
+
+        // Extension objects cannot declare Permissions.
+        return objectSyntax is ApplicationObjectExtensionSyntax ? null : objectSyntax;
     }
 
     private static List<TablePermissionFix> CollectFixes(IEnumerable<Diagnostic> diagnostics,
@@ -284,6 +287,37 @@ public sealed class TableDataAccessRequiresPermissionsCodeFixProvider : CodeFixP
             return document;
 
         return await ApplyFixes(document, objectIdentity, fixes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Document?> FixAllAsync(FixAllContext fixAllContext, Document document,
+        Optional<ImmutableArray<TextSpan>> fixAllSpans)
+    {
+        var root = await document.GetSyntaxRootAsync(fixAllContext.CancellationToken).ConfigureAwait(false);
+        if (root is null)
+            return document;
+
+        // The SDK passes empty spans for every Fix All scope. Non-empty spans would restrict the fix
+        // to a region rather than name the diagnostics, so they only filter the document's diagnostics.
+        var diagnostics = await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false);
+        ImmutableArray<TextSpan> regions = fixAllSpans.HasValue ? fixAllSpans.Value : default;
+        var diagnosticsByObject = diagnostics
+            .Where(d => !d.IsSuppressed)
+            .Where(d => regions.IsDefaultOrEmpty || regions.Any(region => region.IntersectsWith(d.Location.SourceSpan)))
+            .OrderBy(d => d.Location.SourceSpan.Start)
+            .GroupBy(d => FindFixableObject(root, d.Location.SourceSpan))
+            .ToList();
+
+        foreach (var group in diagnosticsByObject)
+        {
+            if (group.Key is not { } objectSyntax)
+                continue;
+
+            var fixes = CollectFixes(group, objectSyntax.FirstAncestorOrSelf<CompilationUnitSyntax>());
+            document = await ApplyFixes(document, GetObjectIdentity(objectSyntax), fixes, fixAllContext.CancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return document;
     }
 
     private static async Task<Document> ApplyFix(Document document,
